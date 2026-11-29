@@ -30,6 +30,8 @@ class IntutionRecordProvider extends ChangeNotifier {
   bool _shareSeatView = true;
   bool _shareToFeed = false;
   bool _isFourCut = false;
+  List<File?> _fourCutPhotos = [null, null, null, null];
+  Map<String, dynamic>? _fourCutConfig;
 
   List<String> get foodItems => List.unmodifiable(_foodItems);
   Map<String, int> get foodPrices => Map.unmodifiable(_foodPrices);
@@ -38,6 +40,8 @@ class IntutionRecordProvider extends ChangeNotifier {
   bool get shareSeatView => _shareSeatView;
   bool get shareToFeed => _shareToFeed;
   bool get isFourCut => _isFourCut;
+  List<File?> get fourCutPhotos => List<File?>.unmodifiable(_fourCutPhotos);
+  Map<String, dynamic>? get fourCutConfig => _fourCutConfig;
 
   void setShareSeatView(bool value) {
     _shareSeatView = value;
@@ -52,6 +56,37 @@ class IntutionRecordProvider extends ChangeNotifier {
   void setIsFourCut(bool value) {
     _isFourCut = value;
     notifyListeners();
+  }
+
+  void setFourCutData({
+    required List<File?> cutPhotos,
+    Map<String, dynamic>? config,
+  }) {
+    _fourCutPhotos = List<File?>.generate(
+      4,
+      (i) => i < cutPhotos.length ? cutPhotos[i] : null,
+    );
+    _fourCutConfig = config;
+    notifyListeners();
+  }
+
+  Future<List<String>> _uploadFourCutSources(String uid) async {
+    final urls = <String>['', '', '', ''];
+    for (int i = 0; i < 4 && i < _fourCutPhotos.length; i++) {
+      final f = _fourCutPhotos[i];
+      if (f == null) continue;
+      try {
+        final fileName = '${DateTime.now().millisecondsSinceEpoch}_cut_$i.jpg';
+        final ref = FirebaseStorage.instance.ref().child(
+          'intution_records/$uid/$fileName',
+        );
+        final snap = await ref.putFile(f);
+        urls[i] = await snap.ref.getDownloadURL();
+      } catch (e) {
+        print('네컷 원본 컷 업로드 실패 ($i): $e');
+      }
+    }
+    return urls;
   }
 
   void toggleFoodItem(String item) =>
@@ -627,6 +662,10 @@ class IntutionRecordProvider extends ChangeNotifier {
       final oppTeam =
           _oppTeamSymple ?? (g.homeTeam == teamToUse ? g.awayTeam : g.homeTeam);
 
+      final fourCutUrls = _isFourCut && _fourCutPhotos.any((f) => f != null)
+          ? await _uploadFourCutSources(user.uid)
+          : const <String>[];
+
       final attendance = AttendanceModel(
         gameId: g.gameId,
         season: g.season,
@@ -663,6 +702,8 @@ class IntutionRecordProvider extends ChangeNotifier {
         goodsItems: List<String>.from(_goodsItems),
         goodsPrices: Map<String, int>.from(_goodsPrices),
         isFourCut: _isFourCut,
+        fourCutSourceUrls: fourCutUrls,
+        fourCutConfig: _isFourCut ? _fourCutConfig : null,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );
@@ -694,9 +735,10 @@ class IntutionRecordProvider extends ChangeNotifier {
           likedBy: const [],
           createdAt: DateTime.now(),
         );
+        final seatData = seatView.toMap()..['gameId'] = g.gameId;
         await FirebaseFirestore.instance
             .collection('seat_views')
-            .add(seatView.toMap());
+            .add(seatData);
       }
 
       // 피드 공유 토글이 켜져 있으면 posts 컬렉션에도 직관 인증 글 등록
@@ -865,6 +907,8 @@ class IntutionRecordProvider extends ChangeNotifier {
     _selectedImage = null;
     _shouldDeleteImage = false;
     _isFourCut = false;
+    _fourCutPhotos = [null, null, null, null];
+    _fourCutConfig = null;
     notifyListeners();
   }
 
@@ -1005,6 +1049,13 @@ class IntutionRecordProvider extends ChangeNotifier {
         updateData['imageUrls'] = imageUrls;
       }
 
+      if (_isFourCut && _fourCutPhotos.any((f) => f != null)) {
+        updateData['fourCutSourceUrls'] = await _uploadFourCutSources(user.uid);
+        if (_fourCutConfig != null) {
+          updateData['fourCutConfig'] = _fourCutConfig;
+        }
+      }
+
       if (newIsPublic != null) {
         updateData['isPublic'] = newIsPublic;
       }
@@ -1053,17 +1104,61 @@ class IntutionRecordProvider extends ChangeNotifier {
         return false;
       }
 
-      // 이미지들이 있으면 Storage에서 삭제
-      if (attendance.imageUrls.isNotEmpty) {
-        for (final imageUrl in attendance.imageUrls) {
-          try {
-            await FirebaseStorage.instance.refFromURL(imageUrl).delete();
-            print('직관 이미지 삭제: $imageUrl');
-          } catch (e) {
-            print('이미지 삭제 실패 $imageUrl: $e');
-            // 이미지 삭제 실패해도 Firestore 문서 삭제는 계속 진행
+      // 이미지들이 있으면 Storage에서 삭제 (네컷 원본 컷 포함)
+      final urlsToDelete = <String>{
+        ...attendance.imageUrls,
+        ...attendance.fourCutSourceUrls,
+      }.where((u) => u.trim().isNotEmpty);
+      for (final imageUrl in urlsToDelete) {
+        try {
+          await FirebaseStorage.instance.refFromURL(imageUrl).delete();
+          print('직관 이미지 삭제: $imageUrl');
+        } catch (e) {
+          print('이미지 삭제 실패 $imageUrl: $e');
+          // 이미지 삭제 실패해도 Firestore 문서 삭제는 계속 진행
+        }
+      }
+
+      // 피드에 공유된 직관 인증 글 자동 삭제
+      try {
+        final sharedPosts = await FirebaseFirestore.instance
+            .collection('posts')
+            .where('userId', isEqualTo: user.uid)
+            .where('attendanceSummary.gameId', isEqualTo: attendance.gameId)
+            .get();
+        for (final doc in sharedPosts.docs) {
+          await doc.reference.delete();
+        }
+      } catch (e) {
+        print('공유된 피드 글 자동 삭제 실패: $e');
+      }
+
+      // 좌석 시야 게시판에 공유된 글 자동 삭제 (gameId 기준 + 기존 이미지 URL 폴백)
+      try {
+        final seatDocsToDelete = <String, DocumentReference>{};
+        final byGameId = await FirebaseFirestore.instance
+            .collection('seat_views')
+            .where('userId', isEqualTo: user.uid)
+            .where('gameId', isEqualTo: attendance.gameId)
+            .get();
+        for (final doc in byGameId.docs) {
+          seatDocsToDelete[doc.id] = doc.reference;
+        }
+        if (attendance.imageUrls.isNotEmpty) {
+          final byImage = await FirebaseFirestore.instance
+              .collection('seat_views')
+              .where('userId', isEqualTo: user.uid)
+              .where('imageUrls', arrayContains: attendance.imageUrls.first)
+              .get();
+          for (final doc in byImage.docs) {
+            seatDocsToDelete[doc.id] = doc.reference;
           }
         }
+        for (final ref in seatDocsToDelete.values) {
+          await ref.delete();
+        }
+      } catch (e) {
+        print('공유된 좌석 시야 자동 삭제 실패: $e');
       }
 
       // Firestore에서 문서 삭제
