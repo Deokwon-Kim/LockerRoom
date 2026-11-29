@@ -756,6 +756,7 @@ class _SchedulePageState extends State<SchedulePage> {
                     context: context,
                     teamName: s.awayTeam,
                     teamModel: awayTeamModel,
+                    customLogoPath: s.awayLogoPath,
                     isWinner: showScore && isAwayWin,
                     accentColor: accent,
                   ),
@@ -826,6 +827,7 @@ class _SchedulePageState extends State<SchedulePage> {
                     context: context,
                     teamName: s.homeTeam,
                     teamModel: homeTeamModel,
+                    customLogoPath: s.homeLogoPath,
                     isWinner: showScore && isHomeWin,
                     accentColor: accent,
                   ),
@@ -883,9 +885,14 @@ class _SchedulePageState extends State<SchedulePage> {
     required BuildContext context,
     required String teamName,
     required TeamModel? teamModel,
+    String? customLogoPath,
     required bool isWinner,
     required Color accentColor,
   }) {
+    final effectiveLogo =
+        (customLogoPath != null && customLogoPath.isNotEmpty)
+        ? customLogoPath
+        : (teamModel?.calenderLogo ?? '');
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -908,11 +915,11 @@ class _SchedulePageState extends State<SchedulePage> {
                   ]
                 : null,
           ),
-          child: teamModel != null && teamModel.calenderLogo.isNotEmpty
+          child: effectiveLogo.isNotEmpty
               ? Padding(
                   padding: const EdgeInsets.all(6),
                   child: Image.asset(
-                    teamModel.calenderLogo,
+                    effectiveLogo,
                     fit: BoxFit.contain,
                   ),
                 )

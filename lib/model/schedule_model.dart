@@ -16,6 +16,8 @@ class ScheduleModel {
   final String gameType;
   final int homeScore;
   final int awayScore;
+  final String? homeLogoPath;
+  final String? awayLogoPath;
 
   ScheduleModel({
     required this.season,
@@ -33,6 +35,8 @@ class ScheduleModel {
     required this.gameType,
     required this.homeScore,
     required this.awayScore,
+    this.homeLogoPath,
+    this.awayLogoPath,
   });
 
   factory ScheduleModel.fromFirestore(DocumentSnapshot doc) {
@@ -61,6 +65,8 @@ class ScheduleModel {
       gameType: data['gameType'] ?? '',
       homeScore: parseScore(data['homeScore']),
       awayScore: parseScore(data['awayScore']),
+      homeLogoPath: data['homeLogoPath']?.toString(),
+      awayLogoPath: data['awayLogoPath']?.toString(),
     );
   }
 
@@ -80,6 +86,10 @@ class ScheduleModel {
       'gameType': gameType,
       'homeScore': homeScore,
       'awayScore': awayScore,
+      if (homeLogoPath != null && homeLogoPath!.isNotEmpty)
+        'homeLogoPath': homeLogoPath,
+      if (awayLogoPath != null && awayLogoPath!.isNotEmpty)
+        'awayLogoPath': awayLogoPath,
     };
   }
 }

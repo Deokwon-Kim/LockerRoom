@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
+import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -222,11 +223,121 @@ class _AdminGamePageState extends State<AdminGamePage> {
     );
   }
 
+  static const List<Map<String, String>> _appLogoOptions = [
+    {'label': '삼성', 'path': 'assets/images/korean_logo/lions.png'},
+    {'label': '두산', 'path': 'assets/images/korean_logo/bears.png'},
+    {'label': 'LG', 'path': 'assets/images/korean_logo/twins.png'},
+    {'label': 'KIA', 'path': 'assets/images/korean_logo/tigers.png'},
+    {'label': 'SSG', 'path': 'assets/images/korean_logo/landers.png'},
+    {'label': '한화', 'path': 'assets/images/korean_logo/eagles.png'},
+    {'label': '롯데', 'path': 'assets/images/korean_logo/giants.png'},
+    {'label': 'NC', 'path': 'assets/images/korean_logo/dinos.png'},
+    {'label': 'KT', 'path': 'assets/images/korean_logo/wiz.png'},
+    {'label': '키움', 'path': 'assets/images/korean_logo/heroes.png'},
+    {'label': '대한민국', 'path': 'assets/images/logo/korea.jpg'},
+    {'label': '일본', 'path': 'assets/images/logo/japan.png'},
+    {'label': '미국', 'path': 'assets/images/logo/usa.png'},
+    {'label': '호주', 'path': 'assets/images/logo/aust.png'},
+    {'label': '캐나다', 'path': 'assets/images/logo/canada.png'},
+    {'label': '쿠바', 'path': 'assets/images/logo/cuba.png'},
+    {'label': '체코', 'path': 'assets/images/logo/cheko.png'},
+    {'label': '중국', 'path': 'assets/images/logo/china.png'},
+    {'label': '심볼', 'path': 'assets/images/symbol/newlogo2.png'},
+    {'label': 'ILU 라이트', 'path': 'assets/images/applogo/ilu_app_icon.png'},
+    {'label': 'ILU 다크', 'path': 'assets/images/applogo/ilu_app_icon_dark.png'},
+  ];
+
+  Future<String?> _showLogoPickerSheet(
+    BuildContext context, {
+    required String title,
+    String? currentPath,
+  }) {
+    return showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: WHITE,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  itemCount: _appLogoOptions.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 0.92,
+                  ),
+                  itemBuilder: (_, idx) {
+                    final item = _appLogoOptions[idx];
+                    final path = item['path']!;
+                    final selected = currentPath == path;
+                    return GestureDetector(
+                      onTap: () => Navigator.pop(sheetCtx, path),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? BUTTON.withValues(alpha: 0.08)
+                              : BACKGROUND_COLOR,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected ? BUTTON : GRAYSCALE_LABEL_200,
+                            width: selected ? 1.8 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Image.asset(path, fit: BoxFit.contain),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              item['label']!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showAddGameDialog(BuildContext context) {
+    final teamProvider = context.read<TeamProvider>();
     DateTime gameDate = _selectedDate;
     TimeOfDay gameTime = const TimeOfDay(hour: 18, minute: 30);
     String homeTeam = '대한민국';
     String awayTeam = '일본';
+    String? homeLogoPath = teamProvider.findTeamByName(homeTeam)?.calenderLogo;
+    String? awayLogoPath = teamProvider.findTeamByName(awayTeam)?.calenderLogo;
     String stadium = '나고야';
     String gameType = '아시안게임';
     String status = '예정';
@@ -356,15 +467,132 @@ class _AdminGamePageState extends State<AdminGamePage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    // 홈팀 선택
+                    const SizedBox(height: 12),
+                    // 실시간 매치업 미리보기
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: WHITE,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: GRAYSCALE_LABEL_200),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              children: [
+                                if ((awayLogoPath ?? '').isNotEmpty)
+                                  Image.asset(
+                                    awayLogoPath!,
+                                    width: 34,
+                                    height: 34,
+                                    fit: BoxFit.contain,
+                                  )
+                                else
+                                  const Icon(Icons.sports_baseball, size: 28),
+                                const SizedBox(height: 4),
+                                Text(
+                                  awayController.text.trim().isEmpty
+                                      ? '원정팀'
+                                      : awayController.text.trim(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            children: [
+                              Text(
+                                gameTypeController.text.trim().isEmpty
+                                    ? '이벤트 매치'
+                                    : gameTypeController.text.trim(),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: GRAYSCALE_LABEL_500,
+                                ),
+                              ),
+                              const Text(
+                                'VS',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                if ((homeLogoPath ?? '').isNotEmpty)
+                                  Image.asset(
+                                    homeLogoPath!,
+                                    width: 34,
+                                    height: 34,
+                                    fit: BoxFit.contain,
+                                  )
+                                else
+                                  const Icon(Icons.sports_baseball, size: 28),
+                                const SizedBox(height: 4),
+                                Text(
+                                  homeController.text.trim().isEmpty
+                                      ? '홈팀'
+                                      : homeController.text.trim(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    // 홈팀 선택 (커스텀 팀명 + 로고 피커)
                     Row(
                       children: [
+                        InkWell(
+                          onTap: () async {
+                            final picked = await _showLogoPickerSheet(
+                              context,
+                              title: '홈팀 로고 선택 (앱 내 보유 로고)',
+                              currentPath: homeLogoPath,
+                            );
+                            if (picked != null) {
+                              setModalState(() => homeLogoPath = picked);
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: WHITE,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: BUTTON, width: 1.4),
+                            ),
+                            child: (homeLogoPath ?? '').isNotEmpty
+                                ? Image.asset(homeLogoPath!, fit: BoxFit.contain)
+                                : const Icon(Icons.add_photo_alternate_outlined),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: TextField(
                             controller: homeController,
+                            onChanged: (_) => setModalState(() {}),
                             decoration: const InputDecoration(
-                              labelText: '홈팀',
+                              labelText: '홈팀 (커스텀 입력 가능)',
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -375,6 +603,9 @@ class _AdminGamePageState extends State<AdminGamePage> {
                           onSelected: (val) {
                             setModalState(() {
                               homeController.text = val;
+                              homeLogoPath =
+                                  teamProvider.findTeamByName(val)?.calenderLogo ??
+                                  homeLogoPath;
                             });
                           },
                           itemBuilder: (context) => teamOptions
@@ -384,14 +615,42 @@ class _AdminGamePageState extends State<AdminGamePage> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    // 원정팀 선택
+                    // 원정팀 선택 (커스텀 팀명 + 로고 피커)
                     Row(
                       children: [
+                        InkWell(
+                          onTap: () async {
+                            final picked = await _showLogoPickerSheet(
+                              context,
+                              title: '원정팀 로고 선택 (앱 내 보유 로고)',
+                              currentPath: awayLogoPath,
+                            );
+                            if (picked != null) {
+                              setModalState(() => awayLogoPath = picked);
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: WHITE,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: BUTTON, width: 1.4),
+                            ),
+                            child: (awayLogoPath ?? '').isNotEmpty
+                                ? Image.asset(awayLogoPath!, fit: BoxFit.contain)
+                                : const Icon(Icons.add_photo_alternate_outlined),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: TextField(
                             controller: awayController,
+                            onChanged: (_) => setModalState(() {}),
                             decoration: const InputDecoration(
-                              labelText: '원정팀',
+                              labelText: '원정팀 (커스텀 입력 가능)',
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -402,6 +661,9 @@ class _AdminGamePageState extends State<AdminGamePage> {
                           onSelected: (val) {
                             setModalState(() {
                               awayController.text = val;
+                              awayLogoPath =
+                                  teamProvider.findTeamByName(val)?.calenderLogo ??
+                                  awayLogoPath;
                             });
                           },
                           itemBuilder: (context) => teamOptions
@@ -504,6 +766,10 @@ class _AdminGamePageState extends State<AdminGamePage> {
                               'gameType': gt,
                               'homeScore': 0,
                               'awayScore': 0,
+                              if ((homeLogoPath ?? '').isNotEmpty)
+                                'homeLogoPath': homeLogoPath,
+                              if ((awayLogoPath ?? '').isNotEmpty)
+                                'awayLogoPath': awayLogoPath,
                             }, SetOptions(merge: true));
 
                             if (mounted) {

@@ -750,12 +750,27 @@ class _HomePageState extends State<HomePage> {
               s.awayTeam == selectedTeam.name;
         }).toList();
 
-        // 2. 오늘 경기 필터링
-        final todayGames = myTeamGames.where((s) {
+        // 2. 오늘 경기 필터링 (응원팀 경기 우선, 없으면 오늘 등록된 이벤트/커스텀 매치 포함)
+        var todayGames = myTeamGames.where((s) {
           return s.dateTimeKst.year == now.year &&
               s.dateTimeKst.month == now.month &&
               s.dateTimeKst.day == now.day;
         }).toList();
+        if (todayGames.isEmpty) {
+          todayGames = schedules.where((s) {
+            final sameDay =
+                s.dateTimeKst.year == now.year &&
+                s.dateTimeKst.month == now.month &&
+                s.dateTimeKst.day == now.day;
+            if (!sameDay) return false;
+            final hasCustomLogo =
+                (s.homeLogoPath != null && s.homeLogoPath!.isNotEmpty) ||
+                (s.awayLogoPath != null && s.awayLogoPath!.isNotEmpty);
+            final isEventType =
+                s.gameType.contains('이벤트') || s.gameType.contains('올스타');
+            return hasCustomLogo || isEventType;
+          }).toList();
+        }
 
         ScheduleModel? activeGame;
         if (todayGames.isNotEmpty) {
@@ -819,6 +834,18 @@ class _HomePageState extends State<HomePage> {
             : null;
         final teamColor =
             teamProvider.selectedTeam?.color ?? selectedTeam.color;
+        final awayLogoToShow =
+            (activeGame != null &&
+                activeGame.awayLogoPath != null &&
+                activeGame.awayLogoPath!.isNotEmpty)
+            ? activeGame.awayLogoPath!
+            : (awayTeam?.logoPath ?? '');
+        final homeLogoToShow =
+            (activeGame != null &&
+                activeGame.homeLogoPath != null &&
+                activeGame.homeLogoPath!.isNotEmpty)
+            ? activeGame.homeLogoPath!
+            : (homeTeam?.logoPath ?? '');
         final isToday =
             activeGame != null &&
             (activeGame.dateTimeKst.year == now.year &&
@@ -1017,11 +1044,9 @@ class _HomePageState extends State<HomePage> {
                                     color: context.borderColor,
                                   ),
                                 ),
-                                child:
-                                    (awayTeam != null &&
-                                        awayTeam.logoPath.isNotEmpty)
+                                child: awayLogoToShow.isNotEmpty
                                     ? Image.asset(
-                                        awayTeam.logoPath,
+                                        awayLogoToShow,
                                         fit: BoxFit.contain,
                                       )
                                     : const Icon(
@@ -1297,11 +1322,9 @@ class _HomePageState extends State<HomePage> {
                                     color: context.borderColor,
                                   ),
                                 ),
-                                child:
-                                    (homeTeam != null &&
-                                        homeTeam.logoPath.isNotEmpty)
+                                child: homeLogoToShow.isNotEmpty
                                     ? Image.asset(
-                                        homeTeam.logoPath,
+                                        homeLogoToShow,
                                         fit: BoxFit.contain,
                                       )
                                     : const Icon(
