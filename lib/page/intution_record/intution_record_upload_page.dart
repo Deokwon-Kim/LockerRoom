@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/schedule_model.dart';
@@ -13,6 +11,7 @@ import 'package:lockerroom/model/scanned_ticket_data.dart';
 import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_list_page.dart';
 import 'package:lockerroom/widgets/stadium_receipt_card.dart';
+import 'package:lockerroom/widgets/team_wordmark.dart';
 
 class IntutionRecordUploadPage extends StatefulWidget {
   final ScannedTicketData? initialScanData;
@@ -483,7 +482,10 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                         ),
                                         const SizedBox(height: 4),
                                         Image.asset(
-                                          myTeamModel?.calenderLogo ??
+                                          (isHome
+                                                  ? g.homeLogoPath
+                                                  : g.awayLogoPath) ??
+                                              myTeamModel?.calenderLogo ??
                                               context.appLogoAsset,
                                           width: 44,
                                           height: 44,
@@ -533,7 +535,10 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                         ),
                                         const SizedBox(height: 4),
                                         Image.asset(
-                                          oppenentTeamModel?.calenderLogo ??
+                                          (isHome
+                                                  ? g.awayLogoPath
+                                                  : g.homeLogoPath) ??
+                                              oppenentTeamModel?.calenderLogo ??
                                               context.appLogoAsset,
                                           width: 44,
                                           height: 44,
@@ -684,28 +689,70 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                   final date = selectedDate ?? DateTime.now();
                                   final dateStr =
                                       '${date.year}.${date.month.toString().padLeft(2, '0')}.${date.day.toString().padLeft(2, '0')}';
-                                  final generated = await Navigator.push<File>(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => BaseballFourCutStudioPage(
-                                        initialTeam: teamProvider
-                                            .findTeamByName(myTeamSymple),
-                                        opponentName: opponentSymple,
-                                        stadium: g.stadium,
-                                        dateText: dateStr,
-                                        myScore: intutionProvider
-                                            .myScoreController
-                                            .text,
-                                        oppScore: intutionProvider
-                                            .oppScoreContreller
-                                            .text,
-                                        returnFileOnConfirm: true,
-                                      ),
-                                    ),
-                                  );
-                                  if (generated != null && mounted) {
-                                    intutionProvider.setImages([generated]);
+                                  final cfg = intutionProvider.fourCutConfig;
+                                  final result =
+                                      await Navigator.push<FourCutStudioResult>(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              BaseballFourCutStudioPage(
+                                                initialTeam: teamProvider
+                                                    .findTeamByName(
+                                                      myTeamSymple,
+                                                    ),
+                                                opponentName: opponentSymple,
+                                                stadium: g.stadium,
+                                                dateText: dateStr,
+                                                myScore: intutionProvider
+                                                    .myScoreController
+                                                    .text,
+                                                oppScore: intutionProvider
+                                                    .oppScoreContreller
+                                                    .text,
+                                                returnFileOnConfirm: true,
+                                                initialCutPhotos:
+                                                    intutionProvider
+                                                        .fourCutPhotos,
+                                                initialLayout: FourCutLayout
+                                                    .values
+                                                    .where(
+                                                      (e) =>
+                                                          e.name ==
+                                                          cfg?['layout'],
+                                                    )
+                                                    .firstOrNull,
+                                                initialTheme: FourCutTheme
+                                                    .values
+                                                    .where(
+                                                      (e) =>
+                                                          e.name ==
+                                                          cfg?['theme'],
+                                                    )
+                                                    .firstOrNull,
+                                                initialWordmarkMode:
+                                                    WordmarkMode.values
+                                                        .where(
+                                                          (e) =>
+                                                              e.name ==
+                                                              cfg?['wordmarkMode'],
+                                                        )
+                                                        .firstOrNull,
+                                                initialSticker:
+                                                    cfg?['sticker'] as String?,
+                                                initialComment:
+                                                    cfg?['comment'] as String?,
+                                              ),
+                                        ),
+                                      );
+                                  if (result != null && mounted) {
+                                    intutionProvider.setImages([
+                                      result.compositeFile,
+                                    ]);
                                     intutionProvider.setIsFourCut(true);
+                                    intutionProvider.setFourCutData(
+                                      cutPhotos: result.cutPhotos,
+                                      config: result.toConfigMap(),
+                                    );
                                     setState(() => _currentImageIndex = 0);
                                   }
                                 },
@@ -774,8 +821,12 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                           selectedDate ?? DateTime.now();
                                       final dateStr =
                                           '${date.year}.${date.month.toString().padLeft(2, '0')}.${date.day.toString().padLeft(2, '0')}';
-                                      final generated =
-                                          await Navigator.push<File>(
+                                      final cfg =
+                                          intutionProvider.fourCutConfig;
+                                      final result =
+                                          await Navigator.push<
+                                            FourCutStudioResult
+                                          >(
                                             context,
                                             MaterialPageRoute(
                                               builder: (_) =>
@@ -795,12 +846,51 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                                         .oppScoreContreller
                                                         .text,
                                                     returnFileOnConfirm: true,
+                                                    initialCutPhotos:
+                                                        intutionProvider
+                                                            .fourCutPhotos,
+                                                    initialLayout: FourCutLayout
+                                                        .values
+                                                        .where(
+                                                          (e) =>
+                                                              e.name ==
+                                                              cfg?['layout'],
+                                                        )
+                                                        .firstOrNull,
+                                                    initialTheme: FourCutTheme
+                                                        .values
+                                                        .where(
+                                                          (e) =>
+                                                              e.name ==
+                                                              cfg?['theme'],
+                                                        )
+                                                        .firstOrNull,
+                                                    initialWordmarkMode:
+                                                        WordmarkMode.values
+                                                            .where(
+                                                              (e) =>
+                                                                  e.name ==
+                                                                  cfg?['wordmarkMode'],
+                                                            )
+                                                            .firstOrNull,
+                                                    initialSticker:
+                                                        cfg?['sticker']
+                                                            as String?,
+                                                    initialComment:
+                                                        cfg?['comment']
+                                                            as String?,
                                                   ),
                                             ),
                                           );
-                                      if (generated != null && mounted) {
-                                        intutionProvider.setImages([generated]);
+                                      if (result != null && mounted) {
+                                        intutionProvider.setImages([
+                                          result.compositeFile,
+                                        ]);
                                         intutionProvider.setIsFourCut(true);
+                                        intutionProvider.setFourCutData(
+                                          cutPhotos: result.cutPhotos,
+                                          config: result.toConfigMap(),
+                                        );
                                         setState(() => _currentImageIndex = 0);
                                       }
                                     },

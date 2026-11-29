@@ -27,6 +27,8 @@ class AttendanceModel {
   final Map<String, int> goodsPrices;
   final bool isPublic;
   final bool isFourCut;
+  final List<String> fourCutSourceUrls;
+  final Map<String, dynamic>? fourCutConfig;
   final int commentsCount;
 
   AttendanceModel({
@@ -56,6 +58,8 @@ class AttendanceModel {
     this.goodsPrices = const {},
     this.isPublic = true,
     this.isFourCut = false,
+    this.fourCutSourceUrls = const [],
+    this.fourCutConfig,
     this.commentsCount = 0,
   });
 
@@ -153,6 +157,12 @@ class AttendanceModel {
       goodsPrices: goodsPrices,
       isPublic: data['isPublic'] is bool ? data['isPublic'] as bool : true,
       isFourCut: data['isFourCut'] is bool ? data['isFourCut'] as bool : false,
+      fourCutSourceUrls: data['fourCutSourceUrls'] is List
+          ? List<String>.from(data['fourCutSourceUrls'])
+          : const [],
+      fourCutConfig: data['fourCutConfig'] is Map
+          ? Map<String, dynamic>.from(data['fourCutConfig'] as Map)
+          : null,
       commentsCount: data['commentsCount'] is int
           ? data['commentsCount'] as int
           : int.tryParse('${data['commentsCount']}') ?? 0,
@@ -233,6 +243,8 @@ class AttendanceModel {
       if (goodsPrices.isNotEmpty) 'goodsPrices': goodsPrices,
       'isPublic': isPublic,
       'isFourCut': isFourCut,
+      if (fourCutSourceUrls.isNotEmpty) 'fourCutSourceUrls': fourCutSourceUrls,
+      if (fourCutConfig != null) 'fourCutConfig': fourCutConfig,
       'commentsCount': commentsCount,
     };
   }
@@ -265,6 +277,8 @@ class AttendanceModel {
     Map<String, int>? goodsPrices,
     bool? isPublic,
     bool? isFourCut,
+    List<String>? fourCutSourceUrls,
+    Map<String, dynamic>? fourCutConfig,
     int? commentsCount,
   }) {
     return AttendanceModel(
@@ -294,6 +308,8 @@ class AttendanceModel {
       goodsPrices: goodsPrices ?? this.goodsPrices,
       isPublic: isPublic ?? this.isPublic,
       isFourCut: isFourCut ?? this.isFourCut,
+      fourCutSourceUrls: fourCutSourceUrls ?? this.fourCutSourceUrls,
+      fourCutConfig: fourCutConfig ?? this.fourCutConfig,
       commentsCount: commentsCount ?? this.commentsCount,
     );
   }

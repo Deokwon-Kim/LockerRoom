@@ -4,7 +4,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/attendance_model.dart';
 import 'package:lockerroom/model/comment_model.dart';
@@ -19,7 +22,9 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_scan_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/services/schedule_service.dart';
+import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:lockerroom/widgets/stadium_receipt_card.dart';
+import 'package:lockerroom/widgets/team_wordmark.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
@@ -471,6 +476,350 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
     );
   }
 
+  Future<void> _saveFourCutImageToGallery(String imageUrl) async {
+    try {
+      final resp = await http.get(Uri.parse(imageUrl));
+      if (resp.statusCode != 200) {
+        throw Exception('HTTP ${resp.statusCode}');
+      }
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/ilu_fourcut_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
+      await file.writeAsBytes(resp.bodyBytes);
+      await Gal.putImage(file.path);
+      if (!mounted) return;
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        alignment: Alignment.bottomCenter,
+        autoCloseDuration: const Duration(seconds: 2),
+        title: const Text('네컷 이미지를 갤러리에 저장했어요!'),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        alignment: Alignment.bottomCenter,
+        autoCloseDuration: const Duration(seconds: 2),
+        title: const Text('이미지 저장에 실패했습니다'),
+      );
+    }
+  }
+
+  Widget _buildFourCutStudioHero(
+    BuildContext context,
+    AttendanceModel attendance,
+    Color accentColor,
+    dynamic myTeamModel,
+  ) {
+    final coverUrl = attendance.imageUrls.isNotEmpty
+        ? attendance.imageUrls.first
+        : null;
+    final topPad = MediaQuery.of(context).padding.top + 8;
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(0, -0.15),
+          radius: 0.9,
+          colors: [
+            accentColor.withValues(alpha: 0.36),
+            const Color(0xFF0B1120),
+          ],
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(16, topPad, 16, 22),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 14,
+                        color: WHITE,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        '목록',
+                        style: TextStyle(
+                          color: WHITE,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_isOwner)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      onTap: () => _confirmAndShareToFeed(attendance),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.campaign_outlined,
+                              size: 15,
+                              color: WHITE,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              '피드 공유',
+                              style: TextStyle(
+                                color: WHITE,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (coverUrl != null) ...[
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () => showIluWatermarkShareSheet(
+                          context: context,
+                          watermarkSubtitle: '1루부터 홈까지 · ILU 네컷스튜디오',
+                          shareText:
+                              '📸 ${attendance.date} ${attendance.myTeam} vs ${attendance.oppTeam ?? ''} 야구네컷 #ILU',
+                          shareContent: Container(
+                            color: Colors.white,
+                            padding: const EdgeInsets.all(14),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: CachedNetworkImage(
+                                imageUrl: coverUrl,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Icon(
+                            Icons.ios_share_rounded,
+                            size: 16,
+                            color: WHITE,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () => _confirmAndDelete(attendance),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 16,
+                          color: WHITE,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () => setState(() => _isEditing = true),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.edit_outlined, size: 14, color: WHITE),
+                            SizedBox(width: 4),
+                            Text(
+                              '수정',
+                              style: TextStyle(
+                                color: WHITE,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            constraints: const BoxConstraints(maxWidth: 270, maxHeight: 420),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 28,
+                  offset: const Offset(0, 14),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: coverUrl != null && coverUrl.trim().isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: coverUrl,
+                      fit: BoxFit.contain,
+                      placeholder: (_, _) => Container(
+                        height: 340,
+                        color: accentColor.withValues(alpha: 0.15),
+                      ),
+                      errorWidget: (_, _, _) =>
+                          Container(height: 340, color: accentColor),
+                    )
+                  : Container(
+                      height: 340,
+                      color: accentColor,
+                      alignment: Alignment.center,
+                      child: myTeamModel != null
+                          ? Image.asset(myTeamModel.logoPath, height: 84)
+                          : const SizedBox.shrink(),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (coverUrl != null && coverUrl.trim().isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => _saveFourCutImageToGallery(coverUrl),
+                  icon: const Icon(Icons.download_rounded, size: 16),
+                  label: const Text('이미지 저장'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: WHITE,
+                    side: BorderSide(color: WHITE.withValues(alpha: 0.28)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              if (_isOwner) ...[
+                if (coverUrl != null && coverUrl.trim().isNotEmpty)
+                  const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final tp = context.read<TeamProvider>();
+                    final irp = context.read<IntutionRecordProvider>();
+                    final cfg = irp.fourCutConfig ?? attendance.fourCutConfig;
+                    final result = await Navigator.push<FourCutStudioResult>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BaseballFourCutStudioPage(
+                          initialTeam: tp.findTeamByName(attendance.myTeam),
+                          opponentName: attendance.oppTeam,
+                          stadium: attendance.stadium,
+                          dateText: attendance.date,
+                          myScore: attendance.myScore.toString(),
+                          oppScore: attendance.opponentScore.toString(),
+                          returnFileOnConfirm: true,
+                          initialCutPhotos: irp.fourCutPhotos,
+                          initialCutPhotoUrls: attendance.fourCutSourceUrls,
+                          hasLegacyCompositeOnly:
+                              attendance.fourCutSourceUrls.isEmpty &&
+                              attendance.imageUrls.isNotEmpty,
+                          initialLayout: FourCutLayout.values
+                              .where((e) => e.name == cfg?['layout'])
+                              .firstOrNull,
+                          initialTheme: FourCutTheme.values
+                              .where((e) => e.name == cfg?['theme'])
+                              .firstOrNull,
+                          initialWordmarkMode: WordmarkMode.values
+                              .where((e) => e.name == cfg?['wordmarkMode'])
+                              .firstOrNull,
+                          initialSticker: cfg?['sticker'] as String?,
+                          initialComment: cfg?['comment'] as String?,
+                        ),
+                      ),
+                    );
+                    if (result != null && mounted) {
+                      irp.setImages([result.compositeFile]);
+                      irp.setIsFourCut(true);
+                      irp.setFourCutData(
+                        cutPhotos: result.cutPhotos,
+                        config: result.toConfigMap(),
+                      );
+                      setState(() => _isEditing = true);
+                    }
+                  },
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 16),
+                  label: const Text('네컷 다시 꾸미기'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: WHITE,
+                    side: BorderSide(color: WHITE.withValues(alpha: 0.28)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMagazineView(
     BuildContext context,
     AttendanceModel attendance,
@@ -537,276 +886,237 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1) 상단 풀 블리드 히어로 사진 + 오버레이 네비게이션
-          SizedBox(
-            height: 260,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (attendance.imageUrls.isNotEmpty)
-                  PageView.builder(
-                    controller: _existingImagesPageController,
-                    onPageChanged: (index) {
-                      _currentImageIndex.value = index;
-                    },
-                    itemCount: attendance.imageUrls.length,
-                    itemBuilder: (context, imgIndex) {
-                      return CachedNetworkImage(
-                        imageUrl: attendance.imageUrls[imgIndex],
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) => Container(
-                          color: accentColor.withValues(alpha: 0.15),
+          // 1) 상단 히어로 영역 (네컷 기록이면 스튜디오 히어로, 일반 기록이면 풀 블리드 매거진 히어로)
+          if (attendance.isFourCut) ...[
+            _buildFourCutStudioHero(
+              context,
+              attendance,
+              accentColor,
+              myTeamModel,
+            ),
+            const SizedBox(height: 16),
+          ] else
+            SizedBox(
+              height: 260,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (attendance.imageUrls.isNotEmpty)
+                    PageView.builder(
+                      controller: _existingImagesPageController,
+                      onPageChanged: (index) {
+                        _currentImageIndex.value = index;
+                      },
+                      itemCount: attendance.imageUrls.length,
+                      itemBuilder: (context, imgIndex) {
+                        return CachedNetworkImage(
+                          imageUrl: attendance.imageUrls[imgIndex],
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            color: accentColor.withValues(alpha: 0.15),
+                          ),
+                          errorWidget: (context, error, stackTrace) =>
+                              Container(color: accentColor),
+                        );
+                      },
+                    )
+                  else
+                    Container(
+                      color: accentColor,
+                      alignment: Alignment.center,
+                      child: myTeamModel != null
+                          ? Opacity(
+                              opacity: 0.25,
+                              child: Image.asset(
+                                myTeamModel.logoPath,
+                                height: 110,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  IgnorePointer(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.45),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.55),
+                          ],
                         ),
-                        errorWidget: (context, error, stackTrace) =>
-                            Container(color: accentColor),
-                      );
-                    },
-                  )
-                else
-                  Container(
-                    color: accentColor,
-                    alignment: Alignment.center,
-                    child: myTeamModel != null
-                        ? Opacity(
-                            opacity: 0.25,
-                            child: Image.asset(
-                              myTeamModel.logoPath,
-                              height: 110,
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                IgnorePointer(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.45),
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.55),
-                        ],
                       ),
                     ),
                   ),
-                ),
-                // 상단 뒤로가기 & 수정 버튼
-                Positioned(
-                  top: MediaQuery.of(context).padding.top + 8,
-                  left: 16,
-                  right: 16,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
+                  // 상단 뒤로가기 & 수정 버튼
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 8,
+                    left: 16,
+                    right: 16,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        GestureDetector(
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  size: 14,
+                                  color: WHITE,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  '목록',
+                                  style: TextStyle(
+                                    color: WHITE,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Row(
+                        ),
+                        if (_isOwner)
+                          Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.arrow_back_ios_new_rounded,
-                                size: 14,
-                                color: WHITE,
+                              GestureDetector(
+                                onTap: () => _confirmAndShareToFeed(attendance),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.campaign_outlined,
+                                        size: 15,
+                                        color: WHITE,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        '피드 공유',
+                                        style: TextStyle(
+                                          color: WHITE,
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                              SizedBox(width: 4),
-                              Text(
-                                '목록',
-                                style: TextStyle(
-                                  color: WHITE,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                onTap: () => _confirmAndDelete(attendance),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 17,
+                                    color: Color(0xFFFF8A80),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                onTap: () => setState(() => _isEditing = true),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.edit_outlined,
+                                        size: 14,
+                                        color: WHITE,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        '수정',
+                                        style: TextStyle(
+                                          color: WHITE,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ),
-                      if (_isOwner)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => BaseballFourCutStudioPage(
-                                      initialTeam: myTeamModel,
-                                      opponentName: attendance.oppTeam,
-                                      stadium: attendance.stadium,
-                                      dateText: attendance.date,
-                                      myScore: attendance.myScore.toString(),
-                                      oppScore: attendance.opponentScore
-                                          .toString(),
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.45),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.grid_view_rounded,
-                                      size: 14,
-                                      color: WHITE,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      '네컷',
-                                      style: TextStyle(
-                                        color: WHITE,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            GestureDetector(
-                              onTap: () => _confirmAndShareToFeed(attendance),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.45),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.campaign_outlined,
-                                      size: 15,
-                                      color: WHITE,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      '피드 공유',
-                                      style: TextStyle(
-                                        color: WHITE,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            GestureDetector(
-                              onTap: () => _confirmAndDelete(attendance),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.45),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Icon(
-                                  Icons.delete_outline_rounded,
-                                  size: 17,
-                                  color: Color(0xFFFF8A80),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            GestureDetector(
-                              onTap: () => setState(() => _isEditing = true),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.45),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.edit_outlined,
-                                      size: 14,
-                                      color: WHITE,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      '수정',
-                                      style: TextStyle(
-                                        color: WHITE,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-                if (attendance.imageUrls.length > 1)
-                  Positioned(
-                    bottom: 38,
-                    right: 16,
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: _currentImageIndex,
-                      builder: (context, idx, _) {
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.55),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            '${idx + 1} / ${attendance.imageUrls.length}',
-                            style: const TextStyle(
-                              color: WHITE,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        );
-                      },
+                      ],
                     ),
                   ),
-              ],
+                  if (attendance.imageUrls.length > 1)
+                    Positioned(
+                      bottom: 38,
+                      right: 16,
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _currentImageIndex,
+                        builder: (context, idx, _) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.55),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              '${idx + 1} / ${attendance.imageUrls.length}',
+                              style: const TextStyle(
+                                color: WHITE,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
 
           // 2) 오버랩 스코어보드 카드 + 2열 메타 그리드 + 감성 메모 일기 카드
           Transform.translate(
-            offset: const Offset(0, -24),
+            offset: attendance.isFourCut ? Offset.zero : const Offset(0, -24),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Column(
@@ -2072,42 +2382,105 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
                                             width: double.infinity,
                                             child: OutlinedButton.icon(
                                               onPressed: () async {
-                                                final generated = await Navigator.push<File>(
-                                                  context,
-                                                  MaterialPageRoute(
-                                                    builder: (_) =>
-                                                        BaseballFourCutStudioPage(
-                                                          initialTeam:
-                                                              teamProvider
-                                                                  .findTeamByName(
-                                                                    attendance
-                                                                        .myTeam,
-                                                                  ),
-                                                          opponentName:
-                                                              attendance
-                                                                  .oppTeam,
-                                                          stadium: attendance
-                                                              .stadium,
-                                                          dateText:
-                                                              attendance.date,
-                                                          myScore:
-                                                              _myTeamScore.text,
-                                                          oppScore:
-                                                              _oppTeamScore
-                                                                  .text,
-                                                          returnFileOnConfirm:
-                                                              true,
-                                                        ),
-                                                  ),
-                                                );
-                                                if (generated != null &&
+                                                final cfg =
+                                                    intutionProvider
+                                                        .fourCutConfig ??
+                                                    attendance.fourCutConfig;
+                                                final result =
+                                                    await Navigator.push<
+                                                      FourCutStudioResult
+                                                    >(
+                                                      context,
+                                                      MaterialPageRoute(
+                                                        builder: (_) =>
+                                                            BaseballFourCutStudioPage(
+                                                              initialTeam:
+                                                                  teamProvider
+                                                                      .findTeamByName(
+                                                                        attendance
+                                                                            .myTeam,
+                                                                      ),
+                                                              opponentName:
+                                                                  attendance
+                                                                      .oppTeam,
+                                                              stadium:
+                                                                  attendance
+                                                                      .stadium,
+                                                              dateText:
+                                                                  attendance
+                                                                      .date,
+                                                              myScore:
+                                                                  _myTeamScore
+                                                                      .text,
+                                                              oppScore:
+                                                                  _oppTeamScore
+                                                                      .text,
+                                                              returnFileOnConfirm:
+                                                                  true,
+                                                              initialCutPhotos:
+                                                                  intutionProvider
+                                                                      .fourCutPhotos,
+                                                              initialCutPhotoUrls:
+                                                                  attendance
+                                                                      .fourCutSourceUrls,
+                                                              hasLegacyCompositeOnly:
+                                                                  attendance
+                                                                      .fourCutSourceUrls
+                                                                      .isEmpty &&
+                                                                  attendance
+                                                                      .imageUrls
+                                                                      .isNotEmpty,
+                                                              initialLayout:
+                                                                  FourCutLayout
+                                                                      .values
+                                                                      .where(
+                                                                        (e) =>
+                                                                            e.name ==
+                                                                            cfg?['layout'],
+                                                                      )
+                                                                      .firstOrNull,
+                                                              initialTheme:
+                                                                  FourCutTheme
+                                                                      .values
+                                                                      .where(
+                                                                        (e) =>
+                                                                            e.name ==
+                                                                            cfg?['theme'],
+                                                                      )
+                                                                      .firstOrNull,
+                                                              initialWordmarkMode:
+                                                                  WordmarkMode
+                                                                      .values
+                                                                      .where(
+                                                                        (e) =>
+                                                                            e.name ==
+                                                                            cfg?['wordmarkMode'],
+                                                                      )
+                                                                      .firstOrNull,
+                                                              initialSticker:
+                                                                  cfg?['sticker']
+                                                                      as String?,
+                                                              initialComment:
+                                                                  cfg?['comment']
+                                                                      as String?,
+                                                            ),
+                                                      ),
+                                                    );
+                                                if (result != null &&
                                                     mounted) {
                                                   intutionProvider.setImages([
-                                                    generated,
+                                                    result.compositeFile,
                                                   ]);
                                                   intutionProvider.setIsFourCut(
                                                     true,
                                                   );
+                                                  intutionProvider
+                                                      .setFourCutData(
+                                                        cutPhotos:
+                                                            result.cutPhotos,
+                                                        config: result
+                                                            .toConfigMap(),
+                                                      );
                                                 }
                                               },
                                               icon: const Icon(

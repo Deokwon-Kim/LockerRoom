@@ -5,11 +5,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
+import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:lockerroom/widgets/team_wordmark.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -40,6 +42,34 @@ enum FourCutTheme {
   const FourCutTheme(this.label);
 }
 
+class FourCutStudioResult {
+  final File compositeFile;
+  final List<File?> cutPhotos;
+  final FourCutLayout layout;
+  final FourCutTheme theme;
+  final WordmarkMode wordmarkMode;
+  final String sticker;
+  final String comment;
+
+  const FourCutStudioResult({
+    required this.compositeFile,
+    required this.cutPhotos,
+    required this.layout,
+    required this.theme,
+    required this.wordmarkMode,
+    required this.sticker,
+    required this.comment,
+  });
+
+  Map<String, dynamic> toConfigMap() => {
+    'layout': layout.name,
+    'theme': theme.name,
+    'wordmarkMode': wordmarkMode.name,
+    'sticker': sticker,
+    'comment': comment,
+  };
+}
+
 class BaseballFourCutStudioPage extends StatefulWidget {
   final TeamModel? initialTeam;
   final String? opponentName;
@@ -48,6 +78,14 @@ class BaseballFourCutStudioPage extends StatefulWidget {
   final String? myScore;
   final String? oppScore;
   final bool returnFileOnConfirm;
+  final List<File?>? initialCutPhotos;
+  final List<String>? initialCutPhotoUrls;
+  final bool hasLegacyCompositeOnly;
+  final FourCutLayout? initialLayout;
+  final FourCutTheme? initialTheme;
+  final WordmarkMode? initialWordmarkMode;
+  final String? initialSticker;
+  final String? initialComment;
 
   const BaseballFourCutStudioPage({
     super.key,
@@ -58,6 +96,14 @@ class BaseballFourCutStudioPage extends StatefulWidget {
     this.myScore,
     this.oppScore,
     this.returnFileOnConfirm = false,
+    this.initialCutPhotos,
+    this.initialCutPhotoUrls,
+    this.hasLegacyCompositeOnly = false,
+    this.initialLayout,
+    this.initialTheme,
+    this.initialWordmarkMode,
+    this.initialSticker,
+    this.initialComment,
   });
 
   @override
@@ -71,6 +117,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   late final TextEditingController _commentController;
 
   final List<File?> _photos = [null, null, null, null];
+  final List<bool> _loadingSlots = [false, false, false, false];
+  bool _loadingDialogVisible = false;
   TeamModel? _selectedTeam;
   WordmarkMode _wordmarkMode = WordmarkMode.english;
   FourCutLayout _layout = FourCutLayout.grid;
@@ -108,7 +156,127 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   void initState() {
     super.initState();
     _selectedTeam = widget.initialTeam;
-    _commentController = TextEditingController(text: '가을야구 직관 완승 💙');
+    if (widget.initialLayout != null) _layout = widget.initialLayout!;
+    if (widget.initialTheme != null) _theme = widget.initialTheme!;
+    if (widget.initialWordmarkMode != null) {
+      _wordmarkMode = widget.initialWordmarkMode!;
+    }
+    if (widget.initialSticker != null) {
+      _selectedSticker = widget.initialSticker!;
+    }
+    _commentController = TextEditingController(
+      text: widget.initialComment ?? '가을야구 직관 완승 💙',
+    );
+    if (widget.initialCutPhotos != null) {
+      for (int i = 0; i < 4 && i < widget.initialCutPhotos!.length; i++) {
+        _photos[i] = widget.initialCutPhotos![i];
+      }
+    }
+    if (widget.initialCutPhotoUrls != null &&
+        widget.initialCutPhotoUrls!.isNotEmpty) {
+      _preloadCutPhotoUrls(widget.initialCutPhotoUrls!);
+    } else if (widget.hasLegacyCompositeOnly) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        toastification.show(
+          context: context,
+          type: ToastificationType.info,
+          alignment: Alignment.topCenter,
+          autoCloseDuration: const Duration(seconds: 3),
+          title: const Text('이전 기록은 개별 원본 컷이 없어 사진을 다시 선택해 주세요'),
+        );
+      });
+    }
+  }
+
+  void _showLoadingDialog(String message) {
+    if (!mounted || _loadingDialogVisible) return;
+    _loadingDialogVisible = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: Dialog(
+          backgroundColor: const Color(0xFF111827),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.8,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ).then((_) {
+      _loadingDialogVisible = false;
+    });
+  }
+
+  void _hideLoadingDialog() {
+    if (!mounted || !_loadingDialogVisible) return;
+    _loadingDialogVisible = false;
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _preloadCutPhotoUrls(List<String> urls) async {
+    final hasAnyUrl = urls.any((u) => u.trim().isNotEmpty);
+    if (!hasAnyUrl) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showLoadingDialog('기존 사진을 불러오는 중...');
+    });
+    try {
+      final dir = await getTemporaryDirectory();
+      for (int i = 0; i < 4 && i < urls.length; i++) {
+        if (_photos[i] != null) continue;
+        final url = urls[i].trim();
+        if (url.isEmpty) continue;
+        if (mounted) setState(() => _loadingSlots[i] = true);
+        try {
+          final resp = await http.get(Uri.parse(url));
+          if (resp.statusCode == 200) {
+            final file = File(
+              '${dir.path}/fourcut_preload_${DateTime.now().millisecondsSinceEpoch}_$i.jpg',
+            );
+            await file.writeAsBytes(resp.bodyBytes);
+            if (mounted && _photos[i] == null) {
+              setState(() => _photos[i] = file);
+            }
+          }
+        } catch (e) {
+          debugPrint('네컷 원본 컷 로드 실패 ($i): $e');
+        } finally {
+          if (mounted) setState(() => _loadingSlots[i] = false);
+        }
+      }
+    } catch (e) {
+      debugPrint('네컷 원본 컷 프리로드 오류: $e');
+    } finally {
+      _hideLoadingDialog();
+    }
   }
 
   @override
@@ -163,39 +331,51 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       ),
     );
     if (source == null || !mounted) return;
-    final picked = await _picker.pickImage(
-      source: source,
-      imageQuality: 92,
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _photos[index] = File(picked.path);
-    });
+    _showLoadingDialog('사진을 불러오는 중...');
+    try {
+      final picked = await _picker.pickImage(source: source, imageQuality: 92);
+      if (picked == null || !mounted) return;
+      setState(() {
+        _photos[index] = File(picked.path);
+      });
+    } finally {
+      _hideLoadingDialog();
+    }
   }
 
   Future<void> _captureNextEmptySlot() async {
     final emptyIdx = _photos.indexWhere((f) => f == null);
     final targetIdx = emptyIdx == -1 ? 0 : emptyIdx;
-    final picked = await _picker.pickImage(
-      source: ImageSource.camera,
-      imageQuality: 92,
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _photos[targetIdx] = File(picked.path);
-    });
+    _showLoadingDialog('사진을 불러오는 중...');
+    try {
+      final picked = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 92,
+      );
+      if (picked == null || !mounted) return;
+      setState(() {
+        _photos[targetIdx] = File(picked.path);
+      });
+    } finally {
+      _hideLoadingDialog();
+    }
   }
 
   Future<void> _pickAllFourPhotos() async {
-    final picked = await _picker.pickMultiImage(imageQuality: 92);
-    if (picked.isEmpty || !mounted) return;
-    setState(() {
-      for (int i = 0; i < 4; i++) {
-        if (i < picked.length) {
-          _photos[i] = File(picked[i].path);
+    _showLoadingDialog('사진을 불러오는 중...');
+    try {
+      final picked = await _picker.pickMultiImage(imageQuality: 92);
+      if (picked.isEmpty || !mounted) return;
+      setState(() {
+        for (int i = 0; i < 4; i++) {
+          if (i < picked.length) {
+            _photos[i] = File(picked[i].path);
+          }
         }
-      }
-    });
+      });
+    } finally {
+      _hideLoadingDialog();
+    }
   }
 
   void _clearAllPhotos() {
@@ -224,6 +404,31 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     return file;
   }
 
+  Future<void> _handleExternalShare() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    File? file;
+    try {
+      file = await _renderFourCutToFile();
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+    if (file == null || !mounted) return;
+    await showIluWatermarkShareSheet(
+      context: context,
+      watermarkSubtitle: '1루부터 홈까지 · ILU 네컷스튜디오',
+      shareText: '📸 나의 야구네컷 직관기록 #ILU',
+      shareContent: Container(
+        color: Colors.white,
+        padding: const EdgeInsets.all(14),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.file(file, fit: BoxFit.contain),
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleConfirm() async {
     if (_isExporting) return;
     setState(() => _isExporting = true);
@@ -232,7 +437,18 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       if (file == null || !mounted) return;
 
       if (widget.returnFileOnConfirm) {
-        Navigator.pop(context, file);
+        Navigator.pop(
+          context,
+          FourCutStudioResult(
+            compositeFile: file,
+            cutPhotos: List<File?>.from(_photos),
+            layout: _layout,
+            theme: _theme,
+            wordmarkMode: _wordmarkMode,
+            sticker: _selectedSticker,
+            comment: _commentController.text,
+          ),
+        );
         return;
       }
 
@@ -370,6 +586,15 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: '외부 공유',
+            onPressed: _isExporting ? null : _handleExternalShare,
+            icon: const Icon(
+              Icons.ios_share_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: TextButton(
@@ -1444,16 +1669,6 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                             children: [
                               Row(
                                 children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(5),
-                                    child: Image.asset(
-                                      'assets/images/applogo/ilu_app_icon.png',
-                                      width: 15,
-                                      height: 15,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
                                   Text(
                                     'ILU BASEBALL FOUR-CUT',
                                     style: TextStyle(
@@ -1964,6 +2179,17 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           children: [
             if (file != null)
               Image.file(file, fit: BoxFit.cover)
+            else if (_loadingSlots[index])
+              const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white70,
+                  ),
+                ),
+              )
             else
               Center(
                 child: Column(
