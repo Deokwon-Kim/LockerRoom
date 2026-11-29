@@ -58,6 +58,7 @@ import 'package:lockerroom/provider/social_login_provider.dart';
 import 'package:lockerroom/provider/tab_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/theme_provider.dart';
+import 'package:lockerroom/provider/ticket_book_provider.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/provider/video_provider.dart';
@@ -197,6 +198,7 @@ Future<void> main() async {
           ChangeNotifierProvider(
             create: (context) => IntutionRecordListProvider(),
           ),
+          ChangeNotifierProvider(create: (context) => TicketBookProvider()),
           ChangeNotifierProvider(create: (context) => NotificationProvider()),
           ChangeNotifierProvider(create: (context) => BlockProvider(repo)),
           ChangeNotifierProvider(

@@ -9,6 +9,7 @@ import 'package:lockerroom/page/intution_record/_ticket_stub_tile.dart';
 import 'package:lockerroom/page/intution_record/intution_record_detail_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart';
 import 'package:lockerroom/page/intution_record/ticker_camera_scan_page.dart';
+import 'package:lockerroom/page/intution_record/ticket_book_page.dart';
 import 'package:lockerroom/provider/intution_record_list_provider.dart';
 import 'package:lockerroom/provider/intution_record_provider.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
@@ -85,6 +86,12 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
             )
           : const {},
       isFourCut: data['isFourCut'] == true,
+      fourCutSourceUrls: data['fourCutSourceUrls'] is List
+          ? List<String>.from(data['fourCutSourceUrls'])
+          : const [],
+      fourCutConfig: data['fourCutConfig'] is Map
+          ? Map<String, dynamic>.from(data['fourCutConfig'] as Map)
+          : null,
     );
   }
 
@@ -113,6 +120,20 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           actions: [
+            IconButton(
+              tooltip: '직관 티켓북',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TicketBookPage()),
+                );
+              },
+              icon: Icon(
+                Icons.menu_book_rounded,
+                size: 24,
+                color: context.textPrimary,
+              ),
+            ),
             IconButton(
               onPressed: () => _showAddOptionsSheet(context),
               icon: Icon(
