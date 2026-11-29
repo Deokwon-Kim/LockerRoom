@@ -150,7 +150,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
   /// 예: "1루 네이비석 306블럭 3열 39번" -> "1루 네이비석"
   /// 예: "블루석 108블록 5열 12번" -> "블루석"
   static String extractSeatGrade(String rawSeat) {
-    var s = rawSeat.trim();
+    var s = rawSeat.replaceAll(RegExp(r'[\[\]]'), '').trim();
     if (s.isEmpty) return s;
 
     // 1) 상세 위치 토큰(블럭/블록/구역/섹션/열/번/호/매 및 OCR 변형)부터 끝까지 제거
@@ -187,6 +187,15 @@ class _AnalysisPageState extends State<AnalysisPage> {
       }
     }
 
+    // 1-1) 스폰서존(실제 좌석명) 형태 예: "H.Point존(1루 블루석)" -> "1루 블루석"
+    final sponsorParenMatch = RegExp(
+      r'^.+?\(([^()]+(?:석|존|박스|라운지|테라스|데크|클럽))\)$',
+      caseSensitive: false,
+    ).firstMatch(s);
+    if (sponsorParenMatch != null) {
+      s = sponsorParenMatch.group(1)!.trim();
+    }
+
     // 2) "~석/~존/~박스/~라운지/~테라스/~데크/~클럽" 뒤에 남은 숫자나 부가 텍스트가 있으면 등급명까지만 추출
     final gradeSuffixMatch = RegExp(
       r'^(.+?(?:석|존|박스|라운지|테라스|데크|클럽))(?:\s+[0-9A-Za-z\-]+.*)?$',
@@ -205,9 +214,9 @@ class _AnalysisPageState extends State<AnalysisPage> {
     return s.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  /// 띄어쓰기 차이("1루네이비석" vs "1루 네이비석")에 영향받지 않는 그룹핑 키
+  /// 띄어쓰기/대괄호 차이("1루네이비석" vs "1루 네이비석", "[H.Point존]" vs "H.Point존")에 영향받지 않는 그룹핑 키
   static String normalizeSeatGradeKey(String grade) {
-    return grade.replaceAll(' ', '').toUpperCase();
+    return grade.replaceAll(RegExp(r'[\s\[\]]'), '').toUpperCase();
   }
 
   /// 승리 명당 좌석 후보 자격: 최소 1승 이상 & 패배보다 승리가 많거나 같음 (승률 50% 이상)
