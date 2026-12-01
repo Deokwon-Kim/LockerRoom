@@ -316,19 +316,8 @@ class QuizProvider extends ChangeNotifier {
           .where((q) => !lastPlayedIds.contains(q.quizId))
           .toList();
 
-      // 응원가 카테고리의 경우 최신(리스트 뒷부분) 문제 우선순위 부여
-      if (category.contains('응원가')) {
-        // 원래 리스트에서 뒤에 있을수록 최선이므로, 역순으로 정렬해서 최신 30문제를 후보군으로 선정
-        candidates = candidates.reversed.toList();
-        if (candidates.length > 30) {
-          candidates = candidates.take(30).toList();
-        }
-      }
-
-      // 문제 섞기
-      if (!category.contains('응원가')) {
-        candidates.shuffle();
-      }
+      // 문제 섞기 (직전 플레이에 나왔던 문제는 위에서 이미 제외됨)
+      candidates.shuffle();
 
       // 문제 선택 (후보가 부족하면 제외했던 것 중에서 보충)
       if (candidates.length >= targetCount) {
@@ -867,12 +856,13 @@ class QuizProvider extends ChangeNotifier {
             currentIds = List<String>.from(snapshot.data()?['ids'] ?? []);
           }
 
-          // 이번 문제 ID들 뒤에 추가
+          // 중복 제거 후 이번 문제 ID들 뒤에 추가 (최신 순서 유지)
+          currentIds.removeWhere((id) => questionIds.contains(id));
           currentIds.addAll(questionIds);
 
-          // 너무 많으면 오래된 것부터 삭제 (최대 180개 추적)
-          if (currentIds.length > 180) {
-            currentIds = currentIds.sublist(currentIds.length - 180);
+          // 너무 많으면 오래된 것부터 삭제 (최대 300개 추적)
+          if (currentIds.length > 300) {
+            currentIds = currentIds.sublist(currentIds.length - 300);
           }
 
           transaction.set(docRef, {'ids': currentIds});
