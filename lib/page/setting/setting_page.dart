@@ -217,10 +217,33 @@ class SettingPage extends StatelessWidget {
                                 fontSize: 16,
                               ),
                             ),
-                            Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              color: context.textPrimary,
-                              size: 16,
+                            IconButton(
+                              onPressed: () async {
+                                final changed = await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        TeamSelectPage(isChanging: true),
+                                  ),
+                                );
+                                if (!context.mounted) return;
+                                if (changed is String && changed.isNotEmpty) {
+                                  toastification.show(
+                                    context: context,
+                                    type: ToastificationType.success,
+                                    alignment: Alignment.bottomCenter,
+                                    autoCloseDuration: const Duration(
+                                      seconds: 2,
+                                    ),
+                                    title: Text('팀이 변경되었습니다: $changed'),
+                                  );
+                                }
+                              },
+                              icon: Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                color: context.textPrimary,
+                                size: 16,
+                              ),
                             ),
                           ],
                         ),
@@ -262,6 +285,7 @@ class SettingPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: context.cardColor,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: context.borderColor),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.only(left: 30.0, right: 20.0),
@@ -298,6 +322,7 @@ class SettingPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: context.cardColor,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: context.borderColor),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.only(left: 30.0, right: 20.0),
@@ -330,6 +355,7 @@ class SettingPage extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: context.cardColor,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: context.borderColor),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.only(left: 20.0),
