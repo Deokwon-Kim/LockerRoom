@@ -1,7 +1,25 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 class FirestoreConstants {
-  /// 테스트 컬렉션 분리 사용 여부
-  /// (Firestore 보안 규칙, Cloud Function 트리거 및 인덱스가 운영 컬렉션('results') 기준으로 설정되어 있으므로 기본 false)
-  static const bool useTestCollections = false;
+  static const String _testCollectionPrefKey = 'debug_use_test_quiz_collections';
+
+  /// 테스트 컬렉션 분리 사용 여부 (디버그 모드에서 런타임 ON/OFF 가능, 릴리즈는 항상 false)
+  static bool _useTestCollections = false;
+  static bool get useTestCollections => kDebugMode && _useTestCollections;
+
+  static Future<void> loadTestCollectionMode() async {
+    if (!kDebugMode) return;
+    final prefs = await SharedPreferences.getInstance();
+    _useTestCollections = prefs.getBool(_testCollectionPrefKey) ?? false;
+  }
+
+  static Future<void> setUseTestCollections(bool enabled) async {
+    if (!kDebugMode) return;
+    _useTestCollections = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_testCollectionPrefKey, enabled);
+  }
 
   /// 퀴즈 문제 컬렉션 (운영: quizzes / 테스트: quizzes_test)
   static String get quizzes => useTestCollections ? 'quizzes_test' : 'quizzes';

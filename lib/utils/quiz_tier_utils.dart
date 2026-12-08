@@ -52,7 +52,7 @@ class BattingTierProgress {
 
 class QuizTierUtils {
   static const List<BattingTierCriteria> battingTierCriteria = [
-    BattingTierCriteria(tierName: 'PROSPECT', minHits: 0, minAvg: 0.0),
+    BattingTierCriteria(tierName: 'ROOKIE', minHits: 0, minAvg: 0.0),
     BattingTierCriteria(tierName: 'MINOR', minHits: 15, minAvg: 0.400),
     BattingTierCriteria(tierName: 'MAJOR', minHits: 40, minAvg: 0.500),
     BattingTierCriteria(tierName: 'ALL-STAR', minHits: 80, minAvg: 0.600),
@@ -67,7 +67,7 @@ class QuizTierUtils {
         return c.tierName;
       }
     }
-    return 'PROSPECT';
+    return 'ROOKIE';
   }
 
   static BattingTierProgress getBattingTierProgress(
@@ -129,7 +129,7 @@ class QuizTierUtils {
     if (score >= 2500) return 'ALL-STAR';
     if (score >= 1200) return 'MAJOR';
     if (score >= 400) return 'MINOR';
-    return 'PROSPECT';
+    return 'ROOKIE';
   }
 
   static String getTierEmblem(String tier) {
@@ -145,7 +145,7 @@ class QuizTierUtils {
       case 'MINOR':
         return 'assets/images/quiz/quiz_emblem_minor.png';
       default:
-        return 'assets/images/quiz/quiz_emblem_prospect.png';
+        return 'assets/images/quiz/quiz_emblem_rookie.png';
     }
   }
 
@@ -209,7 +209,7 @@ class QuizTierUtils {
       );
     } else {
       return TierProgress(
-        currentTier: 'PROSPECT',
+        currentTier: 'ROOKIE',
         nextTier: 'MINOR',
         nextTierScore: 400,
         progress: score / 400,

@@ -254,7 +254,7 @@ class _TierUpOverlayState extends State<TierUpOverlay>
       case 'MINOR':
         return 'assets/images/quiz/quiz_emblem_minor.png';
       default:
-        return 'assets/images/quiz/quiz_emblem_prospect.png';
+        return 'assets/images/quiz/quiz_emblem_rookie.png';
     }
   }
 

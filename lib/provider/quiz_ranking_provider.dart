@@ -108,7 +108,7 @@ class QuizRankingProvider extends ChangeNotifier {
   // userId -> 종합 티어 캐시 (카테고리 필터와 무관하게 항상 종합 점수 기반 티어 유지)
   final Map<String, String> _overallTierCache = {};
   String getOverallTier(String userId) =>
-      _overallTierCache[userId] ?? 'PROSPECT';
+      _overallTierCache[userId] ?? 'ROOKIE';
 
   // userId -> 종합 점수 캐시 (티어 진행바에 사용)
   final Map<String, int> _overallScoreCache = {};
@@ -513,12 +513,15 @@ class QuizRankingProvider extends ChangeNotifier {
 
       if (savedScore != null || savedTier != null) {
         _overallScoreCache[currentUid] = savedScore ?? 0;
-        _overallTierCache[currentUid] = savedTier ?? 'PROSPECT';
+        _overallTierCache[currentUid] =
+            (savedTier == null || savedTier == 'PROSPECT')
+            ? 'ROOKIE'
+            : savedTier;
         _overallRankCache[currentUid] = savedRank ?? 0;
       } else {
         // 새 시즌이 시작되었거나 해당 시즌에 푼 기록이 없는 경우 -> 티어/점수 초기화
         _overallScoreCache[currentUid] = 0;
-        _overallTierCache[currentUid] = 'PROSPECT';
+        _overallTierCache[currentUid] = 'ROOKIE';
         _overallRankCache[currentUid] = 0;
       }
       notifyListeners();
@@ -845,10 +848,10 @@ class QuizRankingProvider extends ChangeNotifier {
 
         // 새 시즌이라 이번 시즌 랭킹에 현재 유저가 없는 경우 -> 티어/점수/순위 초기화
         if (currentUid != null && !foundCurrentUid) {
-          _overallTierCache[currentUid] = 'PROSPECT';
+          _overallTierCache[currentUid] = 'ROOKIE';
           _overallScoreCache[currentUid] = 0;
           _overallRankCache[currentUid] = 0;
-          _saveMyOverallToLocal(currentUid, 0, 'PROSPECT', 0, _selectedSeason);
+          _saveMyOverallToLocal(currentUid, 0, 'ROOKIE', 0, _selectedSeason);
         }
       }
 
@@ -859,16 +862,16 @@ class QuizRankingProvider extends ChangeNotifier {
 
       final Map<String, Map<String, dynamic>> userTotalScores = {};
       final Map<String, int> teamTotalScores = {
-        '두산베어스': 100,
-        '삼성라이온즈': 100,
-        '롯데자이언츠': 100,
-        '기아타이거즈': 100,
-        'LG트윈스': 100,
-        'SSG랜더스': 100,
-        '한화이글스': 100,
-        '키움히어로즈': 100,
-        'NC다이노스': 100,
-        'KT위즈': 100,
+        '두산베어스': 0,
+        '삼성라이온즈': 0,
+        '롯데자이언츠': 0,
+        '기아타이거즈': 0,
+        'LG트윈스': 0,
+        'SSG랜더스': 0,
+        '한화이글스': 0,
+        '키움히어로즈': 0,
+        'NC다이노스': 0,
+        'KT위즈': 0,
       };
       final Map<String, int> teamAtBats = {
         for (final t in teamTotalScores.keys) t: 0,
@@ -1083,10 +1086,10 @@ class QuizRankingProvider extends ChangeNotifier {
 
         // 새 시즌이라 이번 시즌 랭킹에 현재 유저가 없는 경우 초기화
         if (currentUid != null && !foundCurrentUidInAll) {
-          _overallTierCache[currentUid] = 'PROSPECT';
+          _overallTierCache[currentUid] = 'ROOKIE';
           _overallScoreCache[currentUid] = 0;
           _overallRankCache[currentUid] = 0;
-          _saveMyOverallToLocal(currentUid, 0, 'PROSPECT', 0, _selectedSeason);
+          _saveMyOverallToLocal(currentUid, 0, 'ROOKIE', 0, _selectedSeason);
         }
       }
 

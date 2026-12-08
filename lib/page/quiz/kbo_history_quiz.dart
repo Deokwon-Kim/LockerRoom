@@ -254,7 +254,8 @@ final List<QuizQuestionModel> kboHistoryQuestions = [
     options: ['이만수', '백인천', '김봉연', '이종도'],
     correctIndex: 0,
     difficulty: 'hard',
-    explanation: '1982년 3월 27일 개막전에서 삼성 이만수 선수가 1회초 2루타로 KBO 1호 안타(및 1호 홈런)를 기록했습니다.',
+    explanation:
+        '1982년 3월 27일 개막전에서 삼성 이만수 선수가 1회초 2루타로 KBO 1호 안타(및 1호 홈런)를 기록했습니다.',
   ),
   QuizQuestionModel(
     quizId: 'kbo_0028',
@@ -263,7 +264,8 @@ final List<QuizQuestionModel> kboHistoryQuestions = [
     options: ['OB-MBC', '삼성-롯데', '해태-빙그레', '태평양-쌍방울'],
     correctIndex: 0,
     difficulty: 'hard',
-    explanation: 'OB 베어스가 서울로 연고지를 옮긴 뒤 잠실에서 MBC 청룡(현 LG)과 한 지붕 두 가족 시대를 열었습니다.',
+    explanation:
+        'OB 베어스가 서울로 연고지를 옮긴 뒤 잠실에서 MBC 청룡(현 LG)과 한 지붕 두 가족 시대를 열었습니다.',
   ),
   QuizQuestionModel(
     quizId: 'kbo_0029',
@@ -272,7 +274,8 @@ final List<QuizQuestionModel> kboHistoryQuestions = [
     options: ['KT 위즈', 'NC 다이노스', '키움 히어로즈', '두산 베어스'],
     correctIndex: 1,
     difficulty: 'hard',
-    explanation: 'NC 다이노스는 2020년 고척 스카이돔 중립 한국시리즈에서 두산을 꺾고 첫 우승(집행검 세리머니)을 차지했습니다.',
+    explanation:
+        'NC 다이노스는 2020년 고척 스카이돔 중립 한국시리즈에서 두산을 꺾고 첫 우승(집행검 세리머니)을 차지했습니다.',
   ),
   QuizQuestionModel(
     quizId: 'kbo_0030',
@@ -281,7 +284,8 @@ final List<QuizQuestionModel> kboHistoryQuestions = [
     options: ['LG 트윈스', '삼성 라이온즈', '두산 베어스', 'KT 위즈'],
     correctIndex: 1,
     difficulty: 'medium',
-    explanation: 'KIA 타이거즈는 2024년 한국시리즈에서 삼성 라이온즈를 4승 1패로 꺾고 통산 12번째 우승을 달성했습니다.',
+    explanation:
+        'KIA 타이거즈는 2024년 한국시리즈에서 삼성 라이온즈를 4승 1패로 꺾고 통산 12번째 우승을 달성했습니다.',
   ),
 ];
 
@@ -473,7 +477,8 @@ final List<QuizQuestionModel> baseballRuelQuestions = [
     options: ['그랜드슬램', '사이클링 히트', '트리플 크라운', '백투백 홈런'],
     correctIndex: 1,
     difficulty: 'easy',
-    explanation: '단타, 2루타, 3루타, 홈런을 한 경기에서 모두 기록하면 사이클링 히트(Hit for the cycle)라고 합니다.',
+    explanation:
+        '단타, 2루타, 3루타, 홈런을 한 경기에서 모두 기록하면 사이클링 히트(Hit for the cycle)라고 합니다.',
   ),
   QuizQuestionModel(
     quizId: 'ruel_0021',
@@ -491,7 +496,8 @@ final List<QuizQuestionModel> baseballRuelQuestions = [
     options: ['인필드 플라이', '보크', '낫아웃', '패스트볼'],
     correctIndex: 2,
     difficulty: 'medium',
-    explanation: '무사 또는 1사에서 1루가 비어 있거나, 2사 상황일 때 포수가 제3스트라이크를 포구하지 못하면 낫아웃이 성립합니다.',
+    explanation:
+        '무사 또는 1사에서 1루가 비어 있거나, 2사 상황일 때 포수가 제3스트라이크를 포구하지 못하면 낫아웃이 성립합니다.',
   ),
   QuizQuestionModel(
     quizId: 'ruel_0023',
@@ -545,7 +551,8 @@ final List<QuizQuestionModel> baseballRuelQuestions = [
     options: ['1점 차 이하', '3점 차 이하', '5점 차 이하', '점수 차 무관'],
     correctIndex: 1,
     difficulty: 'medium',
-    explanation: '3점 차 이하 리드에서 최소 1이닝 이상 던져 리드를 지키면 세이브가 성립합니다(주자 상황에 따른 예외 존재).',
+    explanation:
+        '3점 차 이하 리드에서 최소 1이닝 이상 던져 리드를 지키면 세이브가 성립합니다(주자 상황에 따른 예외 존재).',
   ),
   QuizQuestionModel(
     quizId: 'ruel_0029',
@@ -590,7 +597,8 @@ final List<QuizQuestionModel> baseballRuelQuestions = [
     options: ['VAR', 'ABS', '호크아이', '피치컴'],
     correctIndex: 1,
     difficulty: 'easy',
-    explanation: 'ABS(Automatic Ball-Strike System)는 로봇 심판이 스트라이크·볼을 판정하는 시스템입니다.',
+    explanation:
+        'ABS(Automatic Ball-Strike System)는 로봇 심판이 스트라이크·볼을 판정하는 시스템입니다.',
   ),
   QuizQuestionModel(
     quizId: 'ruel_0034',
@@ -836,7 +844,8 @@ final List<QuizQuestionModel> playerQuestions = [
     options: ['이승엽', '박병호', '최정', '장종훈'],
     correctIndex: 1,
     difficulty: 'medium',
-    explanation: '박병호는 2012~2015, 2019, 2022년 총 6회 홈런왕에 올라 이승엽(5회)을 넘어 최다 기록을 보유 중입니다.',
+    explanation:
+        '박병호는 2012~2015, 2019, 2022년 총 6회 홈런왕에 올라 이승엽(5회)을 넘어 최다 기록을 보유 중입니다.',
   ),
   QuizQuestionModel(
     quizId: 'player_0026',
@@ -872,7 +881,8 @@ final List<QuizQuestionModel> playerQuestions = [
     options: ['최동원', '선동열', '류현진', '윤석민'],
     correctIndex: 1,
     difficulty: 'medium',
-    explanation: '해태 타이거즈 선동열은 1986년 0.99, 1987년 0.89, 1993년 0.78의 0점대 ERA를 기록했습니다.',
+    explanation:
+        '해태 타이거즈 선동열은 1986년 0.99, 1987년 0.89, 1993년 0.78의 0점대 ERA를 기록했습니다.',
   ),
   QuizQuestionModel(
     quizId: 'player_0030',
@@ -1013,7 +1023,8 @@ final List<QuizQuestionModel> statsQuestions = [
     options: ['볼넷 ÷ 삼진', '삼진 ÷ 볼넷', '볼넷 + 삼진', '몸에 맞는 공 ÷ 볼넷'],
     correctIndex: 0,
     difficulty: 'hard',
-    explanation: 'BB/K는 볼넷(BB) 개수를 삼진(K) 개수로 나눈 비율로, 1.0 이상이면 선구안이 매우 뛰어난 편입니다.',
+    explanation:
+        'BB/K는 볼넷(BB) 개수를 삼진(K) 개수로 나눈 비율로, 1.0 이상이면 선구안이 매우 뛰어난 편입니다.',
   ),
   QuizQuestionModel(
     quizId: 'stats_0014',
@@ -1022,13 +1033,19 @@ final List<QuizQuestionModel> statsQuestions = [
     options: ['WHIP', 'FIP', 'ERA+', 'LOB%'],
     correctIndex: 1,
     difficulty: 'hard',
-    explanation: 'FIP(Fielding Independent Pitching)는 야수 수비의 영향을 배제한 투수 본연의 실력을 측정합니다.',
+    explanation:
+        'FIP(Fielding Independent Pitching)는 야수 수비의 영향을 배제한 투수 본연의 실력을 측정합니다.',
   ),
   QuizQuestionModel(
     quizId: 'stats_0015',
     category: '기록',
     question: 'WAR(Wins Above Replacement)이 5.0이라는 의미로 가장 알맞은 것은?',
-    options: ['평균 투수보다 5승 더함', '대체 수준 선수보다 팀에 5승 기여', '한 시즌 5승 달성', '결승타 5회 기록'],
+    options: [
+      '평균 투수보다 5승 더함',
+      '대체 수준 선수보다 팀에 5승 기여',
+      '한 시즌 5승 달성',
+      '결승타 5회 기록',
+    ],
     correctIndex: 1,
     difficulty: 'hard',
     explanation: 'WAR은 대체 선수(Replacement Level) 대비 팀 승리에 몇 승을 더 기여했는지를 나타냅니다.',
@@ -1055,7 +1072,12 @@ final List<QuizQuestionModel> statsQuestions = [
     quizId: 'stats_0018',
     category: '기록',
     question: 'K/9 지표가 10.5라는 것은 투수에게 어떤 의미일까요?',
-    options: ['경기당 10.5실점', '9이닝당 평균 10.5개의 탈삼진', '9구 중 10.5% 스트라이크', '10.5이닝 연속 무실점'],
+    options: [
+      '경기당 10.5실점',
+      '9이닝당 평균 10.5개의 탈삼진',
+      '9구 중 10.5% 스트라이크',
+      '10.5이닝 연속 무실점',
+    ],
     correctIndex: 1,
     difficulty: 'hard',
     explanation: 'K/9는 투수가 9이닝을 던졌을 때 잡아내는 평균 탈삼진 개수를 의미합니다.',
@@ -1082,7 +1104,12 @@ final List<QuizQuestionModel> statsQuestions = [
     quizId: 'stats_0021',
     category: '기록',
     question: 'WPA(Win Probability Added)가 플러스(+)로 높다는 건 어떤 의미일까요?',
-    options: ['연봉 대비 가성비가 높다', '승부처에서 팀 승리 확률을 크게 높였다', '타구 속도가 빠르다', '수비 범위가 넓다'],
+    options: [
+      '연봉 대비 가성비가 높다',
+      '승부처에서 팀 승리 확률을 크게 높였다',
+      '타구 속도가 빠르다',
+      '수비 범위가 넓다',
+    ],
     correctIndex: 1,
     difficulty: 'hard',
     explanation: 'WPA는 매 플레이마다 팀 승리 확률이 얼마나 증가·감소했는지를 누적한 클러치 지표입니다.',
@@ -1109,16 +1136,27 @@ final List<QuizQuestionModel> statsQuestions = [
     quizId: 'stats_0024',
     category: '기록',
     question: '투수의 잔루 처리율(LOB%)이 리그 평균(약 72%)보다 지나치게 높다면 보통 어떻게 해석할까요?',
-    options: ['향후 ERA가 내려갈 가능성', '운·위기관리 덕분에 실점이 적었고 회귀 가능성 존재', '탈삼진이 매우 적다', '제구가 불안하다'],
+    options: [
+      '향후 ERA가 내려갈 가능성',
+      '운·위기관리 덕분에 실점이 적었고 회귀 가능성 존재',
+      '탈삼진이 매우 적다',
+      '제구가 불안하다',
+    ],
     correctIndex: 1,
     difficulty: 'hard',
-    explanation: 'LOB%가 85% 이상으로 극단적으로 높으면 다음 시즌 평균자책점이 다소 상승(평균 회귀)할 가능성이 있다고 봅니다.',
+    explanation:
+        'LOB%가 85% 이상으로 극단적으로 높으면 다음 시즌 평균자책점이 다소 상승(평균 회귀)할 가능성이 있다고 봅니다.',
   ),
   QuizQuestionModel(
     quizId: 'stats_0025',
     category: '기록',
     question: '타석(PA)과 타수(AB)의 관계로 옳은 설명은?',
-    options: ['타수가 항상 타석보다 크다', '타석은 타수 + 사사구 + 희생타 + 타격방해', '타석과 타수는 항상 같다', '홈런은 타석에서 제외된다'],
+    options: [
+      '타수가 항상 타석보다 크다',
+      '타석은 타수 + 사사구 + 희생타 + 타격방해',
+      '타석과 타수는 항상 같다',
+      '홈런은 타석에서 제외된다',
+    ],
     correctIndex: 1,
     difficulty: 'medium',
     explanation: '타석(PA)은 타자가 타격 박스에 들어선 모든 완료 결과를 합산하므로 항상 타수(AB) 이상입니다.',
@@ -1139,7 +1177,8 @@ final List<QuizQuestionModel> statsQuestions = [
     options: ['약 120km/h', '약 153km/h (95마일)', '약 180km/h', '약 200km/h'],
     correctIndex: 1,
     difficulty: 'hard',
-    explanation: '스탯캐스트 기준 시속 95마일(약 152.9km/h) 이상의 타구를 강한 타구(Hard-Hit)로 분류합니다.',
+    explanation:
+        '스탯캐스트 기준 시속 95마일(약 152.9km/h) 이상의 타구를 강한 타구(Hard-Hit)로 분류합니다.',
   ),
   QuizQuestionModel(
     quizId: 'stats_0028',
@@ -1733,16 +1772,16 @@ final List<QuizQuestionModel> cheerSongQuestions = [
     difficulty: 'hard',
     explanation: '키움히어로즈 이형종',
   ),
-  QuizQuestionModel(
-    quizId: 'cheer_055',
-    category: '응원가(인트로)',
-    audioPath: 'audio/limjiyeol.m4a',
-    question: '이 응원가는 누구의 응원가 일까요?',
-    options: ['임지열', '최주환', '박건우', '박민우'],
-    correctIndex: 0,
-    difficulty: 'hard',
-    explanation: '키움히어로즈 임지열',
-  ),
+  // QuizQuestionModel(
+  //   quizId: 'cheer_055',
+  //   category: '응원가(인트로)',
+  //   audioPath: 'audio/limjiyeol.m4a',
+  //   question: '이 응원가는 누구의 응원가 일까요?',
+  //   options: ['임지열', '최주환', '박건우', '박민우'],
+  //   correctIndex: 0,
+  //   difficulty: 'hard',
+  //   explanation: '키움히어로즈 임지열',
+  // ),
   QuizQuestionModel(
     quizId: 'cheer_056',
     category: '응원가(인트로)',
@@ -1861,7 +1900,7 @@ final List<QuizQuestionModel> cheerSongQuestions = [
     options: ['알테어', '테임즈', '데이비슨', '박민우'],
     correctIndex: 2,
     difficulty: 'easy',
-    explanation: 'NC다이노스 데이비슨',
+    explanation: '키움히어로즈 데이비슨',
   ),
   QuizQuestionModel(
     quizId: 'cheer_068',
@@ -1923,16 +1962,16 @@ final List<QuizQuestionModel> cheerSongQuestions = [
     difficulty: 'easy',
     explanation: '롯데자이언츠 황성빈',
   ),
-  // QuizQuestionModel(
-  //   quizId: 'cheer_074',
-  //   category: '응원가(인트로)',
-  //   audioPath: 'audio/naSeungYeop.m4a',
-  //   question: '이 응원가의 주인공은?',
-  //   options: ['이대호', '정훈', '나승엽', '황성빈'],
-  //   correctIndex: 2,
-  //   difficulty: 'easy',
-  //   explanation: '롯데자이언츠 나승엽',
-  // ),
+  QuizQuestionModel(
+    quizId: 'cheer_074',
+    category: '응원가(인트로)',
+    audioPath: 'audio/naSeungYeop.m4a',
+    question: '이 응원가의 주인공은?',
+    options: ['이대호', '정훈', '나승엽', '황성빈'],
+    correctIndex: 2,
+    difficulty: 'easy',
+    explanation: '롯데자이언츠 나승엽',
+  ),
   QuizQuestionModel(
     quizId: 'cheer_075',
     category: '응원가(인트로)',
@@ -2903,7 +2942,7 @@ final List<QuizQuestionModel> cheerSongQuestions = [
     category: '응원가(인트로)',
     audioPath: 'audio/SeoGeonChang.m4a',
     question: '이 응원가의 주인공은?',
-    options: ['서건창', '암병욱', '데이비슨', '히우라'],
+    options: ['서건창', '임병욱', '데이비슨', '히우라'],
     correctIndex: 0,
     difficulty: 'easy',
     explanation: '키움히어로즈 서건창',
@@ -2943,7 +2982,7 @@ final List<QuizQuestionModel> cheerSongQuestions = [
     category: '응원가(인트로)',
     audioPath: 'audio/ParkJaeHyun.m4a',
     question: '이 응원가의 주인공은?',
-    options: ['김호령', '암병욱', '정수빈', '박재현'],
+    options: ['김호령', '임병욱', '정수빈', '박재현'],
     correctIndex: 3,
     difficulty: 'hard',
     explanation: '기아타이거즈 박재현',
@@ -2963,7 +3002,7 @@ final List<QuizQuestionModel> cheerSongQuestions = [
     category: '응원가(인트로)',
     audioPath: 'audio/LimByeongWook.m4a',
     question: '이 응원가의 주인공은?',
-    options: ['서건창', '암병욱', '데이비슨', '히우라'],
+    options: ['서건창', '임병욱', '데이비슨', '히우라'],
     correctIndex: 1,
     difficulty: 'easy',
     explanation: '키움히어로즈 임병욱',
@@ -3031,7 +3070,7 @@ final List<QuizQuestionModel> cheerSongQuestions = [
   QuizQuestionModel(
     quizId: 'cheer_183',
     category: '응원가(인트로)',
-    audioPath: 'audio/KimDaeHan.m4a',
+    audioPath: 'audio/KimDeaHan.m4a',
     question: '이 응원가의 주인공은?',
     options: ['박재현', '김대한', '윤동희', '박준순'],
     correctIndex: 1,

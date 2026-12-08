@@ -116,7 +116,7 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
           rank: 0,
           rankChange: 0,
           completedAt: DateTime.now(),
-          tier: 'PROSPECT',
+          tier: 'ROOKIE',
         ),
       );
 
@@ -278,17 +278,47 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
         _userItems[i].rank = _userTopRank + i;
       }
 
-      // Team 점수 업데이트 및 재정렬
-      for (var item in _teamItems) {
-        if (item.isMe) item.score += gainedScore;
-      }
-      _teamItems.sort((a, b) {
-        if (b.score != a.score) return b.score.compareTo(a.score);
-        return 0; // Team doesn't have completedAt in _RankingItem easily, but let's keep it simple
-      });
-      // 랭크 재계산
-      for (int i = 0; i < _teamItems.length; i++) {
-        _teamItems[i].rank = _teamTopRank + i;
+      // Team 점수 업데이트 및 실제 전체 팀 순위 기준으로 윈도우 재계산
+      final allTeams = context.read<QuizRankingProvider>().overallTeamRankings;
+      if (myTeam != null && allTeams.isNotEmpty) {
+        final realIdx = allTeams.indexWhere(
+          (t) => t.teamName == myTeam.name || t.teamName == myTeam.symplename,
+        );
+        if (realIdx != -1) {
+          int startIndex = realIdx - (_maxItemsToShow - 1);
+          if (startIndex < 0) startIndex = 0;
+          int endIndex = startIndex + _maxItemsToShow;
+          if (endIndex > allTeams.length) endIndex = allTeams.length;
+          if (endIndex - startIndex < _maxItemsToShow && startIndex > 0) {
+            startIndex = (endIndex - _maxItemsToShow).clamp(0, allTeams.length);
+          }
+          _teamItems = allTeams.sublist(startIndex, endIndex).map((t) {
+            final isMe =
+                t.teamName == myTeam.name || t.teamName == myTeam.symplename;
+            final teamModel = teamProvider.findTeamByName(t.teamName);
+            return _RankingItem(
+              id: t.teamName,
+              name: t.teamName,
+              isTeam: true,
+              profileUrl: teamModel?.logoPath,
+              score: t.totalScore,
+              rank: t.rank,
+              isMe: isMe,
+              color: isMe ? myTeam.color : Colors.grey,
+              battingAvgText: t.formattedBattingAverage,
+              completedAt: DateTime(2000),
+            );
+          }).toList();
+          _teamTopRank = startIndex + 1;
+        }
+      } else {
+        for (var item in _teamItems) {
+          if (item.isMe) item.score += gainedScore;
+        }
+        _teamItems.sort((a, b) => b.score.compareTo(a.score));
+        for (int i = 0; i < _teamItems.length; i++) {
+          _teamItems[i].rank = _teamTopRank + i;
+        }
       }
     });
 

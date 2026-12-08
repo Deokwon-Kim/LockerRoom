@@ -33,6 +33,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
   bool _isQuestionVisible = true; // 가사 퀴즈용 시퀀셜 노출 제어
   bool _isFinishing = false;
   bool _autoFinishScheduled = false;
+  bool _hasStartedSession = false;
   bool _showThreeOutBriefing = false;
   bool _showPlayBallOverlay = false;
   bool _dontShowBriefingAgain = false;
@@ -117,6 +118,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     final provider = context.read<QuizProvider>();
     await provider.startQuiz(widget.category, mode: widget.mode);
     if (!mounted) return;
+    setState(() => _hasStartedSession = true);
 
     // 카테고리별 팝업 및 재생 설정
     if (widget.category == '응원가(인트로)') {
@@ -500,7 +502,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     }
     return Consumer<QuizProvider>(
       builder: (context, quizProvider, child) {
-        if (quizProvider.isLoading) {
+        if (!_hasStartedSession || quizProvider.isLoading) {
           return Scaffold(
             backgroundColor: isDarkMode
                 ? const Color(0xFF0F172A)
@@ -519,10 +521,16 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
           );
         }
 
-        if (quizProvider.isGameOver && !_isFinishing && !_autoFinishScheduled) {
+        if (_hasStartedSession &&
+            quizProvider.isGameOver &&
+            !_isFinishing &&
+            !_autoFinishScheduled) {
           _autoFinishScheduled = true;
           Future.delayed(const Duration(milliseconds: 800), () {
-            if (mounted && !_isFinishing) {
+            if (mounted &&
+                !_isFinishing &&
+                _hasStartedSession &&
+                quizProvider.isGameOver) {
               _finishQuiz(this.context, quizProvider);
             }
           });
@@ -540,7 +548,9 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
-              widget.category,
+              quizProvider.isPracticeMode
+                  ? '${widget.category} · 연습 타석'
+                  : widget.category,
               style: TextStyle(
                 fontSize: 17,
                 fontFamily: 'kbo',
@@ -1519,6 +1529,56 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     final userNickName = stateContext.read<UserProvider>().nickname;
     final result = await quizProvider.completeQuiz(userNickName);
     if (mounted) {
+      if (quizProvider.isPracticeMode) {
+        await showDialog<void>(
+          context: stateContext,
+          barrierDismissible: false,
+          builder: (dialogCtx) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: const Text(
+              '🧢 연습 타석 완료!',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+            ),
+            content: Text(
+              '${result.totalQuestions}문제 중 ${result.correctAnswers}문제를 맞혔습니다.\n'
+              '연습 타석은 공식 타율·팀 점수에 반영되지 않습니다.\n\n'
+              '이제 공식 10문제에 도전해 볼까요?',
+              style: const TextStyle(fontSize: 13.5, height: 1.5),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogCtx);
+                  Navigator.pop(stateContext, true);
+                },
+                child: const Text('로비로 돌아가기'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(dialogCtx);
+                  Navigator.pushReplacement(
+                    stateContext,
+                    MaterialPageRoute(
+                      builder: (context) => QuizPlayPage(
+                        category: widget.category,
+                        mode: QuizMode.normal,
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: BUTTON,
+                  foregroundColor: WHITE,
+                ),
+                child: const Text('공식 10문제 도전'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
       Navigator.pushReplacement(
         stateContext,
         MaterialPageRoute(

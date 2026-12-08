@@ -1,12 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:lockerroom/bottom_tab_bar/bottom_tab_bar.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/const/firestore_constants.dart';
+import 'package:lockerroom/model/quiz_question_model.dart';
 import 'package:lockerroom/model/quiz_result_model.dart';
+import 'package:lockerroom/page/quiz/quiz_data.dart';
 import 'package:lockerroom/page/quiz/quiz_play_page.dart';
 import 'package:lockerroom/model/quiz_trophy_model.dart';
+import 'package:lockerroom/widgets/rookie_call_up_overlay.dart';
 import 'package:lockerroom/provider/badge_provider.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/quiz_provider.dart';
@@ -45,13 +50,28 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
   // 타격왕/구단 챔피언 시상식 오버레이 미리보기 ON/OFF 상태 (디버그/개발자 전용)
   bool _ceremonyPreviewEnabled = false;
   bool _teamChampionPreviewEnabled = false;
+  bool _useTestQuizCollection = FirestoreConstants.useTestCollections;
+
+  // 루키 온보딩 & 오늘의 1구 승부 상태
+  bool _dailyOnePitchDone = false;
+  bool _rookieOnePitchEverDone = false;
+  int? _dailyOnePitchPicked;
+  bool _rookiePracticeDone = false;
+  bool _rookieCallUpShown = false;
+  bool _showCallUpOverlay = false;
 
   @override
   void initState() {
     super.initState();
     Future.microtask(() async {
+      await FirestoreConstants.loadTestCollectionMode();
       _prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
+      if (_useTestQuizCollection != FirestoreConstants.useTestCollections) {
+        setState(() {
+          _useTestQuizCollection = FirestoreConstants.useTestCollections;
+        });
+      }
       final rankProvider = context.read<QuizRankingProvider>();
       final currentSeasonId = QuizSeasonUtils.getCurrentSeasonId();
 
@@ -60,7 +80,10 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
 
       // 1. 기본 데이터 로드
       if (!mounted) return;
-      context.read<QuizProvider>().fetchMyHistory();
+      await context.read<QuizProvider>().fetchMyHistory();
+      if (!mounted) return;
+      await _syncRookieOnboardingState();
+      if (!mounted) return;
       context.read<UserProvider>().loadNickname();
 
       final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -127,12 +150,21 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         _buildHeroTierCard(),
                         const SizedBox(height: 14),
 
+                        // 2.5️⃣ 오늘의 1구 승부 & 대타 구원 등판
+                        _buildDailyOnePitchCard(isDarkMode),
+                        const SizedBox(height: 10),
+                        _buildTeamRescueStrip(isDarkMode),
+                        const SizedBox(height: 14),
+
                         // 3️⃣ 순백 에디토리얼 기록 요약 Bento 카드
                         _buildSeasonCard(),
                         const SizedBox(height: 14),
 
-                        // 4️⃣ 순백 에디토리얼 오늘의 미션 카드
-                        _buildMissionSection(),
+                        // 4️⃣ 루키 1군 콜업 미션(졸업 전) 또는 오늘의 미션 카드(졸업 후)
+                        if (_isRookieUser(context.watch<QuizProvider>()))
+                          _buildRookieCallUpMissionCard(isDarkMode)
+                        else
+                          _buildMissionSection(),
 
                         // 🛠️ 타격왕/구단 챔피언/뱃지·리본·칭호·트로피 ON/OFF 테스트 스위치 (개발자 계정 전용)
                         if (QuizRankingProvider.isDevPreviewAccount) ...[
@@ -141,6 +173,10 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                           const SizedBox(height: 8),
                           _buildCeremonyPreviewToggle(isDarkMode),
                           _buildTeamChampionPreviewToggle(isDarkMode),
+                        ],
+                        if (kDebugMode) ...[
+                          const SizedBox(height: 8),
+                          _buildTestCollectionToggle(isDarkMode),
                         ],
                       ],
                     ),
@@ -161,6 +197,26 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                 onDismiss: () {
                   setState(() {
                     _showTierUpOverlay = false;
+                  });
+                },
+              ),
+            ),
+
+          // 6. 루키 1군 콜업 축하 오버레이
+          if (_showCallUpOverlay)
+            Positioned.fill(
+              child: RookieCallUpOverlay(
+                teamName:
+                    context.read<TeamProvider>().selectedTeam?.name ??
+                    '우리 팀',
+                teamColor:
+                    context.read<TeamProvider>().selectedTeam?.color ?? BUTTON,
+                onDismiss: () {
+                  setState(() {
+                    _showCallUpOverlay = false;
+                    if (_selectedMode == QuizMode.practice) {
+                      _selectedMode = QuizMode.normal;
+                    }
                   });
                 },
               ),
@@ -1703,6 +1759,25 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
+                        if (_isRookieUser(context.read<QuizProvider>())) ...[
+                          Expanded(
+                            child: _buildModeOptionCard(
+                              badge: 'PRACTICE',
+                              title: '🧢 연습 타석',
+                              subtitle: '감점 없음 · 워밍업',
+                              isSelected: _selectedMode == QuizMode.practice,
+                              isDarkMode: isDarkMode,
+                              accentColor: const Color(0xFF0F766E),
+                              onTap: () {
+                                setSheetState(
+                                  () => _selectedMode = QuizMode.practice,
+                                );
+                                setState(() {});
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
                         Expanded(
                           child: _buildModeOptionCard(
                             badge: 'CLASSIC',
@@ -1719,7 +1794,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                             },
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: _buildModeOptionCard(
                             badge: 'SURVIVAL',
@@ -1986,8 +2061,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
 
     if (shouldShow && mounted) {
       debugPrint("[SeasonOverlay] Showing Result Overlay...");
-      await _showSeasonResultDialog(context);
       await prefs.setString('last_result_shown_season', currentSeasonId);
+      if (!mounted) return;
+      await _showSeasonResultDialog(context);
     }
   }
 
@@ -2009,8 +2085,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
 
     if (shouldShow && mounted) {
       debugPrint("[SeasonOverlay] Showing Start Overlay...");
-      await _showSeasonOverlayDialog(context);
       await prefs.setString(key, currentSeasonId);
+      if (!mounted) return;
+      await _showSeasonOverlayDialog(context);
     }
   }
 
@@ -2444,6 +2521,87 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     );
   }
 
+  Widget _buildTestCollectionToggle(bool isDarkMode) {
+    final teamColor =
+        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: _useTestQuizCollection
+              ? teamColor
+              : (isDarkMode
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.06)),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: teamColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.science_rounded, color: teamColor, size: 19),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '퀴즈 결과 테스트 모드 (quiz_results_test)',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: isDarkMode ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                ),
+                Text(
+                  _useTestQuizCollection
+                      ? 'ON · quiz_results_test / results_test에 저장'
+                      : 'OFF · 운영 컬렉션(quiz_results)에 저장',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDarkMode
+                        ? Colors.white60
+                        : const Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch.adaptive(
+            value: _useTestQuizCollection,
+            activeTrackColor: teamColor,
+            onChanged: (value) async {
+              await FirestoreConstants.setUseTestCollections(value);
+              if (!mounted) return;
+              setState(() => _useTestQuizCollection = value);
+              context.read<QuizProvider>().fetchMyHistory();
+              context.read<QuizRankingProvider>().fetchRankings(true);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    value
+                        ? '테스트 모드 ON: 이제 퀴즈 결과가 quiz_results_test에 저장됩니다.'
+                        : '테스트 모드 OFF: 운영 컬렉션(quiz_results)을 사용합니다.',
+                  ),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _openTeamChampionPreviewOverlay() async {
     if (!mounted) return;
     final rankProvider = context.read<QuizRankingProvider>();
@@ -2551,5 +2709,491 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     if (mounted) {
       setState(() => _ceremonyPreviewEnabled = false);
     }
+  }
+
+  bool _isRookieUser(QuizProvider quizProvider) {
+    if (_rookieCallUpShown) return false;
+    return quizProvider.myHistory.length < 3;
+  }
+
+  Future<void> _syncRookieOnboardingState() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    final prefs = _prefs ?? await SharedPreferences.getInstance();
+    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final dailyKey = 'daily_one_pitch_${uid}_$todayStr';
+
+    final dailyPicked = prefs.getInt(dailyKey);
+    final onePitchEver = prefs.getBool('rookie_one_pitch_ever_$uid') ?? false;
+    final practiceDone = prefs.getBool('rookie_practice_done_$uid') ?? false;
+    final callUpShown = prefs.getBool('rookie_callup_shown_$uid') ?? false;
+
+    if (!mounted) return;
+    final history = context.read<QuizProvider>().myHistory;
+    final hasCheer = history.any((r) => r.category.startsWith('응원가'));
+    final hasOfficial = history.any((r) => r.mode != 'practice');
+
+    final step1 = (dailyPicked != null) || onePitchEver;
+    final step2 = practiceDone || hasCheer;
+    final step3 = hasOfficial;
+    final shouldGraduate = !callUpShown && ((step1 && step2 && step3) || history.length >= 3);
+
+    if (shouldGraduate) {
+      await prefs.setBool('rookie_callup_shown_$uid', true);
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _dailyOnePitchDone = dailyPicked != null;
+      _dailyOnePitchPicked = dailyPicked;
+      _rookieOnePitchEverDone = step1;
+      _rookiePracticeDone = practiceDone;
+      _rookieCallUpShown = callUpShown || shouldGraduate;
+      if (shouldGraduate) {
+        _showCallUpOverlay = true;
+      } else if (_isRookieUser(context.read<QuizProvider>()) &&
+          history.isEmpty) {
+        _selectedMode = QuizMode.practice;
+      }
+    });
+  }
+
+  QuizQuestionModel _getDailyOnePitchQuestion() {
+    final pool = <QuizQuestionModel>[
+      ...QuizData.getByCategory('KBO역사'),
+      ...QuizData.getByCategory('야구룰'),
+      ...QuizData.getByCategory('선수퀴즈'),
+    ].where((q) => q.audioPath == null && q.options.length >= 4).toList();
+
+    final now = DateTime.now();
+    final seed = now.year * 10000 + now.month * 100 + now.day;
+    return pool[seed % pool.length];
+  }
+
+  Widget _buildDailyOnePitchCard(bool isDarkMode) {
+    final teamColor =
+        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final q = _getDailyOnePitchQuestion();
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: teamColor.withValues(alpha: 0.65), width: 1.4),
+        boxShadow: [
+          BoxShadow(
+            color: teamColor.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: teamColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  '⚡ 오늘의 1구 승부 · 딱 1문제',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                _dailyOnePitchDone ? '오늘 참여 완료 ✓' : '감점 없음 · 워밍업',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: _dailyOnePitchDone
+                      ? const Color(0xFF16A34A)
+                      : const Color(0xFFF97316),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            q.question,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: isDarkMode ? Colors.white : const Color(0xFF0F172A),
+              height: 1.38,
+            ),
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 4,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 7,
+              crossAxisSpacing: 7,
+              childAspectRatio: 3.1,
+            ),
+            itemBuilder: (context, idx) {
+              final isCorrect = idx == q.correctIndex;
+              final isPicked = _dailyOnePitchPicked == idx;
+              Color bg = isDarkMode
+                  ? const Color(0xFF0F172A)
+                  : const Color(0xFFF8FAFC);
+              Color border = isDarkMode
+                  ? Colors.white12
+                  : const Color(0xFFE2E8F0);
+              Color textColor = isDarkMode
+                  ? Colors.white
+                  : const Color(0xFF0F172A);
+
+              if (_dailyOnePitchDone) {
+                if (isCorrect) {
+                  bg = const Color(0xFFDCFCE7);
+                  border = const Color(0xFF16A34A);
+                  textColor = const Color(0xFF14532D);
+                } else if (isPicked) {
+                  bg = const Color(0xFFFEE2E2);
+                  border = const Color(0xFFDC2626);
+                  textColor = const Color(0xFF7F1D1D);
+                }
+              }
+
+              return InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: _dailyOnePitchDone
+                    ? null
+                    : () async {
+                        final uid =
+                            FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+                        final prefs =
+                            _prefs ?? await SharedPreferences.getInstance();
+                        final todayStr = DateFormat(
+                          'yyyy-MM-dd',
+                        ).format(DateTime.now());
+                        await prefs.setInt(
+                          'daily_one_pitch_${uid}_$todayStr',
+                          idx,
+                        );
+                        await prefs.setBool(
+                          'rookie_one_pitch_ever_$uid',
+                          true,
+                        );
+                        if (!mounted) return;
+                        setState(() {
+                          _dailyOnePitchDone = true;
+                          _dailyOnePitchPicked = idx;
+                          _rookieOnePitchEverDone = true;
+                        });
+                        await _syncRookieOnboardingState();
+                      },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: border),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    q.options[idx],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          if (_dailyOnePitchDone) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isDarkMode
+                    ? const Color(0xFF0F172A)
+                    : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: (_dailyOnePitchPicked == q.correctIndex
+                          ? const Color(0xFF16A34A)
+                          : const Color(0xFFDC2626))
+                      .withValues(alpha: 0.4),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _dailyOnePitchPicked == q.correctIndex
+                        ? '⚾ 정타! ${q.explanation}'
+                        : '아쉬운 파울! 정답: ${q.options[q.correctIndex]} · ${q.explanation}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: isDarkMode ? Colors.white70 : GRAYSCALE_LABEL_800,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => _showCategorySheet(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: teamColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: const Text(
+                        '타격감 좋네요! 이어서 도전하기 →',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTeamRescueStrip(bool isDarkMode) {
+    final teamProvider = context.watch<TeamProvider>();
+    final rankProvider = context.watch<QuizRankingProvider>();
+    final myTeam = teamProvider.selectedTeam;
+    if (myTeam == null) return const SizedBox.shrink();
+
+    final teams = rankProvider.overallTeamRankings;
+    final myIdx = teams.indexWhere(
+      (t) => t.teamName == myTeam.name || t.teamName == myTeam.symplename,
+    );
+
+    String message = '${myTeam.name}의 시즌 팀 타율을 끌어올릴 대타가 필요해요!';
+    if (myIdx > 0) {
+      final target = teams[myIdx - 1];
+      final me = teams[myIdx];
+      final diffAvg = (target.battingAverage - me.battingAverage).abs();
+      final diffStr = '.${(diffAvg * 1000).round().toString().padLeft(3, '0')}';
+      message =
+          '${myTeam.name}가 ${target.rank}위 ${target.teamName}를 타율 $diffStr 차로 추격 중! 1타석만 보태주세요.';
+    } else if (myIdx == 0 && teams.length > 1) {
+      final second = teams[1];
+      final diffAvg = (teams[0].battingAverage - second.battingAverage).abs();
+      final diffStr = '.${(diffAvg * 1000).round().toString().padLeft(3, '0')}';
+      message =
+          '${myTeam.name} 1위 수성 중! 2위 ${second.teamName}와 타율 $diffStr 차이 · 1타석 더 보태주세요.';
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        color: isDarkMode
+            ? const Color(0xFF451A03).withValues(alpha: 0.45)
+            : const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDarkMode
+              ? const Color(0xFFB45309).withValues(alpha: 0.5)
+              : const Color(0xFFFDE68A),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '🚨 우리 팀 대타 구원 등판',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: isDarkMode
+                        ? const Color(0xFFFCD34D)
+                        : const Color(0xFFB45309),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  message,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isDarkMode
+                        ? Colors.white.withValues(alpha: 0.9)
+                        : const Color(0xFF78350F),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const QuizPlayPage(
+                    category: '랜덤',
+                    mode: QuizMode.normal,
+                  ),
+                ),
+              ).then((_) {
+                if (mounted) {
+                  context.read<QuizProvider>().fetchMyHistory().then((_) {
+                    if (mounted) _syncRookieOnboardingState();
+                  });
+                }
+              });
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFB45309),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              minimumSize: Size.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              elevation: 0,
+            ),
+            child: const Text(
+              '대타 출격',
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRookieCallUpMissionCard(bool isDarkMode) {
+    final history = context.watch<QuizProvider>().myHistory;
+    final step1 = _rookieOnePitchEverDone || _dailyOnePitchDone;
+    final step2 =
+        _rookiePracticeDone ||
+        history.any((r) => r.category.startsWith('응원가'));
+    final step3 = history.any((r) => r.mode != 'practice');
+    final doneCount = [step1, step2, step3].where((e) => e).length;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDarkMode
+              ? Colors.white12
+              : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '🎟️ 루키 1군 콜업 미션',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: isDarkMode ? Colors.white : const Color(0xFF0F172A),
+                ),
+              ),
+              Text(
+                '$doneCount / 3 완료',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: context.read<TeamProvider>().selectedTeam?.color ??
+                      BUTTON,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _buildRookieStepRow('1. 오늘의 1구 승부 1문제 풀기', step1, isDarkMode),
+          const SizedBox(height: 6),
+          _buildRookieStepRow('2. 연습 타석 또는 응원가 1판 완주', step2, isDarkMode),
+          const SizedBox(height: 6),
+          _buildRookieStepRow('3. 공식 10문제 첫 기록 세우기', step3, isDarkMode),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRookieStepRow(String label, bool done, bool isDarkMode) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: done
+            ? const Color(0xFFDCFCE7).withValues(alpha: isDarkMode ? 0.16 : 1)
+            : (isDarkMode ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: done
+              ? const Color(0xFF86EFAC)
+              : (isDarkMode ? Colors.white10 : const Color(0xFFE2E8F0)),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: done ? FontWeight.w700 : FontWeight.w600,
+                color: done
+                    ? (isDarkMode
+                          ? const Color(0xFF86EFAC)
+                          : const Color(0xFF15803D))
+                    : (isDarkMode ? Colors.white70 : const Color(0xFF334155)),
+              ),
+            ),
+          ),
+          Text(
+            done ? '완료 ✓' : '미완료',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: done
+                  ? (isDarkMode
+                        ? const Color(0xFF86EFAC)
+                        : const Color(0xFF15803D))
+                  : (isDarkMode ? Colors.white38 : const Color(0xFF94A3B8)),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

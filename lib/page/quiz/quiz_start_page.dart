@@ -80,8 +80,9 @@ class _QuizStartPageState extends State<QuizStartPage> {
 
     if (shouldShow && mounted) {
       debugPrint("[SeasonOverlay] Showing Result Overlay...");
-      await _showSeasonResultDialog(context);
       await prefs.setString('last_result_shown_season', currentSeasonId);
+      if (!mounted) return;
+      await _showSeasonResultDialog(context);
     }
   }
 
@@ -100,8 +101,9 @@ class _QuizStartPageState extends State<QuizStartPage> {
 
     if (shouldShow && mounted) {
       debugPrint("[SeasonOverlay] Showing Start Overlay...");
-      await _showSeasonOverlayDialog(context);
       await prefs.setString(key, currentSeasonId);
+      if (!mounted) return;
+      await _showSeasonOverlayDialog(context);
     }
   }
 

@@ -9,8 +9,9 @@ import 'package:lockerroom/model/quiz_result_model.dart';
 import 'package:lockerroom/page/quiz/quiz_data.dart';
 import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/const/firestore_constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-enum QuizMode { normal, threeOut }
+enum QuizMode { normal, threeOut, practice }
 
 enum HitType { none, single, double, triple, homeRun, out }
 
@@ -93,6 +94,8 @@ class QuizProvider extends ChangeNotifier {
   // 게임화 게터
   QuizMode get mode => _mode;
   bool get isThreeOutMode => _mode == QuizMode.threeOut;
+  bool get isPracticeMode => _mode == QuizMode.practice;
+  bool get isRookieUser => _myHistory.length < 3;
   int get outs => _outs;
   List<bool> get bases => List.unmodifiable(_bases);
   int get inning => _inning;
@@ -817,12 +820,26 @@ class QuizProvider extends ChangeNotifier {
       answerResults: answerResults,
       teamName: currentTeam, // 현재 팀 저장
       seasonId: QuizSeasonUtils.getCurrentSeasonId(),
-      mode: _mode == QuizMode.threeOut ? 'threeOut' : 'normal',
+      mode: _mode == QuizMode.threeOut
+          ? 'threeOut'
+          : (_mode == QuizMode.practice ? 'practice' : 'normal'),
       outsCount: _outs,
       boxScore: boxScore,
       atBats: effectiveAtBats,
       hits: effectiveHits,
     );
+
+    // 연습 타석 모드는 공식 랭킹/타율/Firestore에 저장하지 않고 로컬 완료 플래그만 기록
+    if (_mode == QuizMode.practice) {
+      try {
+        final uid = _auth.currentUser?.uid ?? 'guest';
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('rookie_practice_done_$uid', true);
+      } catch (e) {
+        debugPrint('연습 타석 완료 저장 실패: $e');
+      }
+      return result;
+    }
 
     // Firestore에 저장
     try {
