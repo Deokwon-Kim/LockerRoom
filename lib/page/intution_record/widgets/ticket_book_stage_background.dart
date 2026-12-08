@@ -1,25 +1,32 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:lockerroom/model/ticket_book_theme_config.dart';
+import 'package:lockerroom/page/intution_record/widgets/jersey_back_stage_layer.dart';
 
 class TicketBookStageBackground extends StatelessWidget {
   final TicketBookThemeConfig config;
   final Color teamColor;
+  final String? teamName;
   final String? logoPath;
+  final String? stadiumName;
   final Widget child;
 
   const TicketBookStageBackground({
     super.key,
     required this.config,
     required this.teamColor,
+    this.teamName,
     required this.logoPath,
+    this.stadiumName,
     required this.child,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final stadiumAsset = TicketBookThemeConfig.resolveStadiumAsset(stadiumName);
 
     Color baseBg;
     switch (config.bgTheme) {
@@ -29,7 +36,15 @@ class TicketBookStageBackground extends StatelessWidget {
       case TicketBookBgTheme.glow:
         baseBg = isDark ? const Color(0xFF0B1220) : const Color(0xFFF4F7FC);
         break;
+      case TicketBookBgTheme.stadium:
+      case TicketBookBgTheme.nightLights:
+        baseBg = isDark ? const Color(0xFF0B1220) : const Color(0xFF1E293B);
+        break;
       case TicketBookBgTheme.clean:
+        baseBg = Theme.of(context).scaffoldBackgroundColor;
+        break;
+      case TicketBookBgTheme.jerseyHome:
+      case TicketBookBgTheme.jerseyAway:
         baseBg = Theme.of(context).scaffoldBackgroundColor;
         break;
     }
@@ -39,7 +54,58 @@ class TicketBookStageBackground extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (config.bgTheme == TicketBookBgTheme.ground)
+          if (config.isJerseyTheme)
+            JerseyBackStageLayer(
+              config: config,
+              teamName: teamName,
+              teamColor: teamColor,
+            )
+          else if (config.bgTheme == TicketBookBgTheme.nightLights) ...[
+            Image.asset(
+              'assets/images/stadium/night_lights.jpg',
+              fit: BoxFit.cover,
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF0B1220).withValues(alpha: isDark ? 0.34 : 0.16),
+                    teamColor.withValues(alpha: isDark ? 0.42 : 0.24),
+                  ],
+                ),
+              ),
+            ),
+          ] else if (config.bgTheme == TicketBookBgTheme.stadium &&
+              stadiumAsset != null) ...[
+            ClipRect(
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 1.6, sigmaY: 1.6),
+                child: Image.asset(
+                  stadiumAsset,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  alignment: Alignment.center,
+                ),
+              ),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    teamColor.withValues(alpha: isDark ? 0.50 : 0.36),
+                    const Color(0xFF0F172A).withValues(alpha: isDark ? 0.68 : 0.50),
+                  ],
+                ),
+              ),
+            ),
+          ] else if (config.bgTheme == TicketBookBgTheme.ground ||
+              (config.bgTheme == TicketBookBgTheme.stadium &&
+                  stadiumAsset == null))
             CustomPaint(painter: _BaseballGroundPainter(isDark: isDark)),
 
           if (config.bgTheme == TicketBookBgTheme.glow) ...[
@@ -130,6 +196,10 @@ class TicketBookSummaryBar extends StatelessWidget {
   final int stadiumCount;
   final String winRateLabel;
   final Color teamColor;
+  final int? maxLimit;
+  final bool isPhotoMode;
+  final bool isPro;
+  final bool compact;
 
   const TicketBookSummaryBar({
     super.key,
@@ -137,18 +207,74 @@ class TicketBookSummaryBar extends StatelessWidget {
     required this.stadiumCount,
     required this.winRateLabel,
     required this.teamColor,
+    this.maxLimit,
+    this.isPhotoMode = false,
+    this.isPro = false,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final countValue = isPro || maxLimit == null
+        ? '$ticketCount장'
+        : '$ticketCount / $maxLimit장';
+    if (compact) {
+      final accent = isDark ? Colors.white : teamColor;
+      final labelCol = isDark ? Colors.white70 : Colors.blueGrey.shade600;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: isDark
+                ? const Color(0xFF1E293B).withValues(alpha: 0.88)
+                : Colors.white.withValues(alpha: 0.90),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: Colors.blueGrey.withValues(alpha: isDark ? 0.25 : 0.18),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '${isPhotoMode ? '사진' : '티켓'} ',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: labelCol),
+              ),
+              Text(
+                countValue,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: accent),
+              ),
+              Text(
+                '  ·  구장 ',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: labelCol),
+              ),
+              Text(
+                '$stadiumCount곳',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: accent),
+              ),
+              Text(
+                '  ·  승률 ',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: labelCol),
+              ),
+              Text(
+                winRateLabel,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: accent),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
       child: Row(
         children: [
           _StatChip(
-            value: '$ticketCount장',
-            label: '수집 티켓',
+            value: countValue,
+            label: isPhotoMode ? '수집 사진' : '수집 티켓',
             accentColor: teamColor,
             isDark: isDark,
           ),

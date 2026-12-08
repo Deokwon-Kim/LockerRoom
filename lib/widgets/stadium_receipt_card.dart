@@ -285,10 +285,7 @@ class StadiumReceiptCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     '$seasonLabel 직관 가성비 영수증',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: context.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 12, color: context.textMuted),
                   ),
                 ],
               ),
@@ -1197,19 +1194,28 @@ class _LegendItem extends StatelessWidget {
         ),
         Text(
           amount,
+          textAlign: TextAlign.right,
           style: const TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w800,
             color: GRAYSCALE_LABEL_950,
+            fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
-        const SizedBox(width: 4),
-        Text(
-          '$percent%',
-          style: const TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: GRAYSCALE_LABEL_500,
+        const SizedBox(width: 6),
+        SizedBox(
+          width: 25,
+          child: Text(
+            '$percent%',
+            textAlign: TextAlign.right,
+            maxLines: 1,
+            softWrap: false,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: GRAYSCALE_LABEL_500,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],

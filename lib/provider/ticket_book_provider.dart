@@ -10,14 +10,50 @@ import 'package:lockerroom/model/ticket_book_theme_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class TicketBookProvider extends ChangeNotifier {
+  static const int freeTicketLimit = 20;
+  static const int freePhotoLimit = 20;
+
   final List<TicketBookModel> _tickets = [];
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
   bool _isLoading = false;
   bool _isUploading = false;
+  bool _isPro = false;
   String? _errorMessage;
   TicketBookThemeConfig _themeConfig = const TicketBookThemeConfig();
 
   List<TicketBookModel> get tickets => List.unmodifiable(_tickets);
+  List<TicketBookModel> get ticketItems =>
+      List.unmodifiable(_tickets.where((t) => !t.isPhoto));
+  List<TicketBookModel> get photoItems {
+    final items = _tickets.where((t) => t.isPhoto).toList();
+    items.sort((a, b) {
+      final aSlot = a.slotIndex;
+      final bSlot = b.slotIndex;
+      if (aSlot != null && bSlot != null) return aSlot.compareTo(bSlot);
+      if (aSlot != null) return -1;
+      if (bSlot != null) return 1;
+      final aTime = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bTime = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return aTime.compareTo(bTime);
+    });
+    return List.unmodifiable(items);
+  }
+
+  int get nextEmptyPhotoSlotIndex {
+    final used = photoItems
+        .map((e) => e.slotIndex)
+        .whereType<int>()
+        .toSet();
+    int idx = 0;
+    while (used.contains(idx)) {
+      idx++;
+    }
+    return idx;
+  }
+
+  bool get isPro => _isPro;
+  bool get canAddTicket => _isPro || ticketItems.length < freeTicketLimit;
+  bool get canAddPhoto => _isPro || photoItems.length < freePhotoLimit;
   bool get isLoading => _isLoading;
   bool get isUploading => _isUploading;
   String? get errorMessage => _errorMessage;
@@ -97,6 +133,9 @@ class TicketBookProvider extends ChangeNotifier {
     String? memo,
     String? result,
     String? gameId,
+    String bookType = 'ticket',
+    int? slotIndex,
+    double? aspectRatio,
   }) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return false;
@@ -107,11 +146,12 @@ class TicketBookProvider extends ChangeNotifier {
 
     try {
       final ts = DateTime.now().millisecondsSinceEpoch;
+      final prefix = bookType == 'photo' ? 'photo' : 'ticket';
       final ref = FirebaseStorage.instance
           .ref()
           .child('ticket_book')
           .child(uid)
-          .child('ticket_$ts.jpg');
+          .child('${prefix}_$ts.jpg');
 
       await ref.putFile(imageFile);
       final imageUrl = await ref.getDownloadURL();
@@ -129,6 +169,9 @@ class TicketBookProvider extends ChangeNotifier {
         'homeTeam': homeTeam,
         'awayTeam': awayTeam,
         'seat': seat,
+        'bookType': bookType,
+        if (slotIndex != null) 'slotIndex': slotIndex,
+        if (aspectRatio != null) 'aspectRatio': aspectRatio,
         if (memo != null && memo.trim().isNotEmpty) 'memo': memo.trim(),
         if (result != null && result.isNotEmpty) 'result': result,
         if (gameId != null && gameId.isNotEmpty) 'gameId': gameId,

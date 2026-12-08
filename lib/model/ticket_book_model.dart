@@ -12,6 +12,9 @@ class TicketBookModel {
   final String? result;
   final String? gameId;
   final DateTime? createdAt;
+  final String bookType; // 'ticket' | 'photo'
+  final int? slotIndex;
+  final double? aspectRatio;
 
   const TicketBookModel({
     required this.id,
@@ -25,7 +28,13 @@ class TicketBookModel {
     this.result,
     this.gameId,
     this.createdAt,
+    this.bookType = 'ticket',
+    this.slotIndex,
+    this.aspectRatio,
   });
+
+  bool get isPhoto => bookType == 'photo';
+  bool get isLandscape => (aspectRatio ?? 1.0) >= 1.05;
 
   String get matchLabel {
     if (homeTeam.isNotEmpty && awayTeam.isNotEmpty) {
@@ -33,12 +42,14 @@ class TicketBookModel {
     }
     if (homeTeam.isNotEmpty) return homeTeam;
     if (awayTeam.isNotEmpty) return awayTeam;
-    return '직관 티켓';
+    return isPhoto ? '직관 포토' : '직관 티켓';
   }
 
   factory TicketBookModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? {};
     final ts = data['createdAt'];
+    final rawSlot = data['slotIndex'];
+    final rawRatio = data['aspectRatio'];
     return TicketBookModel(
       id: doc.id,
       imageUrl: (data['imageUrl'] ?? '').toString(),
@@ -51,6 +62,11 @@ class TicketBookModel {
       result: data['result']?.toString(),
       gameId: data['gameId']?.toString(),
       createdAt: ts is Timestamp ? ts.toDate() : null,
+      bookType: (data['bookType'] ?? 'ticket').toString(),
+      slotIndex: rawSlot is num ? rawSlot.toInt() : int.tryParse('$rawSlot'),
+      aspectRatio: rawRatio is num
+          ? rawRatio.toDouble()
+          : double.tryParse('$rawRatio'),
     );
   }
 
@@ -65,6 +81,9 @@ class TicketBookModel {
       if (memo != null) 'memo': memo,
       if (result != null) 'result': result,
       if (gameId != null) 'gameId': gameId,
+      'bookType': bookType,
+      if (slotIndex != null) 'slotIndex': slotIndex,
+      if (aspectRatio != null) 'aspectRatio': aspectRatio,
       'createdAt': createdAt != null
           ? Timestamp.fromDate(createdAt!)
           : FieldValue.serverTimestamp(),

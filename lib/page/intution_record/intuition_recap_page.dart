@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
@@ -51,6 +52,18 @@ class _IntuitionRecapPageState extends State<IntuitionRecapPage>
   void initState() {
     super.initState();
     _recapData = IntuitionRecapData.fromRecords(widget.records);
+    FirebaseAnalytics.instance.logScreenView(
+      screenName: '직관기록_리캡',
+      screenClass: 'IntuitionRecapPage',
+    );
+    FirebaseAnalytics.instance.logEvent(
+      name: 'intuition_recap_view',
+      parameters: {
+        'year': widget.selectedYear?.toString() ?? 'all',
+        'total_games': _recapData.totalGames,
+        'total_distance_km': _recapData.totalDistanceKm,
+      },
+    );
     final crossSeaCount = _recapData.steps
         .where((s) => IntuitionRecapData.isCrossSeaStep(s))
         .length;
@@ -172,6 +185,13 @@ class _IntuitionRecapPageState extends State<IntuitionRecapPage>
       final bytes = await _captureRecapImage();
       if (bytes == null) return;
       await Gal.putImageBytes(bytes);
+      FirebaseAnalytics.instance.logEvent(
+        name: 'intuition_recap_save',
+        parameters: {
+          'year': widget.selectedYear?.toString() ?? 'all',
+          'type': 'image',
+        },
+      );
       if (!mounted) return;
       toastification.show(
         context: context,
@@ -217,6 +237,13 @@ class _IntuitionRecapPageState extends State<IntuitionRecapPage>
             '⚾ ${widget.userNickName}님의 $yearLabel ILU 직관 여정 (${_recapData.totalGames}경기 · 약 ${_numFormat.format(_recapData.totalDistanceKm)}km)',
         sharePositionOrigin: origin,
       );
+      FirebaseAnalytics.instance.logEvent(
+        name: 'intuition_recap_share',
+        parameters: {
+          'year': widget.selectedYear?.toString() ?? 'all',
+          'type': 'image',
+        },
+      );
     } catch (e) {
       if (!mounted) return;
       toastification.show(
@@ -260,6 +287,13 @@ class _IntuitionRecapPageState extends State<IntuitionRecapPage>
 
   Future<void> _exportVideo({required bool shareAfter}) async {
     if (_isExportingVideo) return;
+    FirebaseAnalytics.instance.logEvent(
+      name: 'intuition_recap_export_video',
+      parameters: {
+        'year': widget.selectedYear?.toString() ?? 'all',
+        'share_after': shareAfter ? 1 : 0,
+      },
+    );
     _controller.stop();
     await _audioPlayer.pause();
     final savedValue = _controller.value;
