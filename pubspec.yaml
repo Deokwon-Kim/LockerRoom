@@ -128,6 +128,7 @@ flutter:
     - assets/images/applogo/
     - assets/images/stadium/
     - assets/images/kbo_header/
+    - assets/images/characters/
     - assets/3d/
     - assets/schedules/
     - lib/api_key/youtube_key.env
