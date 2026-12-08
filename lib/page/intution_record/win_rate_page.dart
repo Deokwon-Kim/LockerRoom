@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
@@ -6,15 +7,17 @@ import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/main.dart';
+import 'package:lockerroom/model/ticket_book_theme_config.dart';
 import 'package:lockerroom/page/intution_record/intuition_recap_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_detail_page.dart';
-import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart';
+import 'package:lockerroom/page/intution_record/widgets/add_intution_options_sheet.dart';
 import 'package:lockerroom/page/quiz/quiz_result_page.dart';
 import 'package:lockerroom/provider/intution_record_list_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/widgets/base_running_diamond.dart';
+import 'package:lockerroom/widgets/recap_unlock_overlay.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -33,6 +36,59 @@ class _WinRatePageState extends State<WinRatePage> {
   final ScreenshotController _screenshotController = ScreenshotController();
   bool _isCapturing = false;
   bool _showAllOpponents = false;
+  String? _lastRecapTriggerCheckKey;
+
+  void _scheduleRecapTriggerCheck({
+    required List<Map<String, dynamic>> records,
+    required int? selectedYear,
+    required Color teamColor,
+    required String userNickName,
+    required int visitedStadiumCount,
+  }) {
+    if (records.length < RecapUnlockOverlay.minGamesToUnlock) return;
+    final key = '${selectedYear ?? 'all'}_${records.length}_$visitedStadiumCount';
+    if (_lastRecapTriggerCheckKey == key) return;
+    _lastRecapTriggerCheckKey = key;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final payload = await RecapUnlockOverlay.checkPendingTrigger(
+        records: records,
+        selectedYear: selectedYear,
+        visitedStadiumCount: visitedStadiumCount,
+      );
+      if (!mounted || payload == null) return;
+
+      await showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        transitionDuration: const Duration(milliseconds: 280),
+        useRootNavigator: true,
+        pageBuilder: (dialogCtx, _, _) {
+          return RecapUnlockOverlay(
+            payload: payload,
+            teamColor: teamColor,
+            onDismiss: () => Navigator.of(dialogCtx, rootNavigator: true).pop(),
+            onViewRecap: () {
+              Navigator.of(dialogCtx, rootNavigator: true).pop();
+              if (!mounted) return;
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => IntuitionRecapPage(
+                    records: records,
+                    selectedYear: selectedYear,
+                    teamColor: teamColor,
+                    userNickName: userNickName,
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      );
+    });
+  }
   @override
   Widget build(BuildContext context) {
     final userProvider = Provider.of<UserProvider>(context);
@@ -46,14 +102,7 @@ class _WinRatePageState extends State<WinRatePage> {
         scrolledUnderElevation: 0,
         actions: [
           IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const IntutionRecordUploadPage(),
-                ),
-              );
-            },
+            onPressed: () => showAddIntutionOptionsSheet(context),
             icon: Icon(Icons.add_rounded, size: 28, color: context.textPrimary),
           ),
         ],
@@ -291,126 +340,218 @@ class _WinRatePageState extends State<WinRatePage> {
                           ),
                         ],
                       ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Background Logo (Watermark)
-                          if (tp.selectedTeam != null)
-                            Opacity(
-                              opacity: context.isDarkMode ? 0.16 : 0.1,
-                              child: Transform.scale(
-                                scale: 1.5,
-                                child: Image.asset(
-                                  tp.selectedTeam!.logoPath,
-                                  width: 200,
-                                  height: 200,
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
+                      child: Builder(
+                        builder: (context) {
+                          final stadiumAsset =
+                              TicketBookThemeConfig.resolveStadiumAsset(
+                                tp.selectedTeam?.stadium,
+                              );
+                          final hasStadium = stadiumAsset != null;
+                          final heroTextCol = hasStadium
+                              ? Colors.white
+                              : context.readableColor(teamColor);
+                          final heroSubCol = hasStadium
+                              ? Colors.white.withValues(alpha: 0.86)
+                              : context.textSecondary;
+                          final ringColor =
+                              (context.isDarkMode &&
+                                  teamColor.computeLuminance() < 0.22)
+                              ? const Color(0xFF3B82F6)
+                              : teamColor;
 
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: context
-                                      .readableColor(teamColor)
-                                      .withOpacity(0.14),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  fairyTitle,
-                                  style: TextStyle(
-                                    color: context.readableColor(teamColor),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
+                          return Center(
+                            child: SizedBox(
+                              width: 296,
+                              height: 296,
+                              child: CustomPaint(
+                                painter: _WinRateRingPainter(
+                                  progress: (winRate / 100).clamp(0.0, 1.0),
+                                  ringColor: ringColor,
+                                  trackColor: Colors.blueGrey.withValues(
+                                    alpha: context.isDarkMode ? 0.24 : 0.16,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                '승률',
-                                style: TextStyle(
-                                  color: context.textSecondary,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1.5,
-                                ),
-                              ),
-                              SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    winRate.toStringAsFixed(0),
-                                    style: GoogleFonts.bebasNeue(
-                                      fontSize: 132,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1,
-                                      color: context.readableColor(teamColor),
-                                      shadows: [
-                                        Shadow(
-                                          color: context
-                                              .readableColor(teamColor)
-                                              .withOpacity(0.3),
-                                          offset: Offset(0, 10),
-                                          blurRadius: 20,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(9),
+                                  child: ClipOval(
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        if (hasStadium) ...[
+                                          Image.asset(
+                                            stadiumAsset,
+                                            width: double.infinity,
+                                            height: double.infinity,
+                                            fit: BoxFit.cover,
+                                          ),
+                                          const DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              gradient: RadialGradient(
+                                                colors: [
+                                                  Color(0x840F172A),
+                                                  Color(0xBA0F172A),
+                                                ],
+                                              ),
+                                            ),
+                                            child: SizedBox.expand(),
+                                          ),
+                                        ] else if (tp.selectedTeam != null)
+                                          Opacity(
+                                            opacity: context.isDarkMode
+                                                ? 0.16
+                                                : 0.1,
+                                            child: Image.asset(
+                                              tp.selectedTeam!.logoPath,
+                                              width: 170,
+                                              height: 170,
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: hasStadium
+                                                    ? Colors.white.withValues(
+                                                        alpha: 0.18,
+                                                      )
+                                                    : context
+                                                          .readableColor(
+                                                            teamColor,
+                                                          )
+                                                          .withValues(
+                                                            alpha: 0.14,
+                                                          ),
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                                border: hasStadium
+                                                    ? Border.all(
+                                                        color: Colors.white
+                                                            .withValues(
+                                                              alpha: 0.28,
+                                                            ),
+                                                      )
+                                                    : null,
+                                              ),
+                                              child: Text(
+                                                fairyTitle,
+                                                style: TextStyle(
+                                                  color: heroTextCol,
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              '승률',
+                                              style: TextStyle(
+                                                color: heroSubCol,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 1.5,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  winRate.toStringAsFixed(0),
+                                                  style: GoogleFonts.bebasNeue(
+                                                    fontSize: 108,
+                                                    fontWeight: FontWeight.bold,
+                                                    height: 0.95,
+                                                    color: heroTextCol,
+                                                    shadows: [
+                                                      Shadow(
+                                                        color: Colors.black
+                                                            .withValues(
+                                                              alpha: hasStadium
+                                                                  ? 0.42
+                                                                  : 0.12,
+                                                            ),
+                                                        offset: const Offset(
+                                                          0,
+                                                          6,
+                                                        ),
+                                                        blurRadius: 14,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        top: 12,
+                                                      ),
+                                                  child: Text(
+                                                    '%',
+                                                    style:
+                                                        GoogleFonts.blackHanSans(
+                                                          fontSize: 32,
+                                                          color: heroTextCol,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Padding(
+                                              padding: _isCapturing
+                                                  ? EdgeInsets.zero
+                                                  : const EdgeInsets.only(
+                                                      left: 22.0,
+                                                    ),
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    userNickName,
+                                                    style: TextStyle(
+                                                      color: heroTextCol,
+                                                      fontSize: 15,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                  if (!_isCapturing)
+                                                    IconButton(
+                                                      onPressed: () {
+                                                        _showShareBottomSheet();
+                                                      },
+                                                      icon: Icon(
+                                                        CupertinoIcons.share,
+                                                        size: 15,
+                                                        color: heroSubCol,
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 18),
-                                    child: Text(
-                                      '%',
-                                      style: GoogleFonts.blackHanSans(
-                                        fontSize: 38,
-                                        color: context.readableColor(teamColor),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 6),
-                              Padding(
-                                padding: _isCapturing
-                                    ? EdgeInsets.zero
-                                    : const EdgeInsets.only(left: 25.0),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      userNickName,
-                                      style: TextStyle(
-                                        color: context.readableColor(teamColor),
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    if (!_isCapturing)
-                                      IconButton(
-                                        onPressed: () {
-                                          _showShareBottomSheet();
-                                        },
-                                        icon: Icon(
-                                          CupertinoIcons.share,
-                                          size: 15,
-                                          color: context.textSecondary,
-                                        ),
-                                      ),
-                                  ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -524,6 +665,95 @@ class _WinRatePageState extends State<WinRatePage> {
   }) {
     final yearText = selectedYear == null ? '전체 시즌' : '${selectedYear}년';
     final brightAccent = _resolveDarkAccent(teamColor);
+
+    if (totalGames < RecapUnlockOverlay.minGamesToUnlock) {
+      final remaining = RecapUnlockOverlay.minGamesToUnlock - totalGames;
+      final progress =
+          (totalGames / RecapUnlockOverlay.minGamesToUnlock).clamp(0.0, 1.0);
+      return GestureDetector(
+        onTap: () {
+          toastification.show(
+            context: context,
+            type: ToastificationType.info,
+            alignment: Alignment.bottomCenter,
+            autoCloseDuration: const Duration(seconds: 2),
+            title: Text('앞으로 $remaining경기만 더 기록하면 KBO 발자취 리캡이 열려요!'),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            color: context.cardColor,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: context.borderColor),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '🔒 $yearText 직관 리캡 준비 중',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: context.textPrimary,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: teamColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '$totalGames / ${RecapUnlockOverlay.minGamesToUnlock} 경기',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: teamColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 7,
+                  backgroundColor: context.borderColor,
+                  valueColor: AlwaysStoppedAnimation<Color>(teamColor),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '앞으로 $remaining경기만 더 기록하면 나만의 KBO 발자취 리캡 지도가 열려요!',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: context.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    _scheduleRecapTriggerCheck(
+      records: records,
+      selectedYear: selectedYear,
+      teamColor: teamColor,
+      userNickName: userNickName,
+      visitedStadiumCount: visitedStadiumCount,
+    );
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -1916,4 +2146,54 @@ class _OpponentStat {
 
   int get total => wins + losses + draws;
   double get winRate => total > 0 ? (wins / total) * 100 : 0.0;
+}
+
+class _WinRateRingPainter extends CustomPainter {
+  final double progress;
+  final Color ringColor;
+  final Color trackColor;
+
+  const _WinRateRingPainter({
+    required this.progress,
+    required this.ringColor,
+    required this.trackColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    const strokeW = 8.0;
+    final radius = (math.min(size.width, size.height) - strokeW) / 2;
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeW
+        ..color = trackColor,
+    );
+
+    if (progress > 0) {
+      final sweep = 2 * math.pi * progress.clamp(0.0, 1.0);
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        sweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeW
+          ..strokeCap = StrokeCap.round
+          ..color = ringColor,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WinRateRingPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.ringColor != ringColor ||
+        oldDelegate.trackColor != trackColor;
+  }
 }

@@ -390,6 +390,12 @@ class IntutionRecordProvider extends ChangeNotifier {
     String teamSymple, {
     String? gameId,
   }) async {
+    final prevTeam = _selectedTeamSympleForRecord ?? _myTeamSymple;
+    final prevGameId = _selectedGameIdForRecord ?? _todayGame?.gameId;
+    final prevMyScore = myScoreController.text;
+    final prevOppScore = oppScoreContreller.text;
+    final prevMemo = memoController.text;
+
     _selectedTeamSympleForRecord = teamSymple;
 
     if (_todayStr == null) return;
@@ -433,42 +439,54 @@ class IntutionRecordProvider extends ChangeNotifier {
     }
     _selectedGameIdForRecord = match?.gameId;
 
-    // 점수 입력값 초기화
-    myScoreController.clear();
-    oppScoreContreller.clear();
-    memoController.clear();
-
     if (match != null) {
-      // 기존 기록 확인
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('attendances')
-          .doc(match.gameId)
-          .get();
+      final isSameGameTeamSwap =
+          prevGameId == match.gameId &&
+          prevTeam != null &&
+          prevTeam != teamSymple;
 
-      if (doc.exists) {
-        final attendance = AttendanceModel.fromDoc(doc);
-        myScoreController.text = attendance.myScore.toString();
-        oppScoreContreller.text = attendance.opponentScore.toString();
-        if (attendance.memo != null && attendance.memo!.isNotEmpty) {
-          memoController.text = attendance.memo!;
-        }
+      if (isSameGameTeamSwap &&
+          (prevMyScore.isNotEmpty || prevOppScore.isNotEmpty)) {
+        myScoreController.text = prevOppScore;
+        oppScoreContreller.text = prevMyScore;
+        memoController.text = prevMemo;
       } else {
-        // 종료된 경기 체크 (종료 또는 FINAL)
-        final statusUpper = match.status.toUpperCase();
-        final isCompleted =
-            match.status == '종료' || statusUpper.startsWith('FINAL');
-        if (isCompleted) {
-          // 기존기록이 없고 종료된 경기면 실제 경기 결과를 자동으로 업데이트
-          if (match.homeTeam == teamSymple) {
-            // 선택한 팀이 홈팀인 경우
-            myScoreController.text = match.homeScore.toString();
-            oppScoreContreller.text = match.awayScore.toString();
-          } else {
-            // 선택한 팀이 원정팀인 경우
-            myScoreController.text = match.awayScore.toString();
-            oppScoreContreller.text = match.homeScore.toString();
+        // 점수 입력값 초기화
+        myScoreController.clear();
+        oppScoreContreller.clear();
+        memoController.clear();
+
+        // 기존 기록 확인
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('attendances')
+            .doc(match.gameId)
+            .get();
+
+        if (doc.exists) {
+          final attendance = AttendanceModel.fromDoc(doc);
+          myScoreController.text = attendance.myScore.toString();
+          oppScoreContreller.text = attendance.opponentScore.toString();
+          if (attendance.memo != null && attendance.memo!.isNotEmpty) {
+            memoController.text = attendance.memo!;
+          }
+        } else {
+          // 종료된 경기 체크 (종료 또는 FINAL)
+          final statusUpper = match.status.toUpperCase();
+          final isCompleted =
+              match.status == '종료' || statusUpper.startsWith('FINAL');
+          if (isCompleted) {
+            // 기존기록이 없고 종료된 경기면 실제 경기 결과를 자동으로 업데이트
+            if (match.homeTeam == teamSymple) {
+              // 선택한 팀이 홈팀인 경우
+              myScoreController.text = match.homeScore.toString();
+              oppScoreContreller.text = match.awayScore.toString();
+            } else {
+              // 선택한 팀이 원정팀인 경우
+              myScoreController.text = match.awayScore.toString();
+              oppScoreContreller.text = match.homeScore.toString();
+            }
           }
         }
       }
@@ -736,9 +754,7 @@ class IntutionRecordProvider extends ChangeNotifier {
           createdAt: DateTime.now(),
         );
         final seatData = seatView.toMap()..['gameId'] = g.gameId;
-        await FirebaseFirestore.instance
-            .collection('seat_views')
-            .add(seatData);
+        await FirebaseFirestore.instance.collection('seat_views').add(seatData);
       }
 
       // 피드 공유 토글이 켜져 있으면 posts 컬렉션에도 직관 인증 글 등록

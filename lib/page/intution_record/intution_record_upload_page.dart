@@ -43,6 +43,10 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
   @override
   void initState() {
     super.initState();
+    FirebaseAnalytics.instance.logScreenView(
+      screenName: '직관기록_등록',
+      screenClass: 'IntutionRecordUploadPage',
+    );
     selectedDate = widget.initialScanData?.gameDate ?? DateTime.now();
     _hintBounceController = AnimationController(
       vsync: this,
@@ -503,57 +507,118 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                       ],
                                     ),
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: context.surfaceAltColor,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      'VS',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: context.textMuted,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1,
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Column(
-                                      children: [
-                                        const Text(
-                                          '상대 팀',
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: context.surfaceAltColor,
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          'VS',
                                           style: TextStyle(
-                                            color: GRAYSCALE_LABEL_500,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
+                                            fontSize: 14,
+                                            color: context.textMuted,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 1,
                                           ),
                                         ),
-                                        const SizedBox(height: 4),
-                                        Image.asset(
-                                          (isHome
-                                                  ? g.awayLogoPath
-                                                  : g.homeLogoPath) ??
-                                              oppenentTeamModel?.calenderLogo ??
-                                              context.appLogoAsset,
-                                          width: 44,
-                                          height: 44,
-                                          fit: BoxFit.contain,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          opponentSymple,
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            color: GRAYSCALE_LABEL_950,
+                                      ),
+                                      if (g.homeTeam != g.awayTeam) ...[
+                                        const SizedBox(height: 6),
+                                        InkWell(
+                                          borderRadius: BorderRadius.circular(999),
+                                          onTap: () => intutionProvider.selectTeamForRecord(
+                                            context,
+                                            opponentSymple,
+                                            gameId: g.gameId,
+                                          ),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: accentColor.withValues(alpha: 0.1),
+                                              borderRadius: BorderRadius.circular(999),
+                                              border: Border.all(
+                                                color: accentColor.withValues(alpha: 0.25),
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.swap_horiz_rounded,
+                                                  size: 13,
+                                                  color: accentColor,
+                                                ),
+                                                const SizedBox(width: 2),
+                                                Text(
+                                                  '응원팀 변경',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: accentColor,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ],
+                                    ],
+                                  ),
+                                  Expanded(
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: g.homeTeam != g.awayTeam
+                                          ? () => intutionProvider.selectTeamForRecord(
+                                                context,
+                                                opponentSymple,
+                                                gameId: g.gameId,
+                                              )
+                                          : null,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 4),
+                                        child: Column(
+                                          children: [
+                                            const Text(
+                                              '상대 팀',
+                                              style: TextStyle(
+                                                color: GRAYSCALE_LABEL_500,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Image.asset(
+                                              (isHome
+                                                      ? g.awayLogoPath
+                                                      : g.homeLogoPath) ??
+                                                  oppenentTeamModel?.calenderLogo ??
+                                                  context.appLogoAsset,
+                                              width: 44,
+                                              height: 44,
+                                              fit: BoxFit.contain,
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              opponentSymple,
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                                color: context.textPrimary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],

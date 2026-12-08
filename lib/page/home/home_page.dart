@@ -2771,50 +2771,58 @@ class _HomePageState extends State<HomePage> {
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    '통산 직관 승률',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: GRAYSCALE_LABEL_500,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      '통산 직관 승률',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: GRAYSCALE_LABEL_500,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.baseline,
-                                    textBaseline: TextBaseline.alphabetic,
-                                    children: [
-                                      Text(
-                                        '${winRate.toStringAsFixed(0)}%',
-                                        style: GoogleFonts.bebasNeue(
-                                          fontSize: 30,
-                                          fontWeight: FontWeight.bold,
-                                          color:
-                                              (context.isDarkMode &&
-                                                  teamColor.computeLuminance() <
-                                                      0.22)
-                                              ? ACCENT_CORAL
-                                              : teamColor,
-                                          height: 1.0,
-                                        ),
+                                    const SizedBox(height: 2),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
+                                        children: [
+                                          Text(
+                                            '${winRate.toStringAsFixed(0)}%',
+                                            style: GoogleFonts.bebasNeue(
+                                              fontSize: 30,
+                                              fontWeight: FontWeight.bold,
+                                              color:
+                                                  (context.isDarkMode &&
+                                                      teamColor
+                                                              .computeLuminance() <
+                                                          0.22)
+                                                  ? ACCENT_CORAL
+                                                  : teamColor,
+                                              height: 1.0,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            '${totalGames}전 ${wins}승 ${draws}무 ${losses}패',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: context.textSecondary,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        '${totalGames}전 ${wins}승 ${draws}무 ${losses}패',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: context.textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                    ),
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [

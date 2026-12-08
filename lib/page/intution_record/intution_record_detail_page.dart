@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
@@ -145,6 +146,10 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
   @override
   void initState() {
     super.initState();
+    FirebaseAnalytics.instance.logScreenView(
+      screenName: '직관기록_상세',
+      screenClass: 'IntutionRecordDetailPage',
+    );
     _newImagesPageController = PageController();
     _existingImagesPageController = PageController();
     _attendanceFuture = _loadAttendance();
