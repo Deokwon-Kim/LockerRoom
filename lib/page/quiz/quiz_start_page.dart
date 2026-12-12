@@ -223,7 +223,7 @@ class _QuizStartPageState extends State<QuizStartPage> {
             title: const Text(
               '야구 덕력 테스트',
               style: TextStyle(
-                fontFamily: 'kbo',
+                fontFamily: 'Pretendard',
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
               ),
@@ -374,7 +374,7 @@ class _QuizStartPageState extends State<QuizStartPage> {
                     color: Color(0xFFF5C451),
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                   ),
                 ),
               ],
@@ -386,7 +386,7 @@ class _QuizStartPageState extends State<QuizStartPage> {
             style: TextStyle(
               fontSize: 25,
               fontWeight: FontWeight.w900,
-              fontFamily: 'kbo',
+              fontFamily: 'Pretendard',
               height: 1.25,
               letterSpacing: -0.4,
               color: isDarkMode ? WHITE : BLACK,
@@ -531,7 +531,7 @@ class _QuizStartPageState extends State<QuizStartPage> {
                         color: WHITE,
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                       ),
                     ),
                     const Text(
@@ -685,7 +685,7 @@ class _QuizCategoryCard extends StatelessWidget {
                               color: Colors.white,
                               fontSize: 16.5,
                               fontWeight: FontWeight.w800,
-                              fontFamily: 'kbo',
+                              fontFamily: 'Pretendard',
                               height: 1.2,
                             ),
                           ),

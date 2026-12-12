@@ -25,7 +25,7 @@ class QuizDetailPage extends StatelessWidget {
         scrolledUnderElevation: 0,
         title: const Text(
           '기록 상세내역',
-          style: TextStyle(fontFamily: 'kbo', fontWeight: FontWeight.bold),
+          style: TextStyle(fontFamily: 'Pretendard', fontWeight: FontWeight.bold),
         ),
       ),
       body: SingleChildScrollView(
@@ -114,7 +114,7 @@ class QuizDetailPage extends StatelessWidget {
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 16,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                 ),
               ),
               const SizedBox(width: 8),
@@ -134,7 +134,7 @@ class QuizDetailPage extends StatelessWidget {
                       color: teamColor,
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                     ),
                   ),
                 ),
@@ -147,7 +147,7 @@ class QuizDetailPage extends StatelessWidget {
               color: Colors.white,
               fontSize: 48,
               fontWeight: FontWeight.w900,
-              fontFamily: 'kbo',
+              fontFamily: 'Pretendard',
             ),
           ),
           const SizedBox(height: 12),
@@ -225,7 +225,7 @@ class QuizDetailPage extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                fontFamily: 'kbo',
+                fontFamily: 'Pretendard',
               ),
             ),
           ],
@@ -252,7 +252,7 @@ class QuizDetailPage extends StatelessWidget {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              fontFamily: 'kbo',
+              fontFamily: 'Pretendard',
             ),
           ),
           const SizedBox(height: 20),
@@ -314,7 +314,7 @@ class QuizDetailPage extends StatelessWidget {
               fontSize: 16,
               fontWeight: FontWeight.w800,
               color: color,
-              fontFamily: 'kbo',
+              fontFamily: 'Pretendard',
             ),
           ),
         ],

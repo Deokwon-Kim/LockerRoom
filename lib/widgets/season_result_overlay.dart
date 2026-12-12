@@ -218,7 +218,7 @@ class _SeasonResultOverlayState extends State<SeasonResultOverlay>
                                 Text(
                                   widget.seasonLabel,
                                   style: TextStyle(
-                                    fontFamily: 'kbo',
+                                    fontFamily: 'Pretendard',
                                     fontSize: 18,
                                     color: tierColor.withOpacity(0.8),
                                     letterSpacing: 2,
@@ -228,7 +228,7 @@ class _SeasonResultOverlayState extends State<SeasonResultOverlay>
                                 const Text(
                                   '당신의 활약상을 확인하세요',
                                   style: TextStyle(
-                                    fontFamily: 'kbo',
+                                    fontFamily: 'Pretendard',
                                     fontSize: 14,
                                     color: Colors.white38,
                                   ),
@@ -279,7 +279,7 @@ class _SeasonResultOverlayState extends State<SeasonResultOverlay>
                                 Text(
                                   tier,
                                   style: TextStyle(
-                                    fontFamily: 'kbo',
+                                    fontFamily: 'Pretendard',
                                     fontSize: 32,
                                     fontWeight: FontWeight.bold,
                                     color: tierColor,
@@ -317,7 +317,7 @@ class _SeasonResultOverlayState extends State<SeasonResultOverlay>
                                     child: Text(
                                       runnerUpBadge,
                                       style: const TextStyle(
-                                        fontFamily: 'kbo',
+                                        fontFamily: 'Pretendard',
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                         color: Colors.white,
@@ -380,7 +380,7 @@ class _SeasonResultOverlayState extends State<SeasonResultOverlay>
                                 const Text(
                                   '터치하여 다음으로 넘어갑니다',
                                   style: TextStyle(
-                                    fontFamily: 'kbo',
+                                    fontFamily: 'Pretendard',
                                     fontSize: 13,
                                     color: Colors.white24,
                                     letterSpacing: 1,
@@ -425,7 +425,7 @@ class _SeasonResultOverlayState extends State<SeasonResultOverlay>
             Text(
               title,
               style: TextStyle(
-                fontFamily: 'kbo',
+                fontFamily: 'Pretendard',
                 fontSize: 12,
                 color: Colors.white.withOpacity(0.4),
               ),
@@ -439,7 +439,7 @@ class _SeasonResultOverlayState extends State<SeasonResultOverlay>
                 Text(
                   value,
                   style: const TextStyle(
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,

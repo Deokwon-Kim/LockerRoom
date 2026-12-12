@@ -29,7 +29,12 @@ import 'package:toastification/toastification.dart';
 
 class QuizResultPage extends StatefulWidget {
   final QuizResultModel result;
-  const QuizResultPage({super.key, required this.result});
+  final List<WrongQuizReviewItem> wrongReviewItems;
+  const QuizResultPage({
+    super.key,
+    required this.result,
+    this.wrongReviewItems = const [],
+  });
 
   @override
   State<QuizResultPage> createState() => _QuizResultPageState();
@@ -54,6 +59,7 @@ class _QuizResultPageState extends State<QuizResultPage>
   // 티어 관련 상태
   String _oldTier = "";
   String _newTier = "";
+  int _postQuizScore = 0;
   bool _showTierUpOverlay = false;
   final bool _debugForceTierUp = false; // 티어 상승 디버깅 (필요 시 true로)
 
@@ -107,26 +113,9 @@ class _QuizResultPageState extends State<QuizResultPage>
       if (currentUserId != null) {
         final myRanking = rankProvider.getMyOverallRanking(currentUserId);
 
-        // [PATCH] 0점 혹은 기록이 없는 유저(null)를 위한 기본값 처리
-        // 먹산곰님 제보: PROSPECT -> MINOR 승급시에만 안뜨는 문제 해결 (null 체크 우회)
-        int providerScore = myRanking?.score ?? 0;
-        int preQuizScore;
-        int postQuizScore;
-
-        // 1. 이미 Provider가 이번 퀴즈 결과를 반영했을 경우 (유추)
-        // 200점(MINOR) 경계값에 걸쳐있을 때 신뢰도를 높이기 위해
-        // Provider 점수가 0이 아닌데 현재 퀴즈 점수와 같다면, 이미 반영된 것으로 간주
-        if (providerScore > 0 && providerScore >= widget.result.score) {
-          preQuizScore = providerScore - widget.result.score;
-          postQuizScore = providerScore;
-        } else {
-          // 아직 반영 전이라면
-          preQuizScore = providerScore;
-          postQuizScore = providerScore + widget.result.score;
-        }
-
-        // 0 미만 방지
-        if (preQuizScore < 0) preQuizScore = 0;
+        final int preQuizScore = (myRanking?.score ?? 0).clamp(0, 1 << 30);
+        final int postQuizScore = preQuizScore + widget.result.score;
+        _postQuizScore = postQuizScore;
 
         _oldTier = QuizSeasonUtils.getTier(preQuizScore);
         _newTier = QuizSeasonUtils.getTier(postQuizScore);
@@ -318,7 +307,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                     Text(
                       '퀴즈 리포트',
                       style: TextStyle(
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: isDarkMode ? WHITE : GRAYSCALE_LABEL_900,
@@ -361,74 +350,134 @@ class _QuizResultPageState extends State<QuizResultPage>
                               ],
                               _buildPerformanceReport(),
                               SizedBox(height: 24),
-                              QuizRankingWidget(
-                                gainedScore: _showFinalGrade
-                                    ? widget.result.score
-                                    : null,
-                                onRankAnimationComplete: () async {
-                                  // 랭킹 애니메이션 및 다이얼로그 종료 후 티어 상승 연출 노출
-                                  if (_debugForceTierUp) {
-                                    setState(() {
-                                      if (_newTier.isEmpty) {
-                                        _oldTier = "MINOR";
-                                        _newTier = "MAJOR";
-                                      }
-                                      _showTierUpOverlay = true;
-                                    });
-                                    return;
-                                  }
+                              if (widget.result.mode == 'threeOut')
+                                QuizRankingWidget(
+                                  gainedScore: _showFinalGrade
+                                      ? widget.result.score
+                                      : null,
+                                  onRankAnimationComplete: () async {
+                                    // 랭킹 애니메이션 및 다이얼로그 종료 후 티어 상승 연출 노출
+                                    if (_debugForceTierUp) {
+                                      setState(() {
+                                        if (_newTier.isEmpty) {
+                                          _oldTier = "MINOR";
+                                          _newTier = "MAJOR";
+                                        }
+                                        _showTierUpOverlay = true;
+                                      });
+                                      return;
+                                    }
 
-                                  // 최종 승급 여부 판단
-                                  // onRankAnimationComplete 시점엔 QuizRankingWidget이
-                                  // 이미 최신 랭킹을 받아왔으므로 Provider 데이터가 가장 정확함
-                                  final latestRankProvider = context
-                                      .read<QuizRankingProvider>();
-                                  final uid =
-                                      FirebaseAuth.instance.currentUser?.uid;
+                                    // 최종 승급 여부 판단
+                                    // onRankAnimationComplete 시점엔 QuizRankingWidget이
+                                    // 이미 최신 랭킹을 받아왔으므로 Provider 데이터가 가장 정확함
+                                    final latestRankProvider = context
+                                        .read<QuizRankingProvider>();
+                                    final uid =
+                                        FirebaseAuth.instance.currentUser?.uid;
 
-                                  if (uid != null) {
-                                    // 1. Provider 최신 점수로 현재 티어 계산 (가장 신뢰도 높음)
-                                    final latestRanking = latestRankProvider
-                                        .getMyOverallRanking(uid);
-                                    final actualCurrentTier =
-                                        latestRanking != null
-                                        ? QuizSeasonUtils.getTier(
-                                            latestRanking.score,
-                                          )
-                                        : _newTier;
+                                    if (uid != null) {
+                                      // 1. Provider 최신 점수로 현재 티어 계산 (가장 신뢰도 높음)
+                                      final latestRanking = latestRankProvider
+                                          .getMyOverallRanking(uid);
+                                      final serverScore =
+                                          latestRanking?.score ?? 0;
+                                      // Cloud Function 반영 지연 시 클라이언트 예상 점수(_postQuizScore)로 즉시 승급 판정
+                                      final effectiveScore =
+                                          serverScore > _postQuizScore
+                                          ? serverScore
+                                          : _postQuizScore;
+                                      final actualCurrentTier =
+                                      QuizSeasonUtils.getTier(effectiveScore);
 
-                                    // 2. initState에서 계산한 이전 티어와 비교
-                                    final tierChanged =
-                                        _oldTier.isNotEmpty &&
-                                        actualCurrentTier.isNotEmpty &&
-                                        _oldTier != actualCurrentTier;
+                                      // 2. initState에서 계산한 이전 티어와 비교
+                                      final tierChanged =
+                                          _oldTier.isNotEmpty &&
+                                          actualCurrentTier.isNotEmpty &&
+                                          _oldTier != actualCurrentTier;
 
-                                    if (tierChanged) {
-                                      // 3. SharedPreferences로 중복 노출만 방지
-                                      final prefs =
-                                          await SharedPreferences.getInstance();
-                                      final lastShownTier =
-                                          prefs.getString(
+                                      if (tierChanged) {
+                                        // 3. SharedPreferences로 중복 노출만 방지
+                                        final prefs =
+                                            await SharedPreferences.getInstance();
+                                        final lastShownTier =
+                                            prefs.getString(
+                                              'last_shown_tier_$uid',
+                                            ) ??
+                                            '';
+
+                                        if (lastShownTier !=
+                                            actualCurrentTier) {
+                                          await prefs.setString(
                                             'last_shown_tier_$uid',
-                                          ) ??
-                                          '';
-
-                                      if (lastShownTier != actualCurrentTier) {
-                                        await prefs.setString(
-                                          'last_shown_tier_$uid',
-                                          actualCurrentTier,
-                                        );
-                                        if (mounted) {
-                                          setState(() {
-                                            _newTier = actualCurrentTier;
-                                            _showTierUpOverlay = true;
-                                          });
+                                            actualCurrentTier,
+                                          );
+                                          if (mounted) {
+                                            setState(() {
+                                              _newTier = actualCurrentTier;
+                                              _showTierUpOverlay = true;
+                                            });
+                                          }
                                         }
                                       }
                                     }
-                                  }
-                                },
-                              ),
+                                  },
+                                )
+                              else
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: isDarkMode
+                                        ? const Color(0xFF1E293B)
+                                        : const Color(0xFFF0FDFA),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: const Color(
+                                        0xFF0F766E,
+                                      ).withValues(alpha: 0.25),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Text(
+                                        '📋',
+                                        style: TextStyle(fontSize: 22),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '비랭킹 연습 경기 완료',
+                                              style: TextStyle(
+                                                fontFamily: 'Pretendard',
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w800,
+                                                color: isDarkMode
+                                                    ? WHITE
+                                                    : const Color(0xFF0F766E),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '공식 시즌 타율·랭킹은 3아웃 서바이벌 모드에서 반영됩니다.',
+                                              style: TextStyle(
+                                                fontFamily: 'Pretendard',
+                                                fontSize: 12,
+                                                color: isDarkMode
+                                                    ? Colors.white70
+                                                    : GRAYSCALE_LABEL_600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -471,7 +520,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                     style: TextStyle(
                       fontSize: 22,
                       color: WHITE.withOpacity(0.7),
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                       letterSpacing: 2,
                     ),
                   ),
@@ -498,7 +547,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                             style: TextStyle(
                               fontSize: 64,
                               fontWeight: FontWeight.bold,
-                              fontFamily: 'kbo',
+                              fontFamily: 'Pretendard',
                               color: WHITE,
                             ),
                           ),
@@ -633,7 +682,7 @@ class _QuizResultPageState extends State<QuizResultPage>
             style: const TextStyle(
               fontSize: 58,
               fontWeight: FontWeight.w900,
-              fontFamily: 'kbo',
+              fontFamily: 'Pretendard',
               color: WHITE,
               height: 1.0,
               letterSpacing: -1.5,
@@ -784,7 +833,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                   color: isDarkMode ? WHITE : GRAYSCALE_LABEL_900,
                 ),
               ),
@@ -833,13 +882,11 @@ class _QuizResultPageState extends State<QuizResultPage>
                 margin: const EdgeInsets.symmetric(horizontal: 24),
                 richMessage: const TextSpan(
                   text: '타격 기록 산정 안내\n',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   children: [
                     TextSpan(
-                      text: '\n• 타율: 안타 ÷ 타수 (대타 기용 패스 문제는 타수 제외)\n• 장타: 3초 이내 스피드 정답 또는 어려움 난이도 시 2루타·홈런\n• 최대 연속 안타: 아웃 없이 이어진 연속 안타 수',
+                      text:
+                          '\n• 타율: 안타 ÷ 타수 (대타 기용 패스 문제는 타수 제외)\n• 장타: 3초 이내 스피드 정답 또는 어려움 난이도 시 2루타·홈런\n• 최대 연속 안타: 아웃 없이 이어진 연속 안타 수',
                       style: TextStyle(
                         fontWeight: FontWeight.normal,
                         height: 1.5,
@@ -910,7 +957,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 20,
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                     color: isDarkMode ? WHITE : GRAYSCALE_LABEL_900,
                   ),
                 ),
@@ -955,7 +1002,7 @@ class _QuizResultPageState extends State<QuizResultPage>
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                fontFamily: 'kbo',
+                fontFamily: 'Pretendard',
                 color: isDarkMode ? WHITE : GRAYSCALE_LABEL_900,
               ),
             ),
@@ -998,6 +1045,64 @@ class _QuizResultPageState extends State<QuizResultPage>
         MediaQuery.of(context).platformBrightness == Brightness.dark;
     return Column(
       children: [
+        if (widget.wrongReviewItems.isNotEmpty) ...[
+          GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => QuizPlayPage(
+                    category: widget.result.category,
+                    reviewItems: widget.wrongReviewItems,
+                  ),
+                ),
+              );
+            },
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
+              decoration: BoxDecoration(
+                color: isDarkMode
+                    ? const Color(0xFF2B1218)
+                    : const Color(0xFFFFF1F2),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: const Color(0xFFF43F5E).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      const Text('📝', style: TextStyle(fontSize: 18)),
+                      const SizedBox(width: 10),
+                      Text(
+                        '틀린 문제만 다시 풀기 (${widget.wrongReviewItems.length}문제)',
+                        style: TextStyle(
+                          fontFamily: 'Pretendard',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: isDarkMode
+                              ? const Color(0xFFFDA4AF)
+                              : const Color(0xFFBE123C),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                    color: isDarkMode
+                        ? const Color(0xFFFDA4AF)
+                        : const Color(0xFFBE123C),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         GestureDetector(
           onTap: _showShareBottomSheet,
           child: Container(
@@ -1026,7 +1131,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                 Text(
                   '결과 공유하기',
                   style: TextStyle(
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: isDarkMode ? WHITE : teamColor,
@@ -1081,7 +1186,7 @@ class _QuizResultPageState extends State<QuizResultPage>
             color: WHITE,
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            fontFamily: 'kbo',
+            fontFamily: 'Pretendard',
           ),
         ),
       ),
@@ -1106,7 +1211,7 @@ class _QuizResultPageState extends State<QuizResultPage>
             color: isDarkMode ? WHITE : GRAYSCALE_LABEL_800,
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            fontFamily: 'kbo',
+            fontFamily: 'Pretendard',
           ),
         ),
       ),
@@ -1159,6 +1264,7 @@ class _QuizResultPageState extends State<QuizResultPage>
           mode: widget.result.mode == 'threeOut'
               ? QuizMode.threeOut
               : QuizMode.normal,
+          difficulty: context.read<QuizProvider>().selectedDifficulty,
         ),
       ),
     );
@@ -1202,7 +1308,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                         color: isDarkMode ? WHITE : GRAYSCALE_LABEL_900,
                       ),
                     ),
@@ -1340,7 +1446,7 @@ class _QuizResultPageState extends State<QuizResultPage>
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              fontFamily: 'kbo',
+              fontFamily: 'Pretendard',
               color: valueColor,
             ),
           ),
@@ -1386,7 +1492,7 @@ class _QuizResultPageState extends State<QuizResultPage>
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                fontFamily: 'kbo',
+                fontFamily: 'Pretendard',
                 color: isDarkMode ? WHITE : BLACK,
               ),
             ),
@@ -1633,7 +1739,7 @@ class ShareOption extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                       color: isDarkMode ? WHITE : BLACK,
                     ),
                   ),

@@ -76,7 +76,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                 ),
               ),
               const SizedBox(height: 16),
@@ -99,7 +99,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                       category['label']!,
                       style: TextStyle(
                         fontSize: 16,
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                         color: isSelected
                             ? teamColor
                             : (isDarkMode ? Colors.white : Colors.black87),
@@ -245,7 +245,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                   color: isDarkMode ? Colors.white : const Color(0xFF141B2D),
                 ),
               ),
@@ -281,7 +281,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                           Text(
                             label,
                             style: TextStyle(
-                              fontFamily: 'kbo',
+                              fontFamily: 'Pretendard',
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
                               color: isDarkMode
@@ -385,7 +385,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                 labelStyle: const TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 13.5,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                 ),
                 unselectedLabelColor: isDarkMode
                     ? Colors.white54
@@ -393,7 +393,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                 unselectedLabelStyle: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13.5,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                 ),
                 indicatorSize: TabBarIndicatorSize.tab,
                 indicator: BoxDecoration(
@@ -685,7 +685,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w900,
-                            fontFamily: 'kbo',
+                            fontFamily: 'Pretendard',
                             color: isMe
                                 ? (isDarkMode ? Colors.white : teamColor)
                                 : (isDarkMode
@@ -782,7 +782,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                                           : const Color(0xFF647189))),
                           fontSize: 17,
                           fontWeight: FontWeight.w900,
-                          fontFamily: 'kbo',
+                          fontFamily: 'Pretendard',
                         ),
                       ),
                     ],
@@ -910,7 +910,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
-                            fontFamily: 'kbo',
+                            fontFamily: 'Pretendard',
                             color: isDarkMode ? Colors.white : teamColor,
                           ),
                         ),
@@ -988,7 +988,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                           color: Color(0xFFFF5B37),
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
-                          fontFamily: 'kbo',
+                          fontFamily: 'Pretendard',
                         ),
                       ),
                     ],
@@ -1129,7 +1129,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
               color: const Color(0xFFFFD875),
               fontSize: isFirst ? 15 : 13.5,
               fontWeight: FontWeight.w900,
-              fontFamily: 'kbo',
+              fontFamily: 'Pretendard',
             ),
           ),
         ),
@@ -1409,7 +1409,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                     color: isMyTeam
                         ? (teamModel?.color ?? Colors.blue)
                         : (isDarkMode
@@ -1495,7 +1495,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 15,
-                fontFamily: 'kbo',
+                fontFamily: 'Pretendard',
                 color: isDarkMode ? Colors.white : const Color(0xFF141B2D),
               ),
             ),
@@ -1562,7 +1562,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                           color: isDarkMode
                               ? const Color(0xFF1E293B)
                               : Colors.black,
-                          fontFamily: 'kbo',
+                          fontFamily: 'Pretendard',
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -1638,7 +1638,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 20,
-                            fontFamily: 'kbo',
+                            fontFamily: 'Pretendard',
                           ),
                         ),
                       ],

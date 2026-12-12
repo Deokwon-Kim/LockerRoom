@@ -358,7 +358,7 @@ class _SeasonStartOverlayState extends State<SeasonStartOverlay>
                             const Text(
                               '새로운 시즌의 시작',
                               style: TextStyle(
-                                fontFamily: 'kbo',
+                                fontFamily: 'Pretendard',
                                 fontSize: 22,
                                 color: Colors.cyanAccent,
                                 letterSpacing: 1.2,
@@ -386,7 +386,7 @@ class _SeasonStartOverlayState extends State<SeasonStartOverlay>
                         const Text(
                           '터치하여 시즌을 시작하세요',
                           style: TextStyle(
-                            fontFamily: 'kbo',
+                            fontFamily: 'Pretendard',
                             fontSize: 14,
                             color: Colors.white38,
                             letterSpacing: 1,

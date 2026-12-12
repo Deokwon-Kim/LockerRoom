@@ -118,6 +118,13 @@ class QuizRankingProvider extends ChangeNotifier {
   final Map<String, int> _overallRankCache = {};
   int getOverallRank(String userId) => _overallRankCache[userId] ?? 0;
 
+  /// 타격왕(타율) 랭킹 기준 순위 (랭킹 페이지와 동일한 기준)
+  int getBattingKingRank(String userId) {
+    final idx = _battingKingRankings.indexWhere((e) => e.userId == userId);
+    if (idx != -1) return idx + 1;
+    return getOverallRank(userId);
+  }
+
   // userId -> 시즌 누적 타수/안타 캐시 & 타격왕 랭킹
   final Map<String, int> _overallAtBatsCache = {};
   final Map<String, int> _overallHitsCache = {};

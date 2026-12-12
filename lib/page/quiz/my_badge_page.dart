@@ -121,7 +121,7 @@ class _MyBadgePageState extends State<MyBadgePage>
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          fontFamily: 'kbo',
+                          fontFamily: 'Pretendard',
                           color: isDarkMode ? Colors.white : Colors.black,
                         ),
                         textAlign: TextAlign.center,

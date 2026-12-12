@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/quiz/quiz_result_page.dart';
 import 'package:lockerroom/provider/quiz_provider.dart';
@@ -15,10 +16,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 class QuizPlayPage extends StatefulWidget {
   final String category;
   final QuizMode mode;
+  final String difficulty;
+  final List<WrongQuizReviewItem>? reviewItems;
   const QuizPlayPage({
     super.key,
     required this.category,
     this.mode = QuizMode.normal,
+    this.difficulty = 'all',
+    this.reviewItems,
   });
 
   @override
@@ -37,6 +42,8 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
   bool _showThreeOutBriefing = false;
   bool _showPlayBallOverlay = false;
   bool _dontShowBriefingAgain = false;
+  int _lastShownPitcherPhase = 1;
+  int? _activeBroadcastPhase;
 
   // 스트림 구독 저장
   StreamSubscription? _durationSubscription;
@@ -74,6 +81,10 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     // 퀴즈 시작
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      if (widget.reviewItems != null && widget.reviewItems!.isNotEmpty) {
+        await _beginQuizSession();
+        return;
+      }
       if (widget.mode == QuizMode.threeOut) {
         final prefs = await SharedPreferences.getInstance();
         final skipBriefing = prefs.getBool('skip_three_out_briefing') ?? false;
@@ -116,7 +127,24 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
   Future<void> _beginQuizSession() async {
     if (!mounted) return;
     final provider = context.read<QuizProvider>();
-    await provider.startQuiz(widget.category, mode: widget.mode);
+    if (widget.reviewItems != null && widget.reviewItems!.isNotEmpty) {
+      provider.startWrongReview(widget.category, widget.reviewItems!);
+      if (!mounted) return;
+      setState(() => _hasStartedSession = true);
+      if (provider.currentQuestion?.audioPath != null) {
+        _playAudio(provider.currentQuestion!.audioPath!);
+      }
+      return;
+    }
+    if (widget.mode == QuizMode.threeOut) {
+      _lastShownPitcherPhase = 1;
+      _activeBroadcastPhase = null;
+    }
+    await provider.startQuiz(
+      widget.category,
+      mode: widget.mode,
+      difficulty: widget.difficulty,
+    );
     if (!mounted) return;
     setState(() => _hasStartedSession = true);
 
@@ -179,7 +207,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                     color: isDarkMode ? WHITE : BLACK,
                   ),
                 ),
@@ -275,7 +303,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                       color: WHITE,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                     ),
                   ),
                 ),
@@ -333,7 +361,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                     color: isDarkMode ? WHITE : BLACK,
                   ),
                 ),
@@ -423,7 +451,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                       color: WHITE,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                     ),
                   ),
                 ),
@@ -521,12 +549,52 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
           );
         }
 
+        if (_hasStartedSession && quizProvider.isThreeOutMode) {
+          if (quizProvider.isShutout && _lastShownPitcherPhase < 99) {
+            _lastShownPitcherPhase = 99;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              HapticFeedback.vibrate();
+              setState(() => _activeBroadcastPhase = 99);
+            });
+          } else if (!quizProvider.isGameOver &&
+              quizProvider.inning >= 7 &&
+              _lastShownPitcherPhase < 7) {
+            _lastShownPitcherPhase = 7;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              HapticFeedback.heavyImpact();
+              setState(() => _activeBroadcastPhase = 7);
+              Future.delayed(const Duration(milliseconds: 3100), () {
+                if (mounted && _activeBroadcastPhase == 7) {
+                  setState(() => _activeBroadcastPhase = null);
+                }
+              });
+            });
+          } else if (!quizProvider.isGameOver &&
+              quizProvider.inning >= 4 &&
+              _lastShownPitcherPhase < 4) {
+            _lastShownPitcherPhase = 4;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              HapticFeedback.mediumImpact();
+              setState(() => _activeBroadcastPhase = 4);
+              Future.delayed(const Duration(milliseconds: 2400), () {
+                if (mounted && _activeBroadcastPhase == 4) {
+                  setState(() => _activeBroadcastPhase = null);
+                }
+              });
+            });
+          }
+        }
+
         if (_hasStartedSession &&
             quizProvider.isGameOver &&
             !_isFinishing &&
             !_autoFinishScheduled) {
           _autoFinishScheduled = true;
-          Future.delayed(const Duration(milliseconds: 800), () {
+          final delayMs = quizProvider.isShutout ? 2300 : 800;
+          Future.delayed(Duration(milliseconds: delayMs), () {
             if (mounted &&
                 !_isFinishing &&
                 _hasStartedSession &&
@@ -536,456 +604,570 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
           });
         }
 
-        return Scaffold(
-          backgroundColor: isDarkMode
-              ? const Color(0xFF090D16)
-              : BACKGROUND_COLOR,
-          appBar: AppBar(
-            toolbarHeight: 46,
-            backgroundColor: isDarkMode
-                ? const Color(0xFF090D16)
-                : BACKGROUND_COLOR,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            title: Text(
-              quizProvider.isPracticeMode
-                  ? '${widget.category} · 연습 타석'
-                  : widget.category,
-              style: TextStyle(
-                fontSize: 17,
-                fontFamily: 'kbo',
-                fontWeight: FontWeight.bold,
-                color: isDarkMode ? WHITE : BLACK,
-              ),
-            ),
-            leading: IconButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              icon: Icon(
-                Icons.arrow_back_ios,
-                size: 19,
-                color: isDarkMode ? WHITE : BLACK,
-              ),
-            ),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 16.0),
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isDarkMode
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : GRAYSCALE_LABEL_100,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      quizProvider.isThreeOutMode
-                          ? '${quizProvider.inning}회 · AVG ${quizProvider.formattedBattingAverage}'
-                          : '${quizProvider.currentQuestionsIndex + 1}/${quizProvider.totalQuestions}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        fontFamily: 'kbo',
-                        color: isDarkMode ? const Color(0xFFF5C451) : BLACK,
+        return Stack(
+          children: [
+            Scaffold(
+              backgroundColor: isDarkMode
+                  ? const Color(0xFF090D16)
+                  : BACKGROUND_COLOR,
+              appBar: AppBar(
+                toolbarHeight: 46,
+                backgroundColor: isDarkMode
+                    ? const Color(0xFF090D16)
+                    : BACKGROUND_COLOR,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                title: Text(
+                  quizProvider.isPracticeMode
+                      ? '${widget.category} · 연습 타석'
+                      : widget.category,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontFamily: 'Pretendard',
+                    fontWeight: FontWeight.bold,
+                    color: isDarkMode ? WHITE : BLACK,
+                  ),
+                ),
+                leading: IconButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  icon: Icon(
+                    Icons.arrow_back_ios,
+                    size: 19,
+                    color: isDarkMode ? WHITE : BLACK,
+                  ),
+                ),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16.0),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDarkMode
+                              ? Colors.white.withValues(alpha: 0.06)
+                              : GRAYSCALE_LABEL_100,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          quizProvider.isWrongReviewMode
+                              ? '오답 복습 ${quizProvider.currentQuestionsIndex + 1}/${quizProvider.totalQuestions}'
+                              : quizProvider.isThreeOutMode
+                              ? '${quizProvider.inning}회 · AVG ${quizProvider.formattedBattingAverage}'
+                              : '${quizProvider.currentQuestionsIndex + 1}/${quizProvider.totalQuestions}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Pretendard',
+                            color: isDarkMode ? const Color(0xFFF5C451) : BLACK,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-          body: Column(
-            children: [
-              // 진행도 바
-              LinearProgressIndicator(
-                value: quizProvider.isThreeOutMode
-                    ? (quizProvider.remainingSeconds /
-                              QuizProvider.defaultQuestionSeconds)
-                          .clamp(0.0, 1.0)
-                    : quizProvider.progress,
-                backgroundColor: isDarkMode
-                    ? Colors.white10
-                    : GRAYSCALE_LABEL_200,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  quizProvider.isThreeOutMode &&
-                          quizProvider.remainingSeconds <= 5
-                      ? RED_DANGER_TEXT_50
-                      : (selectedTeamColor ?? BLUE_SECONDARY_600),
-                ),
-                minHeight: 4,
-              ),
-              _buildBaseballHud(quizProvider, isDarkMode),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final needsScroll =
-                        constraints.maxHeight < 410 ||
-                        question.imageUrl != null ||
-                        quizProvider.showExplanation;
+              body: Column(
+                children: [
+                  // 진행도 바
+                  LinearProgressIndicator(
+                    value: quizProvider.isThreeOutMode
+                        ? (quizProvider.remainingSeconds /
+                                  QuizProvider.defaultQuestionSeconds)
+                              .clamp(0.0, 1.0)
+                        : quizProvider.progress,
+                    backgroundColor: isDarkMode
+                        ? Colors.white10
+                        : GRAYSCALE_LABEL_200,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      quizProvider.isThreeOutMode &&
+                              quizProvider.remainingSeconds <= 5
+                          ? RED_DANGER_TEXT_50
+                          : (selectedTeamColor ?? BLUE_SECONDARY_600),
+                    ),
+                    minHeight: 4,
+                  ),
+                  _buildBaseballHud(quizProvider, isDarkMode),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final needsScroll =
+                            constraints.maxHeight < 410 ||
+                            question.imageUrl != null ||
+                            quizProvider.showExplanation;
 
-                    final content = Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 난이도 배지 + 문제 번호
-                          Row(
+                        final content = Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _getDifficultyColor(
-                                    question.difficulty,
-                                  ),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  _getDifficultyText(question.difficulty),
-                                  style: const TextStyle(
-                                    color: WHITE,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '타석 #${quizProvider.currentQuestionsIndex + 1}',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDarkMode
-                                      ? Colors.white54
-                                      : GRAYSCALE_LABEL_500,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-
-                          if (_isQuestionVisible ||
-                              quizProvider.showExplanation) ...[
-                            Builder(
-                              builder: (context) {
-                                String questionDisplay = question.question;
-                                final isLyricType =
-                                    widget.category == '응원가(가사)';
-
-                                if (isLyricType &&
-                                    quizProvider.showExplanation) {
-                                  final correctOption =
-                                      question.options[question.correctIndex];
-                                  if (questionDisplay.contains('(')) {
-                                    questionDisplay = questionDisplay
-                                        .replaceAll(
-                                          RegExp(r'\(.*?\)'),
-                                          '[$correctOption]',
-                                        );
-                                  } else {
-                                    questionDisplay =
-                                        '$questionDisplay\n👉 정답: $correctOption';
-                                  }
-                                }
-
-                                return Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 11,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isDarkMode
-                                        ? const Color(0xFF131B2E)
-                                        : WHITE,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: isDarkMode
-                                          ? Colors.white10
-                                          : GRAYSCALE_LABEL_200,
+                              // 난이도 배지 + 문제 번호
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _getDifficultyColor(
+                                        question.difficulty,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      _getDifficultyText(question.difficulty),
+                                      style: const TextStyle(
+                                        color: WHITE,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
                                   ),
-                                  child: Text(
-                                    questionDisplay,
-                                    maxLines: needsScroll ? null : 4,
-                                    overflow: needsScroll
-                                        ? TextOverflow.visible
-                                        : TextOverflow.ellipsis,
+                                  const SizedBox(width: 8),
+                                  if (quizProvider.isWrongReviewMode) ...[
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF2F2),
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(
+                                          color: const Color(0xFFFECDD3),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        quizProvider.currentPreviousWrongSelection ==
+                                                    null ||
+                                                quizProvider
+                                                        .currentPreviousWrongSelection! <
+                                                    0
+                                            ? '이전: 시간 초과'
+                                            : '이전 선택: ${quizProvider.currentPreviousWrongSelection! + 1}번',
+                                        style: const TextStyle(
+                                          color: Color(0xFFDC2626),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                  Text(
+                                    '타석 #${quizProvider.currentQuestionsIndex + 1}',
                                     style: TextStyle(
-                                      fontSize: isLyricType ? 16.5 : 17.5,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: 'kbo',
-                                      height: 1.35,
-                                      color: isDarkMode ? WHITE : BLACK,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDarkMode
+                                          ? Colors.white54
+                                          : GRAYSCALE_LABEL_500,
                                     ),
                                   ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 10),
-
-                            if (question.imageUrl != null) ...[
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.network(
-                                  question.imageUrl!,
-                                  width: double.infinity,
-                                  height: 140,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                          ],
-
-                          if (question.audioPath != null) ...[
-                            _buildAudioPlayer(question.audioPath!),
-                            const SizedBox(height: 8),
-                          ],
-
-                          if (_isQuestionVisible ||
-                              quizProvider.showExplanation) ...[
-                            if (needsScroll)
-                              Column(
-                                children: List.generate(
-                                  question.options.length,
-                                  (index) => _buildOptionButton(
-                                    context,
-                                    quizProvider,
-                                    index,
-                                    question.options[index],
+                                  const Spacer(),
+                                  Builder(
+                                    builder: (_) {
+                                      final d = question.difficulty;
+                                      final (
+                                        String lbl,
+                                        Color col,
+                                      ) = switch (d) {
+                                        'easy' => (
+                                          '쉬움',
+                                          const Color(0xFF16A34A),
+                                        ),
+                                        'medium' => (
+                                          '보통',
+                                          const Color(0xFFD97706),
+                                        ),
+                                        'hard' => (
+                                          '어려움',
+                                          const Color(0xFFE11D48),
+                                        ),
+                                        _ => ('보통', const Color(0xFF64748B)),
+                                      };
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: col.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                          border: Border.all(
+                                            color: col.withValues(alpha: 0.3),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          lbl,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800,
+                                            fontFamily: 'Pretendard',
+                                            color: col,
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+
+                              if (_isQuestionVisible ||
+                                  quizProvider.showExplanation) ...[
+                                Builder(
+                                  builder: (context) {
+                                    String questionDisplay = question.question;
+                                    final isLyricType =
+                                        widget.category == '응원가(가사)';
+
+                                    if (isLyricType &&
+                                        quizProvider.showExplanation) {
+                                      final correctOption = question
+                                          .options[question.correctIndex];
+                                      if (questionDisplay.contains('(')) {
+                                        questionDisplay = questionDisplay
+                                            .replaceAll(
+                                              RegExp(r'\(.*?\)'),
+                                              '[$correctOption]',
+                                            );
+                                      } else {
+                                        questionDisplay =
+                                            '$questionDisplay\n👉 정답: $correctOption';
+                                      }
+                                    }
+
+                                    return Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 11,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDarkMode
+                                            ? const Color(0xFF131B2E)
+                                            : WHITE,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: isDarkMode
+                                              ? Colors.white10
+                                              : GRAYSCALE_LABEL_200,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        questionDisplay,
+                                        maxLines: needsScroll ? null : 4,
+                                        overflow: needsScroll
+                                            ? TextOverflow.visible
+                                            : TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: isLyricType ? 16.5 : 17.5,
+                                          fontWeight: FontWeight.bold,
+                                          fontFamily: 'Pretendard',
+                                          height: 1.35,
+                                          color: isDarkMode ? WHITE : BLACK,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
-                              )
-                            else
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: List.generate(
-                                    question.options.length,
-                                    (index) => Expanded(
-                                      child: _buildOptionButton(
+                                const SizedBox(height: 10),
+
+                                if (question.imageUrl != null) ...[
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Image.network(
+                                      question.imageUrl!,
+                                      width: double.infinity,
+                                      height: 140,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                ],
+                              ],
+
+                              if (question.audioPath != null) ...[
+                                _buildAudioPlayer(question.audioPath!),
+                                const SizedBox(height: 8),
+                              ],
+
+                              if (_isQuestionVisible ||
+                                  quizProvider.showExplanation) ...[
+                                if (needsScroll)
+                                  Column(
+                                    children: List.generate(
+                                      question.options.length,
+                                      (index) => _buildOptionButton(
                                         context,
                                         quizProvider,
                                         index,
                                         question.options[index],
                                       ),
                                     ),
-                                  ),
-                                ),
-                              ),
-
-                            // 야구 찬스 카드 3종 (비디오 판독, 대타 기용, 작전 타임)
-                            _buildChanceCardsRow(quizProvider, isDarkMode),
-
-                            if (quizProvider.showExplanation) ...[
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color:
-                                      quizProvider.isCurrentAnswerCorrect ==
-                                          true
-                                      ? GREEN_SUCCESS_SURFACE_5
-                                      : RED_DANGER_SURFACE_5,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color:
-                                        quizProvider.isCurrentAnswerCorrect ==
-                                            true
-                                        ? GREEN_SUCCESS_BORDER_10
-                                        : RED_DANGER_BORDER_10,
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          quizProvider.isCurrentAnswerCorrect ==
-                                                  true
-                                              ? Icons.check_circle
-                                              : Icons.cancel,
-                                          size: 17,
-                                          color:
-                                              quizProvider
-                                                      .isCurrentAnswerCorrect ==
-                                                  true
-                                              ? GREEN_SUCCESS_TEXT_50
-                                              : RED_DANGER_TEXT_50,
+                                  )
+                                else
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: List.generate(
+                                        question.options.length,
+                                        (index) => Expanded(
+                                          child: _buildOptionButton(
+                                            context,
+                                            quizProvider,
+                                            index,
+                                            question.options[index],
+                                          ),
                                         ),
-                                        const SizedBox(width: 6),
-                                        Text(
+                                      ),
+                                    ),
+                                  ),
+
+                                // 야구 찬스 카드 3종 (비디오 판독, 대타 기용, 작전 타임)
+                                _buildChanceCardsRow(quizProvider, isDarkMode),
+
+                                if (quizProvider.showExplanation) ...[
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
                                           quizProvider.isCurrentAnswerCorrect ==
-                                                  true
-                                              ? '정답입니다!'
-                                              : '오답입니다',
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.bold,
-                                            fontFamily: 'kbo',
-                                            color:
-                                                quizProvider
-                                                        .isCurrentAnswerCorrect ==
-                                                    true
-                                                ? GREEN_SUCCESS_TEXT_50
-                                                : RED_DANGER_TEXT_50,
+                                              true
+                                          ? GREEN_SUCCESS_SURFACE_5
+                                          : RED_DANGER_SURFACE_5,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color:
+                                            quizProvider
+                                                    .isCurrentAnswerCorrect ==
+                                                true
+                                            ? GREEN_SUCCESS_BORDER_10
+                                            : RED_DANGER_BORDER_10,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              quizProvider.isCurrentAnswerCorrect ==
+                                                      true
+                                                  ? Icons.check_circle
+                                                  : Icons.cancel,
+                                              size: 17,
+                                              color:
+                                                  quizProvider
+                                                          .isCurrentAnswerCorrect ==
+                                                      true
+                                                  ? GREEN_SUCCESS_TEXT_50
+                                                  : RED_DANGER_TEXT_50,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              quizProvider.isCurrentAnswerCorrect ==
+                                                      true
+                                                  ? '정답입니다!'
+                                                  : '오답입니다',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.bold,
+                                                fontFamily: 'Pretendard',
+                                                color:
+                                                    quizProvider
+                                                            .isCurrentAnswerCorrect ==
+                                                        true
+                                                    ? GREEN_SUCCESS_TEXT_50
+                                                    : RED_DANGER_TEXT_50,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          question.explanation,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            height: 1.4,
+                                            color: GRAYSCALE_LABEL_900,
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      question.explanation,
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        height: 1.4,
-                                        color: GRAYSCALE_LABEL_900,
-                                      ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                ],
+                              ],
+                            ],
+                          ),
+                        );
+
+                        if (needsScroll) {
+                          return SingleChildScrollView(child: content);
+                        }
+                        return content;
+                      },
+                    ),
+                  ),
+
+                  // 하단 버튼
+                  SafeArea(
+                    top: false,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+                      decoration: BoxDecoration(
+                        color: isDarkMode ? const Color(0xFF090D16) : WHITE,
+                        border: Border(
+                          top: BorderSide(
+                            color: isDarkMode
+                                ? Colors.white10
+                                : GRAYSCALE_LABEL_100,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          // 이전 버튼 (3아웃 서바이벌 모드에서는 숨김)
+                          if (!quizProvider.isThreeOutMode &&
+                              quizProvider.currentQuestionsIndex > 0)
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  quizProvider.previousQuestion();
+                                  if (widget.category == '응원가(가사)') {
+                                    setState(() => _isQuestionVisible = true);
+                                  }
+                                },
+                                child: Container(
+                                  alignment: Alignment.center,
+                                  width: double.infinity,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: isDarkMode
+                                        ? const Color(0xFF151E32)
+                                        : WHITE,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isDarkMode
+                                          ? Colors.white12
+                                          : GRAYSCALE_LABEL_300,
                                     ),
-                                  ],
+                                  ),
+                                  child: Text(
+                                    '이전',
+                                    style: TextStyle(
+                                      fontFamily: 'Pretendard',
+                                      fontWeight: FontWeight.bold,
+                                      color: isDarkMode
+                                          ? Colors.white
+                                          : Colors.black,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                            ],
-                          ],
+                            ),
+
+                          if (!quizProvider.isThreeOutMode &&
+                              quizProvider.currentQuestionsIndex > 0)
+                            const SizedBox(width: 10),
+
+                          // 다음 또는 완료 버튼
+                          Expanded(
+                            flex:
+                                (!quizProvider.isThreeOutMode &&
+                                    quizProvider.currentQuestionsIndex > 0)
+                                ? 1
+                                : 2,
+                            child: GestureDetector(
+                              onTap: quizProvider.showExplanation
+                                  ? () => _handleNextOrFinish(
+                                      context,
+                                      quizProvider,
+                                    )
+                                  : null,
+                              child: Container(
+                                alignment: Alignment.center,
+                                width: double.infinity,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: quizProvider.showExplanation
+                                      ? selectedTeamColor
+                                      : (isDarkMode
+                                            ? Colors.white10
+                                            : GRAYSCALE_LABEL_200),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Text(
+                                  (quizProvider.isGameOver ||
+                                          (!quizProvider.isThreeOutMode &&
+                                              quizProvider
+                                                      .currentQuestionsIndex ==
+                                                  quizProvider.totalQuestions -
+                                                      1))
+                                      ? (quizProvider.isWrongReviewMode
+                                            ? '복습 완료'
+                                            : quizProvider.isGameOver
+                                            ? '경기 종료 · 기록지 보기'
+                                            : '완료')
+                                      : '다음 타석',
+                                  style: TextStyle(
+                                    color: quizProvider.showExplanation
+                                        ? WHITE
+                                        : (isDarkMode
+                                              ? Colors.white38
+                                              : GRAYSCALE_LABEL_500),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'Pretendard',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
-                      ),
-                    );
-
-                    if (needsScroll) {
-                      return SingleChildScrollView(child: content);
-                    }
-                    return content;
-                  },
-                ),
-              ),
-
-              // 하단 버튼
-              SafeArea(
-                top: false,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-                  decoration: BoxDecoration(
-                    color: isDarkMode ? const Color(0xFF090D16) : WHITE,
-                    border: Border(
-                      top: BorderSide(
-                        color: isDarkMode
-                            ? Colors.white10
-                            : GRAYSCALE_LABEL_100,
                       ),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      // 이전 버튼 (3아웃 서바이벌 모드에서는 숨김)
-                      if (!quizProvider.isThreeOutMode &&
-                          quizProvider.currentQuestionsIndex > 0)
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              quizProvider.previousQuestion();
-                              if (widget.category == '응원가(가사)') {
-                                setState(() => _isQuestionVisible = true);
-                              }
-                            },
-                            child: Container(
-                              alignment: Alignment.center,
-                              width: double.infinity,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: isDarkMode
-                                    ? const Color(0xFF151E32)
-                                    : WHITE,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: isDarkMode
-                                      ? Colors.white12
-                                      : GRAYSCALE_LABEL_300,
-                                ),
-                              ),
-                              child: Text(
-                                '이전',
-                                style: TextStyle(
-                                  fontFamily: 'kbo',
-                                  fontWeight: FontWeight.bold,
-                                  color: isDarkMode
-                                      ? Colors.white
-                                      : Colors.black,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-
-                      if (!quizProvider.isThreeOutMode &&
-                          quizProvider.currentQuestionsIndex > 0)
-                        const SizedBox(width: 10),
-
-                      // 다음 또는 완료 버튼
-                      Expanded(
-                        flex:
-                            (!quizProvider.isThreeOutMode &&
-                                quizProvider.currentQuestionsIndex > 0)
-                            ? 1
-                            : 2,
-                        child: GestureDetector(
-                          onTap: quizProvider.showExplanation
-                              ? () => _handleNextOrFinish(context, quizProvider)
-                              : null,
-                          child: Container(
-                            alignment: Alignment.center,
-                            width: double.infinity,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: quizProvider.showExplanation
-                                  ? selectedTeamColor
-                                  : (isDarkMode
-                                        ? Colors.white10
-                                        : GRAYSCALE_LABEL_200),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Text(
-                              (quizProvider.isGameOver ||
-                                      (!quizProvider.isThreeOutMode &&
-                                          quizProvider.currentQuestionsIndex ==
-                                              quizProvider.totalQuestions - 1))
-                                  ? (quizProvider.isGameOver
-                                        ? '경기 종료 · 기록지 보기'
-                                        : '완료')
-                                  : '다음 타석',
-                              style: TextStyle(
-                                color: quizProvider.showExplanation
-                                    ? WHITE
-                                    : (isDarkMode
-                                          ? Colors.white38
-                                          : GRAYSCALE_LABEL_500),
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'kbo',
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                ],
+              ),
+            ),
+            if (_activeBroadcastPhase != null)
+              Positioned.fill(
+                child: _buildPitcherEntranceOverlay(
+                  _activeBroadcastPhase!,
+                  quizProvider.formattedBattingAverage,
                 ),
               ),
-            ],
-          ),
+          ],
         );
+      },
+    );
+  }
+
+  Widget _buildPitcherEntranceOverlay(int phase, String battingAverageText) {
+    return _PitcherEntranceOverlay(
+      key: ValueKey('pitcher_overlay_$phase'),
+      phase: phase,
+      battingAverageText: battingAverageText,
+      onDismiss: () {
+        if (phase != 99 && mounted) {
+          setState(() => _activeBroadcastPhase = null);
+        }
       },
     );
   }
@@ -1027,7 +1209,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                   ),
                 ),
                 child: const Text(
-                  '1회초 · 3아웃 무한이닝',
+                  '1회초 · 3아웃 서바이벌',
                   style: TextStyle(
                     color: Color(0xFFE2E8F0),
                     fontSize: 12,
@@ -1091,7 +1273,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                   fontSize: 44,
                   fontWeight: FontWeight.w900,
                   fontStyle: FontStyle.italic,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                   color: Color(0xFFFFD875),
                   letterSpacing: 1.5,
                   shadows: [
@@ -1149,7 +1331,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
         title: Text(
           widget.category,
           style: TextStyle(
-            fontFamily: 'kbo',
+            fontFamily: 'Pretendard',
             fontWeight: FontWeight.w800,
             fontSize: 17,
             color: isDarkMode ? WHITE : BUTTON,
@@ -1200,7 +1382,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: const Text(
-                                  '⚾ 3아웃 무한이닝',
+                                  '⚾ 3아웃 서바이벌',
                                   style: TextStyle(
                                     color: WHITE,
                                     fontSize: 11,
@@ -1235,12 +1417,12 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                               color: WHITE,
                               fontSize: 20,
                               fontWeight: FontWeight.w900,
-                              fontFamily: 'kbo',
+                              fontFamily: 'Pretendard',
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '‘경기 시작하기’를 누르면 15초 타이머가 시작됩니다.',
+                            '‘경기 시작하기’를 누르면 1회초 15초 타이머가 시작됩니다.',
                             style: TextStyle(
                               color: WHITE.withValues(alpha: 0.84),
                               fontSize: 12.5,
@@ -1251,30 +1433,26 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                     ),
                     const SizedBox(height: 12),
                     _buildBriefingRuleCard(
-                      emoji: '❌',
-                      title: '3아웃 서바이벌',
-                      desc: '오답 또는 15초 시간 초과 시 1 OUT! 3아웃이 되면 경기가 즉시 종료되고 타격 기록지가 집계됩니다.',
-                      isDarkMode: isDarkMode,
-                    ),
-                    const SizedBox(height: 9),
-                    _buildBriefingRuleCard(
-                      emoji: '🚀',
-                      title: '정답 = 진루 · 장타 · 홈런',
-                      desc: '정답 시 1루타 진루! 3초 이내 스피드 정답 또는 어려움 난이도는 2루타·홈런으로 주자가 득점합니다.',
+                      emoji: '⚾',
+                      title: '3아웃 종료 · 9이닝 완봉승',
+                      desc:
+                          '오답·시간 초과 시 1 OUT! 3아웃이면 종료되며, 노아웃으로 27문제를 돌파하면 9이닝 완봉승이 됩니다.',
                       isDarkMode: isDarkMode,
                     ),
                     const SizedBox(height: 9),
                     _buildBriefingRuleCard(
                       emoji: '🔥',
-                      title: '9회말 2사 만루 클러치 (2X)',
-                      desc: '2아웃 만루 상황에서 황금 클러치 배너가 점등되며 안타 시 기록 임팩트가 2배로 반영됩니다.',
+                      title: '이닝마다 강해지는 마운드',
+                      desc:
+                          '4회 필승조(12초), 7회 마무리 BOSS(9초)가 등판합니다! 연속 안타·어려움 정답으로 장타와 홈런을 노리세요.',
                       isDarkMode: isDarkMode,
                     ),
                     const SizedBox(height: 9),
                     _buildBriefingRuleCard(
                       emoji: '🃏',
-                      title: '야구 찬스 카드 3종 (경기당 1회)',
-                      desc: '비디오 판독(50:50), 대타 기용(타수 제외 패스), 작전 타임(+5초)을 전략적으로 사용하세요.',
+                      title: '찬스 카드 3종 (경기당 1회)',
+                      desc:
+                          '비디오 판독(50:50), 대타 기용(패스), 작전 타임(+5초)을 활용하세요. 5연속 안타 시 1장이 재충전됩니다.',
                       isDarkMode: isDarkMode,
                     ),
                     const SizedBox(height: 10),
@@ -1328,7 +1506,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                     style: TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                     ),
                   ),
                 ),
@@ -1378,7 +1556,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                     color: isDarkMode ? WHITE : BUTTON,
                   ),
                 ),
@@ -1445,7 +1623,19 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
         child: GestureDetector(
           onTap: (showResult || isEliminated)
               ? null
-              : () => quizProvider.selectAnswer(index),
+              : () {
+                  quizProvider.selectAnswer(index);
+                  if (quizProvider.isCurrentAnswerCorrect == true) {
+                    if (quizProvider.lastHitType == HitType.homeRun ||
+                        quizProvider.lastHitType == HitType.triple) {
+                      HapticFeedback.mediumImpact();
+                    } else {
+                      HapticFeedback.lightImpact();
+                    }
+                  } else {
+                    HapticFeedback.heavyImpact();
+                  }
+                },
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1479,7 +1669,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                         fontSize: 12.5,
                         color: isDarkMode ? BLACK : WHITE,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                       ),
                     ),
                   ),
@@ -1519,10 +1709,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     );
   }
 
-  Future<void> _finishQuiz(
-    BuildContext _,
-    QuizProvider quizProvider,
-  ) async {
+  Future<void> _finishQuiz(BuildContext _, QuizProvider quizProvider) async {
     if (_isFinishing) return;
     _isFinishing = true;
     final stateContext = this.context;
@@ -1564,6 +1751,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                       builder: (context) => QuizPlayPage(
                         category: widget.category,
                         mode: QuizMode.normal,
+                        difficulty: widget.difficulty,
                       ),
                     ),
                   );
@@ -1582,7 +1770,10 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
       Navigator.pushReplacement(
         stateContext,
         MaterialPageRoute(
-          builder: (context) => QuizResultPage(result: result),
+          builder: (context) => QuizResultPage(
+            result: result,
+            wrongReviewItems: quizProvider.wrongReviewItems,
+          ),
         ),
       );
     }
@@ -1599,6 +1790,11 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
             quizProvider.currentQuestionsIndex ==
                 quizProvider.totalQuestions - 1);
     if (isFinished) {
+      if (quizProvider.isWrongReviewMode) {
+        await _audioPlayer.stop();
+        if (context.mounted) Navigator.pop(context);
+        return;
+      }
       await _finishQuiz(context, quizProvider);
     } else {
       // 다음 문제
@@ -1720,7 +1916,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          fontFamily: 'kbo',
+                          fontFamily: 'Pretendard',
                           color: hitBadgeColor,
                         ),
                       ),
@@ -1811,7 +2007,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                       : const Color(0xFFBE123C),
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                 ),
               ),
             ),
@@ -1836,7 +2032,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                       color: Color(0xFF090D16),
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                     ),
                   ),
                   Text(
@@ -1954,9 +2150,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
           decoration: BoxDecoration(
-            color: isDarkMode
-                ? const Color(0xFF151E32)
-                : GRAYSCALE_LABEL_50,
+            color: isDarkMode ? const Color(0xFF151E32) : GRAYSCALE_LABEL_50,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: enabled
@@ -2056,7 +2250,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                   color: isDarkMode ? Colors.white : Colors.black,
                 ),
               ),
@@ -2168,4 +2362,1240 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     final seconds = duration.inSeconds.remainder(60);
     return '$minutes:${twoDigits(seconds)}';
   }
+}
+
+class _PitcherEntranceOverlay extends StatefulWidget {
+  final int phase;
+  final String battingAverageText;
+  final VoidCallback onDismiss;
+
+  const _PitcherEntranceOverlay({
+    super.key,
+    required this.phase,
+    required this.battingAverageText,
+    required this.onDismiss,
+  });
+
+  @override
+  State<_PitcherEntranceOverlay> createState() =>
+      _PitcherEntranceOverlayState();
+}
+
+class _PitcherEntranceOverlayState extends State<_PitcherEntranceOverlay>
+    with TickerProviderStateMixin {
+  late final AnimationController _mainCtrl;
+  late final AnimationController _auraCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _mainCtrl = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: widget.phase == 7 ? 2200 : 1450),
+    )..forward();
+    _auraCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _mainCtrl.dispose();
+    _auraCtrl.dispose();
+    super.dispose();
+  }
+
+  double _seg(
+    double t,
+    double start,
+    double end, [
+    Curve curve = Curves.easeOutCubic,
+  ]) {
+    if (end <= start) return t >= end ? 1.0 : 0.0;
+    final raw = ((t - start) / (end - start)).clamp(0.0, 1.0);
+    return curve.transform(raw);
+  }
+
+  int _parseAvgThousandths(String avgText) {
+    final digits = avgText.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return 931;
+    final parsed = int.tryParse(digits) ?? 931;
+    return parsed.clamp(0, 1000);
+  }
+
+  Offset _cameraShake(double t, double start, double end, double intensity) {
+    if (t < start || t > end) return Offset.zero;
+    final p = (t - start) / (end - start);
+    final decay = 1.0 - p;
+    final wave = ((p * 12) % 2 - 1).abs() * 2 - 1;
+    final waveY = (((p * 12 + 0.5) % 2) - 1).abs() * 2 - 1;
+    return Offset(wave * intensity * decay, waveY * (intensity * 0.7) * decay);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isCompleteGame = widget.phase == 99;
+    final bool isCloser = widget.phase == 7;
+
+    final Color accent = isCompleteGame
+        ? const Color(0xFFFBBF24)
+        : isCloser
+        ? const Color(0xFFFB7185)
+        : const Color(0xFF38BDF8);
+    final Color secondaryAccent = isCompleteGame
+        ? const Color(0xFFF59E0B)
+        : isCloser
+        ? const Color(0xFFE11D48)
+        : const Color(0xFF818CF8);
+
+    return GestureDetector(
+      onTap: widget.onDismiss,
+      child: Material(
+        color: Colors.transparent,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_mainCtrl, _auraCtrl]),
+          builder: (context, _) {
+            final t = _mainCtrl.value;
+            final bgOpacity = _seg(t, 0.0, 0.18, Curves.easeOut);
+            final shake = isCloser
+                ? _cameraShake(t, 0.68, 0.90, 6.5)
+                : _cameraShake(t, 0.12, 0.34, 3.5);
+
+            return Transform.translate(
+              offset: shake,
+              child: Container(
+                width: double.infinity,
+                height: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.12),
+                    radius: 1.08,
+                    colors: [
+                      Color.lerp(
+                        isCloser
+                            ? const Color(0xFF140308)
+                            : const Color(0xFF090E1A),
+                        accent,
+                        isCloser ? 0.30 : 0.24,
+                      )!.withValues(alpha: 0.96 * bgOpacity),
+                      (isCloser
+                              ? const Color(0xFF040103)
+                              : const Color(0xFF060A12))
+                          .withValues(alpha: 0.98 * bgOpacity),
+                    ],
+                  ),
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    ..._buildSearchlights(t, accent, secondaryAccent),
+                    _buildWatermark(
+                      t,
+                      isCompleteGame
+                          ? 'LEGEND'
+                          : isCloser
+                          ? 'BOSS'
+                          : 'SETUP',
+                    ),
+                    ..._buildRisingSparks(accent),
+                    if (isCloser)
+                      _buildBossWalkoutPhase(t, accent, secondaryAccent)
+                    else
+                      _buildBroadcastPhase(
+                        t,
+                        isCompleteGame: isCompleteGame,
+                        accent: accent,
+                        secondaryAccent: secondaryAccent,
+                      ),
+                    if (isCloser) _buildBossStrobe(t),
+                    _buildLetterbox(
+                      t: t,
+                      isTop: true,
+                      accent: accent,
+                      leftLabel: 'ILU BASEBALL BROADCAST',
+                      rightLabel: 'ON THE MOUND',
+                    ),
+                    _buildLetterbox(
+                      t: t,
+                      isTop: false,
+                      accent: accent,
+                      leftLabel: '3 OUT SURVIVAL · 9 INNINGS',
+                      rightLabel: isCompleteGame
+                          ? 'SHUTOUT'
+                          : isCloser
+                          ? 'BOSS PHASE'
+                          : 'PHASE 02 · SETUP',
+                    ),
+                    if (isCloser) _buildHazardTapes(t),
+                    Positioned(
+                      bottom: isCloser ? 60 : 42,
+                      child: Opacity(
+                        opacity: _seg(t, 0.55, 0.85) * 0.55,
+                        child: const Text(
+                          '화면을 탭하면 바로 경기로 돌아갑니다',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildSearchlights(
+    double t,
+    Color accent,
+    Color secondaryAccent,
+  ) {
+    final beamT = _seg(t, 0.04, 0.48);
+    return [
+      Positioned(
+        top: -120,
+        left: -60,
+        child: IgnorePointer(
+          child: Transform.rotate(
+            angle: -0.45 + (1 - beamT) * 0.22,
+            child: Container(
+              width: 210,
+              height: 640,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    accent.withValues(alpha: 0.30 * beamT),
+                    accent.withValues(alpha: 0.04 * beamT),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Positioned(
+        top: -120,
+        right: -60,
+        child: IgnorePointer(
+          child: Transform.rotate(
+            angle: 0.45 - (1 - beamT) * 0.22,
+            child: Container(
+              width: 210,
+              height: 640,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    secondaryAccent.withValues(alpha: 0.28 * beamT),
+                    secondaryAccent.withValues(alpha: 0.04 * beamT),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _buildWatermark(double t, String label) {
+    final slamT = _seg(t, 0.08, 0.36);
+    final scale = 2.1 - 1.1 * slamT;
+    return Positioned(
+      top: 130,
+      child: IgnorePointer(
+        child: Opacity(
+          opacity: slamT * 0.07,
+          child: Transform.scale(
+            scale: scale,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 88,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+                letterSpacing: -3,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildRisingSparks(Color accent) {
+    final loop = _auraCtrl.value;
+    return List.generate(12, (i) {
+      final phase = (loop * 2.2 + i * 0.13) % 1.0;
+      final leftFactor = ((i * 37 + 13) % 90) / 100.0 + 0.05;
+      final yOffset = 340 - phase * 680;
+      final opacity = phase < 0.2 ? phase / 0.2 : (1.0 - phase);
+      return Positioned(
+        left: MediaQuery.of(context).size.width * leftFactor,
+        child: IgnorePointer(
+          child: Transform.translate(
+            offset: Offset(0, yOffset),
+            child: Opacity(
+              opacity: (opacity * 0.85).clamp(0.0, 1.0),
+              child: Container(
+                width: 3.5,
+                height: 14,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, accent, Colors.transparent],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _buildLetterbox({
+    required double t,
+    required bool isTop,
+    required Color accent,
+    required String leftLabel,
+    required String rightLabel,
+  }) {
+    final slideT = _seg(t, 0.0, 0.25);
+    final dy = isTop ? -36 * (1 - slideT) : 36 * (1 - slideT);
+    return Positioned(
+      top: isTop ? 0 : null,
+      bottom: isTop ? null : 0,
+      left: 0,
+      right: 0,
+      child: Transform.translate(
+        offset: Offset(0, dy),
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: BoxDecoration(
+            color: const Color(0xFF020408),
+            border: Border(
+              bottom: isTop
+                  ? BorderSide(color: Colors.white.withValues(alpha: 0.08))
+                  : BorderSide.none,
+              top: !isTop
+                  ? BorderSide(color: Colors.white.withValues(alpha: 0.08))
+                  : BorderSide.none,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                leftLabel,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.45),
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isTop)
+                    Container(
+                      width: 6,
+                      height: 6,
+                      margin: const EdgeInsets.only(right: 5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: accent,
+                        boxShadow: [BoxShadow(color: accent, blurRadius: 8)],
+                      ),
+                    ),
+                  Text(
+                    rightLabel,
+                    style: TextStyle(
+                      color: isTop
+                          ? accent
+                          : Colors.white.withValues(alpha: 0.45),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBossStrobe(double t) {
+    double opacity = 0.0;
+    if (t < 0.35) {
+      final p = (t / 0.35);
+      opacity = (p < 0.45 ? p / 0.45 : (1 - p) / 0.55) * 0.55;
+    } else if (t >= 0.68 && t < 0.90) {
+      final p = ((t - 0.68) / 0.22);
+      opacity = (1 - p) * 0.45;
+    }
+    if (opacity <= 0.01) return const SizedBox.shrink();
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              radius: 0.95,
+              colors: [
+                Colors.transparent,
+                const Color(0xFFE11D48).withValues(alpha: opacity),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHazardTapes(double t) {
+    final tapeT = _seg(t, 0.04, 0.22);
+    return Stack(
+      children: [
+        _buildSingleHazardTape(
+          top: 36,
+          tapeT: tapeT,
+          text: '⚠ WARNING · FINAL BOSS CHALLENGE · HIGH THREAT ⚠',
+        ),
+        _buildSingleHazardTape(
+          bottom: 36,
+          tapeT: tapeT,
+          text: 'SURVIVE 7TH~9TH INNINGS FOR SHUTOUT VICTORY',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSingleHazardTape({
+    double? top,
+    double? bottom,
+    required double tapeT,
+    required String text,
+  }) {
+    return Positioned(
+      top: top,
+      bottom: bottom,
+      left: 0,
+      right: 0,
+      child: Opacity(
+        opacity: tapeT,
+        child: SizedBox(
+          height: 18,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: CustomPaint(painter: _HazardStripePainter()),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 1,
+                ),
+                color: const Color(0xB8090205),
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.8,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBossWalkoutPhase(double t, Color accent, Color secondaryAccent) {
+    final gateT = _seg(t, 0.05, 0.45);
+    final headerT = _seg(t, 0.16, 0.38);
+    final walkT = _seg(t, 0.10, 0.74, Curves.easeOutCubic);
+    final hudT = _seg(t, 0.70, 0.92);
+    final speedT = _seg(t, 0.74, 0.98);
+    final currentSpeed = (148 + (160 - 148) * speedT).round();
+
+    // 4걸음 리듬 바운스 및 좌우 기울기
+    final stepCycle = (walkT * 4.0);
+    final stepFrac = stepCycle - stepCycle.floor();
+    final stepBounce = walkT < 0.96
+        ? (1.0 - (stepFrac * 2 - 1).abs()) * -6.0
+        : 0.0;
+    final stepTilt = walkT < 0.96
+        ? ((stepCycle.floor().isEven ? 1 : -1) *
+              (1.0 - (stepFrac * 2 - 1).abs()) *
+              0.025)
+        : 0.0;
+    final walkerScale = 0.34 + 0.70 * walkT;
+    final walkerY = 44.0 * (1.0 - walkT) + stepBounce;
+    final silhouetteReveal = _seg(walkT, 0.25, 0.90, Curves.easeIn);
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 58, 22, 68),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // 상단 보스 타이틀
+                Transform.translate(
+                  offset: Offset(0, (1 - headerT) * 14),
+                  child: Opacity(
+                    opacity: headerT,
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE11D48),
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(
+                                  0xFFE11D48,
+                                ).withValues(alpha: 0.75),
+                                blurRadius: 18,
+                              ),
+                            ],
+                          ),
+                          child: const Text(
+                            '⚠ INNING 7 · FINAL BOSS CHALLENGE',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '마무리 투수 등판!',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w900,
+                            fontStyle: FontStyle.italic,
+                            letterSpacing: -0.8,
+                            shadows: [
+                              Shadow(
+                                color: accent.withValues(alpha: 0.85),
+                                blurRadius: 24,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '불펜 게이트 오픈 · 한계 구속 승부가 시작됩니다',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.75),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // 중앙 원형 테두리 없는 보스 투수 워킹 스테이지
+                Expanded(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Transform.scale(
+                        scale: 0.4 + 0.75 * walkT,
+                        child: Opacity(
+                          opacity: _seg(walkT, 0.1, 0.9),
+                          child: Container(
+                            width: 260,
+                            height: 260,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  const Color(
+                                    0xFFF43F5E,
+                                  ).withValues(alpha: 0.62),
+                                  const Color(
+                                    0xFFE11D48,
+                                  ).withValues(alpha: 0.18),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Transform.translate(
+                        offset: Offset(0, walkerY),
+                        child: Transform.rotate(
+                          angle: stepTilt,
+                          child: Transform.scale(
+                            scale: walkerScale,
+                            child: Opacity(
+                              opacity: _seg(t, 0.10, 0.25),
+                              child: Image.asset(
+                                'assets/images/characters/pitcher_boss.png',
+                                width: 255,
+                                height: 255,
+                                fit: BoxFit.contain,
+                                color: Color.lerp(
+                                  const Color(0xFF070204),
+                                  Colors.transparent,
+                                  silhouetteReveal,
+                                ),
+                                colorBlendMode: BlendMode.srcATop,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 하단 BOSS THREAT HUD 카드
+                Transform.translate(
+                  offset: Offset(0, (1 - hudT) * 20),
+                  child: Opacity(
+                    opacity: hudT,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xEB18060C), Color(0xE02D0A14)],
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.48),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.6),
+                            blurRadius: 24,
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'FINAL BOSS VELOCITY',
+                                    style: TextStyle(
+                                      color: Color(0xFFFDA4AF),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 1.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '어려움 60% · 보통 40% 결정구 승부',
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.72,
+                                      ),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    '$currentSpeed',
+                                    style: TextStyle(
+                                      color: accent,
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w900,
+                                      fontStyle: FontStyle.italic,
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Text(
+                                    'km/h',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: Container(
+                              height: 8,
+                              color: Colors.white.withValues(alpha: 0.1),
+                              child: FractionallySizedBox(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: speedT.clamp(0.05, 1.0),
+                                child: Container(
+                                  decoration: const BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Color(0xFFF43F5E),
+                                        Color(0xFFFB7185),
+                                        Color(0xFFFBBF24),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              _buildHudChip(
+                                '💀 THREAT LV. MAX',
+                                bg: const Color(0x38E11D48),
+                                border: accent.withValues(alpha: 0.45),
+                              ),
+                              _buildHudChip('7~9회 돌파 시 9이닝 완주'),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // 좌·우 불펜 철문 (슬라이딩 오픈)
+        if (gateT < 0.99) ...[
+          Positioned(
+            top: 54,
+            bottom: 54,
+            left: 0,
+            width: screenWidth * 0.5,
+            child: Transform.translate(
+              offset: Offset(-screenWidth * 0.55 * gateT, 0),
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFF111827),
+                      Color(0xFF090D16),
+                      Color(0xFF111827),
+                    ],
+                  ),
+                  border: Border(
+                    right: BorderSide(color: Color(0xFFE11D48), width: 3),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 54,
+            bottom: 54,
+            right: 0,
+            width: screenWidth * 0.5,
+            child: Transform.translate(
+              offset: Offset(screenWidth * 0.55 * gateT, 0),
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFF111827),
+                      Color(0xFF090D16),
+                      Color(0xFF111827),
+                    ],
+                  ),
+                  border: Border(
+                    left: BorderSide(color: Color(0xFFE11D48), width: 3),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBroadcastPhase(
+    double t, {
+    required bool isCompleteGame,
+    required Color accent,
+    required Color secondaryAccent,
+  }) {
+    final ring1T = _seg(t, 0.10, 0.72);
+    final ring2T = _seg(t, 0.22, 0.84);
+    final emblemT = _seg(t, 0.08, 0.48, Curves.elasticOut);
+    final bandT = _seg(t, 0.18, 0.52);
+    final sheenT = _seg(t, 0.46, 0.88, Curves.easeInOut);
+    final hudT = _seg(t, 0.36, 0.72);
+    final speedT = _seg(t, 0.30, 0.80);
+
+    final int targetAvgThousandths = _parseAvgThousandths(
+      widget.battingAverageText,
+    );
+    final String statValue = isCompleteGame
+        ? '.${(targetAvgThousandths * speedT).round().toString().padLeft(3, '0')}'
+        : '${(138 + (149 - 138) * speedT).round()}';
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // 3중 쇼크웨이브 + 회전 아우라 + 마운드 엠블럼
+            SizedBox(
+              width: 170,
+              height: 170,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Transform.scale(
+                    scale: 0.55 + ring1T * 2.1,
+                    child: Container(
+                      width: 144,
+                      height: 144,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: accent.withValues(alpha: (1 - ring1T) * 0.7),
+                          width: 2.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (ring2T > 0)
+                    Transform.scale(
+                      scale: 0.55 + ring2T * 2.4,
+                      child: Container(
+                        width: 144,
+                        height: 144,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: secondaryAccent.withValues(
+                              alpha: (1 - ring2T) * 0.5,
+                            ),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Transform.scale(
+                    scale: emblemT.clamp(0.0, 1.25),
+                    child: SizedBox(
+                      width: 156,
+                      height: 156,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          RotationTransition(
+                            turns: _auraCtrl,
+                            child: Container(
+                              width: 156,
+                              height: 156,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: SweepGradient(
+                                  colors: [
+                                    accent.withValues(alpha: 0.92),
+                                    accent.withValues(alpha: 0.05),
+                                    secondaryAccent.withValues(alpha: 0.88),
+                                    accent.withValues(alpha: 0.05),
+                                    accent.withValues(alpha: 0.92),
+                                  ],
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: Container(
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Color(0xFF080D18),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Container(
+                            width: 136,
+                            height: 136,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  accent.withValues(alpha: 0.34),
+                                  const Color(0xFF0F172A),
+                                ],
+                              ),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.22),
+                                width: 1.8,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: accent.withValues(alpha: 0.45),
+                                  blurRadius: 34,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                            child: ClipOval(
+                              child: isCompleteGame
+                                  ? Icon(
+                                      Icons.emoji_events_rounded,
+                                      color: accent,
+                                      size: 66,
+                                    )
+                                  : Padding(
+                                      padding: const EdgeInsets.all(14),
+                                      child: Image.asset(
+                                        'assets/images/characters/pitcher.png',
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            // 풀와이드 사선 브로드캐스트 배너
+            Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.skewY(-0.035)
+                ..translateByDouble(-360.0 * (1 - bandT), 0.0, 0.0, 1.0),
+              child: Opacity(
+                opacity: bandT,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xEB0F172A),
+                        Color(0xF51E293B),
+                        Color(0xEB0F172A),
+                      ],
+                    ),
+                    border: Border(
+                      top: BorderSide(color: accent, width: 2),
+                      bottom: BorderSide(color: secondaryAccent, width: 2),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent.withValues(alpha: 0.32),
+                        blurRadius: 26,
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (sheenT > 0 && sheenT < 1)
+                        Positioned.fill(
+                          child: FractionallySizedBox(
+                            alignment: Alignment(-1.5 + sheenT * 3.0, 0),
+                            widthFactor: 0.35,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Colors.transparent,
+                                    Colors.white.withValues(alpha: 0.22),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Column(
+                        children: [
+                          Text(
+                            isCompleteGame
+                                ? '9 INNINGS · PERFECT SHUTOUT'
+                                : 'INNING 4 · SETUP MAN',
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.8,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            isCompleteGame ? '9이닝 완봉승!' : '필승조 등판!',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.6,
+                              shadows: [
+                                Shadow(
+                                  color: accent.withValues(alpha: 0.55),
+                                  blurRadius: 22,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            isCompleteGame
+                                ? '단 하나의 오답도 없이 전 이닝을 틀어막았습니다'
+                                : '4~6회 중계투수 가동 · 난이도가 올라갑니다',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.78),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 하단 디지털 전광판 HUD 카드
+            Transform.translate(
+              offset: Offset(0, (1 - hudT) * 18),
+              child: Opacity(
+                opacity: hudT,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.14),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isCompleteGame
+                                    ? 'SHUTOUT AVG'
+                                    : 'FASTBALL VELOCITY',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.58),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isCompleteGame
+                                    ? '노아웃 27안타 9이닝 완봉 달성 · 최종 타율'
+                                    : '보통·어려움 혼합 볼배합 가동',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.65),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                statValue,
+                                style: TextStyle(
+                                  color: accent,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w900,
+                                  fontStyle: FontStyle.italic,
+                                  height: 1.0,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                isCompleteGame ? 'AVG' : 'km/h',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: SizedBox(
+                          height: 7,
+                          child: Row(
+                            children: isCompleteGame
+                                ? [
+                                    Expanded(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [accent, secondaryAccent],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ]
+                                : [
+                                    Expanded(
+                                      flex: 3,
+                                      child: Container(color: accent),
+                                    ),
+                                    Expanded(
+                                      flex: 1,
+                                      child: Container(color: secondaryAccent),
+                                    ),
+                                  ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children:
+                            (isCompleteGame
+                                    ? const ['노아웃 27안타 완봉', 'PERFECT SHUTOUT']
+                                    : const ['보통 75% · 어려움 25%', '4~6회 필승조 구간'])
+                                .map((chip) => _buildHudChip(chip))
+                                .toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHudChip(String label, {Color? bg, Color? border}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg ?? Colors.white.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: border ?? Colors.white.withValues(alpha: 0.15),
+        ),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _HazardStripePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bgPaint = Paint()..color = const Color(0xFF090205);
+    canvas.drawRect(Offset.zero & size, bgPaint);
+
+    final stripePaint = Paint()..color = const Color(0xFFF43F5E);
+    const double step = 20;
+    for (double x = -size.height; x < size.width + size.height; x += step) {
+      final path = Path()
+        ..moveTo(x, size.height)
+        ..lineTo(x + 10, size.height)
+        ..lineTo(x + 10 + size.height, 0)
+        ..lineTo(x + size.height, 0)
+        ..close();
+      canvas.drawPath(path, stripePaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

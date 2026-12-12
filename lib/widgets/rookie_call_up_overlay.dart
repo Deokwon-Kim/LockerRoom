@@ -78,7 +78,7 @@ class RookieCallUpOverlay extends StatelessWidget {
                   color: Colors.white,
                   fontSize: 23,
                   fontWeight: FontWeight.w900,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                 ),
               ),
               const SizedBox(height: 10),
@@ -117,7 +117,7 @@ class RookieCallUpOverlay extends StatelessWidget {
                     SizedBox(height: 8),
                     _CallUpRow(
                       icon: '🔥',
-                      text: '일반 10문제 · 3아웃 무한이닝 공식 랭킹 합류',
+                      text: '일반 10문제 · 3아웃 서바이벌 공식 랭킹 합류',
                     ),
                   ],
                 ),

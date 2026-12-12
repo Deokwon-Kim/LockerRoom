@@ -17,7 +17,7 @@ class CheerSongCategoryPage extends StatelessWidget {
         title: const Text(
           '응원가 퀴즈 선택',
           style: TextStyle(
-            fontFamily: 'kbo',
+            fontFamily: 'Pretendard',
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -118,7 +118,7 @@ class CheerSongCategoryPage extends StatelessWidget {
                       color: Colors.white,
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                     ),
                   ),
                   const SizedBox(height: 4),

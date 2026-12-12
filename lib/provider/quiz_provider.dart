@@ -15,6 +15,16 @@ enum QuizMode { normal, threeOut, practice }
 
 enum HitType { none, single, double, triple, homeRun, out }
 
+class WrongQuizReviewItem {
+  final QuizQuestionModel question;
+  final int? selectedOptionIndex;
+
+  const WrongQuizReviewItem({
+    required this.question,
+    required this.selectedOptionIndex,
+  });
+}
+
 class QuizProvider extends ChangeNotifier {
   static const int defaultQuestionSeconds = 15;
 
@@ -42,6 +52,8 @@ class QuizProvider extends ChangeNotifier {
 
   // 야구 게임화 상태
   QuizMode _mode = QuizMode.normal;
+  bool _isWrongReviewMode = false;
+  final List<int?> _previousWrongSelections = [];
   int _outs = 0;
   List<bool> _bases = [false, false, false]; // 1루, 2루, 3루
   int _inning = 1;
@@ -92,6 +104,9 @@ class QuizProvider extends ChangeNotifier {
   bool get showExplanation => _showExplanation;
 
   // 게임화 게터
+  static const int completeGameHits = 27;
+  static const int completeGameBonus = 500;
+
   QuizMode get mode => _mode;
   bool get isThreeOutMode => _mode == QuizMode.threeOut;
   bool get isPracticeMode => _mode == QuizMode.practice;
@@ -101,7 +116,25 @@ class QuizProvider extends ChangeNotifier {
   int get inning => _inning;
   int get remainingSeconds => _remainingSeconds;
   bool get isTimedOut => _isTimedOut;
-  bool get isGameOver => _mode == QuizMode.threeOut && _outs >= 3;
+  bool get isCompleteGame =>
+      _mode == QuizMode.threeOut && _atBats >= completeGameHits;
+  bool get isShutout => isCompleteGame && _outs == 0;
+  bool get isGameOver =>
+      _mode == QuizMode.threeOut &&
+      (_outs >= 3 || _atBats >= completeGameHits);
+  int get currentQuestionSeconds {
+    if (_mode != QuizMode.threeOut) return defaultQuestionSeconds;
+    if (_inning >= 7) return 9;
+    if (_inning >= 4) return 12;
+    return defaultQuestionSeconds;
+  }
+
+  String get pitcherPhaseLabel {
+    if (_inning >= 7) return '마무리';
+    if (_inning >= 4) return '필승조';
+    return '선발';
+  }
+
   bool get isTwoOuts => _outs == 2;
   bool get isBasesLoaded => _bases[0] && _bases[1] && _bases[2];
   bool get isClutchTime => isTwoOuts && isBasesLoaded;
@@ -136,6 +169,28 @@ class QuizProvider extends ChangeNotifier {
   int get comboBonus => _comboBonus;
   int get runBonus => _runBonus;
   int get clutchBonus => _clutchBonus;
+  bool get isWrongReviewMode => _isWrongReviewMode;
+  int? get currentPreviousWrongSelection =>
+      (_isWrongReviewMode &&
+          _currentQuestionIndex < _previousWrongSelections.length)
+      ? _previousWrongSelections[_currentQuestionIndex]
+      : null;
+
+  /// 틀리거나 시간 초과한 문제 목록 (오답 복습용)
+  List<WrongQuizReviewItem> get wrongReviewItems {
+    final items = <WrongQuizReviewItem>[];
+    for (int i = 0; i < _currentQuestions.length; i++) {
+      if (_answerCorrectness[i] == false) {
+        items.add(
+          WrongQuizReviewItem(
+            question: _currentQuestions[i],
+            selectedOptionIndex: _userAnswers[i],
+          ),
+        );
+      }
+    }
+    return items;
+  }
 
   // 진행도 (0.0 ~ 1.0)
   double get progress {
@@ -180,6 +235,8 @@ class QuizProvider extends ChangeNotifier {
   void _resetSessionState(QuizMode mode) {
     _stopQuestionTimer();
     _mode = mode;
+    _isWrongReviewMode = false;
+    _previousWrongSelections.clear();
     _currentQuestionIndex = 0;
     _userAnswers.clear();
     _answerCorrectness.clear();
@@ -213,7 +270,7 @@ class QuizProvider extends ChangeNotifier {
     _lastRunsScored = 0;
     _lastWasClutch = false;
 
-    _remainingSeconds = defaultQuestionSeconds;
+    _remainingSeconds = currentQuestionSeconds;
     _extraTimeSeconds = 0;
     _isTimedOut = false;
     _videoReviewUseCount = 0;
@@ -226,7 +283,7 @@ class QuizProvider extends ChangeNotifier {
   void _startQuestionTimer() {
     _stopQuestionTimer();
     if (_mode != QuizMode.threeOut) return;
-    _remainingSeconds = defaultQuestionSeconds;
+    _remainingSeconds = currentQuestionSeconds;
     _extraTimeSeconds = 0;
     _isTimedOut = false;
     _questionTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -260,8 +317,94 @@ class QuizProvider extends ChangeNotifier {
     _lastHitType = HitType.out;
     _lastRunsScored = 0;
     _lastWasClutch = false;
+    _updateInningAndPhaseOnAtBat();
     _showExplanation = true;
     notifyListeners();
+  }
+
+  void _updateInningAndPhaseOnAtBat() {
+    if (_mode != QuizMode.threeOut) return;
+    final prevInning = _inning;
+    _inning = (_atBats >= completeGameHits) ? 9 : (1 + (_atBats ~/ 3));
+    if (_atBats == completeGameHits && _outs < 3) {
+      _clutchBonus += completeGameBonus;
+    }
+    if (_outs < 3 &&
+        ((prevInning < 4 && _inning >= 4) ||
+            (prevInning < 7 && _inning >= 7))) {
+      if (_currentQuestionIndex + 1 < _currentQuestions.length) {
+        final removed = _currentQuestions.sublist(_currentQuestionIndex + 1);
+        for (final q in removed) {
+          _sessionQuestionIds.remove(q.quizId);
+        }
+        _currentQuestions.removeRange(
+          _currentQuestionIndex + 1,
+          _currentQuestions.length,
+        );
+      }
+      _replenishQuestionsIfNeeded(force: true);
+    }
+  }
+
+  String _selectedDifficulty = 'all';
+  String get selectedDifficulty => _selectedDifficulty;
+
+  // ====== 오답 복습 모드 시작 ======
+  void startWrongReview(String category, List<WrongQuizReviewItem> items) {
+    _resetSessionState(QuizMode.normal);
+    _isWrongReviewMode = true;
+    _selectedCategory = category;
+    _currentQuestions = items.map((e) => e.question).toList();
+    _allQuestions = List.from(_currentQuestions);
+    _previousWrongSelections
+      ..clear()
+      ..addAll(items.map((e) => e.selectedOptionIndex));
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  List<QuizQuestionModel> _pickInitialQuestions({
+    required List<QuizQuestionModel> candidates,
+    required List<QuizQuestionModel> allPool,
+    required List<String> lastPlayedIds,
+    required int targetCount,
+    required QuizMode mode,
+  }) {
+    final shuffledCandidates = List<QuizQuestionModel>.from(candidates)
+      ..shuffle();
+    final excluded = allPool
+        .where((q) => lastPlayedIds.contains(q.quizId))
+        .toList()
+      ..shuffle();
+
+    if (mode != QuizMode.threeOut) {
+      if (shuffledCandidates.length >= targetCount) {
+        return shuffledCandidates.take(targetCount).toList();
+      }
+      final result = [...shuffledCandidates];
+      final needed = targetCount - result.length;
+      result.addAll(excluded.take(needed));
+      return result;
+    }
+
+    // 3아웃 서바이벌 1~3회 선발 구간: easy -> medium -> hard 순으로 아껴서 출제
+    List<QuizQuestionModel> orderByInitialPhase(List<QuizQuestionModel> src) {
+      return [
+        ...src.where((q) => q.difficulty == 'easy'),
+        ...src.where((q) => q.difficulty == 'medium'),
+        ...src.where((q) => q.difficulty == 'hard'),
+      ];
+    }
+
+    final orderedCandidates = orderByInitialPhase(shuffledCandidates);
+    if (orderedCandidates.length >= targetCount) {
+      return orderedCandidates.take(targetCount).toList();
+    }
+
+    final result = [...orderedCandidates];
+    final needed = targetCount - result.length;
+    result.addAll(orderByInitialPhase(excluded).take(needed));
+    return result;
   }
 
   // ====== 퀴즈 시작 ======
@@ -269,15 +412,18 @@ class QuizProvider extends ChangeNotifier {
     String category, {
     int questionCount = 10,
     QuizMode mode = QuizMode.normal,
+    String difficulty = 'all',
     bool? isDefendingBattingKing,
   }) async {
+    _selectedDifficulty = difficulty;
     if (isDefendingBattingKing != null) {
       _isDefendingBattingKing = isDefendingBattingKing;
     }
     if (category == '랜덤') {
       await startRandomQuiz(
-        questionCount: mode == QuizMode.threeOut ? 20 : questionCount,
+        questionCount: mode == QuizMode.threeOut ? 6 : questionCount,
         mode: mode,
+        difficulty: difficulty,
         isDefendingBattingKing: _isDefendingBattingKing,
       );
       return;
@@ -288,10 +434,16 @@ class QuizProvider extends ChangeNotifier {
 
     try {
       _selectedCategory = category;
-      final targetCount = mode == QuizMode.threeOut ? 20 : questionCount;
+      final targetCount = mode == QuizMode.threeOut ? 6 : questionCount;
 
-      // 로컬 데이터에서 문제 가져오기
-      _allQuestions = QuizData.getByCategory(category);
+      // 로컬 데이터에서 문제 가져오기 (난이도 필터 적용 + quizId 중복 제거)
+      final rawQuestions = QuizData.getByCategoryAndDifficulty(
+        category,
+        difficulty: difficulty,
+        minCount: targetCount,
+      );
+      final seenIds = <String>{};
+      _allQuestions = rawQuestions.where((q) => seenIds.add(q.quizId)).toList();
 
       final user = _auth.currentUser;
       List<String> lastPlayedIds = [];
@@ -319,25 +471,13 @@ class QuizProvider extends ChangeNotifier {
           .where((q) => !lastPlayedIds.contains(q.quizId))
           .toList();
 
-      // 문제 섞기 (직전 플레이에 나왔던 문제는 위에서 이미 제외됨)
-      candidates.shuffle();
-
-      // 문제 선택 (후보가 부족하면 제외했던 것 중에서 보충)
-      if (candidates.length >= targetCount) {
-        _currentQuestions = candidates.take(targetCount).toList();
-      } else {
-        _currentQuestions = [...candidates];
-
-        // 제외했던 문제들 가져와서 섞음
-        final excluded = _allQuestions
-            .where((q) => lastPlayedIds.contains(q.quizId))
-            .toList();
-        excluded.shuffle();
-
-        // 부족한 만큼 채우기
-        final needed = targetCount - candidates.length;
-        _currentQuestions.addAll(excluded.take(needed).toList());
-      }
+      _currentQuestions = _pickInitialQuestions(
+        candidates: candidates,
+        allPool: _allQuestions,
+        lastPlayedIds: lastPlayedIds,
+        targetCount: targetCount,
+        mode: mode,
+      );
 
       _sessionQuestionIds
         ..clear()
@@ -355,8 +495,10 @@ class QuizProvider extends ChangeNotifier {
   Future<void> startRandomQuiz({
     int questionCount = 10,
     QuizMode mode = QuizMode.normal,
+    String difficulty = 'all',
     bool? isDefendingBattingKing,
   }) async {
+    _selectedDifficulty = difficulty;
     if (isDefendingBattingKing != null) {
       _isDefendingBattingKing = isDefendingBattingKing;
     }
@@ -365,7 +507,7 @@ class QuizProvider extends ChangeNotifier {
 
     try {
       _selectedCategory = '랜덤';
-      final targetCount = mode == QuizMode.threeOut ? 20 : questionCount;
+      final targetCount = mode == QuizMode.threeOut ? 6 : questionCount;
 
       final user = _auth.currentUser;
       List<String> lastPlayedIds = [];
@@ -388,11 +530,16 @@ class QuizProvider extends ChangeNotifier {
         }
       }
 
-      // 모든 카테고리에서 가져오기
-      final allQuestions = <QuizQuestionModel>[];
-      QuizData.getAllQuestions().values.forEach((questions) {
-        allQuestions.addAll(questions);
-      });
+      // 모든 카테고리에서 가져오기 (난이도 필터 적용 + quizId 중복 제거)
+      final rawQuestions = QuizData.getByCategoryAndDifficulty(
+        '랜덤',
+        difficulty: difficulty,
+        minCount: targetCount,
+      );
+      final seenIds = <String>{};
+      final allQuestions = rawQuestions
+          .where((q) => seenIds.add(q.quizId))
+          .toList();
       _allQuestions = allQuestions;
 
       // 직전에 푼 문제 제외
@@ -400,19 +547,13 @@ class QuizProvider extends ChangeNotifier {
           .where((q) => !lastPlayedIds.contains(q.quizId))
           .toList();
 
-      candidates.shuffle();
-
-      if (candidates.length >= targetCount) {
-        _currentQuestions = candidates.take(targetCount).toList();
-      } else {
-        _currentQuestions = [...candidates];
-        final excluded = allQuestions
-            .where((q) => lastPlayedIds.contains(q.quizId))
-            .toList();
-        excluded.shuffle();
-        final needed = targetCount - candidates.length;
-        _currentQuestions.addAll(excluded.take(needed));
-      }
+      _currentQuestions = _pickInitialQuestions(
+        candidates: candidates,
+        allPool: allQuestions,
+        lastPlayedIds: lastPlayedIds,
+        targetCount: targetCount,
+        mode: mode,
+      );
 
       _sessionQuestionIds
         ..clear()
@@ -488,17 +629,22 @@ class QuizProvider extends ChangeNotifier {
       }
 
       // 5. 타격 판정 및 주자 진루
-      // - 10연속 안타: 홈런 (4루타)
-      // - 3연속 안타 이상: 진루 가속 (최소 2루타 이상)
-      // - hard + 3초 이내: 홈런 / hard 또는 3초 이내: 2루타 / 그 외 1루타
+      // - 홈런: 10연속 안타 또는 (hard && 2.5초 이내)
+      // - 3루타: 5연속 안타 이상 또는 (hard && 4.0초 이내)
+      // - 2루타: 3연속 안타 이상 또는 hard 또는 (medium && 2.5초 이내)
+      // - 1루타: 그 외 일반 정답
       final HitType hitType;
       final int basesToAdvance;
-      if (_currentCombo >= 10 || (difficulty == 'hard' && elapsed <= 3.0)) {
+      if (_currentCombo >= 10 || (difficulty == 'hard' && elapsed <= 2.5)) {
         hitType = HitType.homeRun;
         basesToAdvance = 4;
+      } else if (_currentCombo >= 5 ||
+          (difficulty == 'hard' && elapsed <= 4.0)) {
+        hitType = HitType.triple;
+        basesToAdvance = 3;
       } else if (_currentCombo >= 3 ||
           difficulty == 'hard' ||
-          elapsed <= 3.0) {
+          (difficulty == 'medium' && elapsed <= 2.5)) {
         hitType = HitType.double;
         basesToAdvance = 2;
       } else {
@@ -522,6 +668,7 @@ class QuizProvider extends ChangeNotifier {
 
       _hits++;
       if (hitType == HitType.double) _doubles++;
+      if (hitType == HitType.triple) _triples++;
       if (hitType == HitType.homeRun) _homeRuns++;
 
       final runsScored = _advanceRunners(basesToAdvance);
@@ -546,10 +693,6 @@ class QuizProvider extends ChangeNotifier {
 
       _lastHitType = hitType;
       _lastRunsScored = runsScored;
-
-      if (_mode == QuizMode.threeOut) {
-        _inning = 1 + (_hits ~/ 3);
-      }
     } else {
       // 오답 시 콤보 리셋 및 아웃 증가
       _currentCombo = 0;
@@ -558,6 +701,8 @@ class QuizProvider extends ChangeNotifier {
       _lastRunsScored = 0;
       _lastWasClutch = false;
     }
+
+    _updateInningAndPhaseOnAtBat();
 
     // 해설 표시
     _showExplanation = true;
@@ -652,18 +797,102 @@ class QuizProvider extends ChangeNotifier {
 
   void _replenishQuestionsIfNeeded({bool force = false}) {
     if (_isReplenishing || _allQuestions.isEmpty) return;
-    if (!force && _currentQuestions.length - _currentQuestionIndex > 5) return;
+    if (!force && _currentQuestions.length - _currentQuestionIndex > 2) return;
 
     _isReplenishing = true;
     try {
-      var pool = _allQuestions
-          .where((q) => !_sessionQuestionIds.contains(q.quizId))
-          .toList();
+      // 이닝 에스컬레이션: 4~6회(보통/어려움 혼합), 7~9회(어려움 중심)
+      final categoryPool =
+          (_selectedCategory == null || _selectedCategory == '랜덤')
+          ? QuizData.getAllQuestions().values.expand((e) => e).toList()
+          : QuizData.getByCategory(_selectedCategory!);
+
+      List<QuizQuestionModel> pool = [];
+      if (_mode == QuizMode.threeOut) {
+        if (_inning >= 7) {
+          // 7~9회 마무리: hard 우선, 소진 시 medium으로 방어 (easy 직행 방지)
+          pool = categoryPool
+              .where(
+                (q) =>
+                    q.difficulty == 'hard' &&
+                    !_sessionQuestionIds.contains(q.quizId),
+              )
+              .toList();
+          if (pool.isEmpty) {
+            pool = categoryPool
+                .where(
+                  (q) =>
+                      q.difficulty == 'medium' &&
+                      !_sessionQuestionIds.contains(q.quizId),
+                )
+                .toList();
+          }
+        } else if (_inning >= 4) {
+          // 4~6회 필승조: medium 우선, 소진 시 hard (초반부터 hard 과소모 방지)
+          pool = categoryPool
+              .where(
+                (q) =>
+                    q.difficulty == 'medium' &&
+                    !_sessionQuestionIds.contains(q.quizId),
+              )
+              .toList();
+          if (pool.isEmpty) {
+            pool = categoryPool
+                .where(
+                  (q) =>
+                      q.difficulty == 'hard' &&
+                      !_sessionQuestionIds.contains(q.quizId),
+                )
+                .toList();
+          }
+        } else {
+          // 1~3회 선발: easy 우선, 소진 시 medium
+          pool = categoryPool
+              .where(
+                (q) =>
+                    q.difficulty == 'easy' &&
+                    !_sessionQuestionIds.contains(q.quizId),
+              )
+              .toList();
+          if (pool.isEmpty) {
+            pool = categoryPool
+                .where(
+                  (q) =>
+                      q.difficulty == 'medium' &&
+                      !_sessionQuestionIds.contains(q.quizId),
+                )
+                .toList();
+          }
+        }
+      }
+
       if (pool.isEmpty) {
+        pool = _allQuestions
+            .where((q) => !_sessionQuestionIds.contains(q.quizId))
+            .toList();
+      }
+
+      if (pool.isEmpty) {
+        // 선택 난이도 소진 시 같은 카테고리 전체 난이도로 확장
+        pool = categoryPool
+            .where((q) => !_sessionQuestionIds.contains(q.quizId))
+            .toList();
+      }
+
+      if (pool.isEmpty) {
+        // 카테고리 전체 소진 시 전체 퀴즈 풀로 확장 (중복 방지)
+        pool = QuizData.getAllQuestions().values
+            .expand((e) => e)
+            .where((q) => !_sessionQuestionIds.contains(q.quizId))
+            .toList();
+      }
+
+      if (pool.isEmpty) {
+        _sessionQuestionIds.clear();
         pool = List<QuizQuestionModel>.from(_allQuestions);
       }
       pool.shuffle();
-      final batch = pool.take(15).toList();
+      final batch = pool.take(10).toList();
       _currentQuestions.addAll(batch);
       _sessionQuestionIds.addAll(batch.map((q) => q.quizId));
     } finally {
@@ -829,14 +1058,16 @@ class QuizProvider extends ChangeNotifier {
       hits: effectiveHits,
     );
 
-    // 연습 타석 모드는 공식 랭킹/타율/Firestore에 저장하지 않고 로컬 완료 플래그만 기록
-    if (_mode == QuizMode.practice) {
-      try {
-        final uid = _auth.currentUser?.uid ?? 'guest';
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool('rookie_practice_done_$uid', true);
-      } catch (e) {
-        debugPrint('연습 타석 완료 저장 실패: $e');
+    // 비랭킹 모드(일반 10문제 · 연습 타석)는 공식 랭킹/타율/Firestore에 저장하지 않음
+    if (_mode != QuizMode.threeOut) {
+      if (_mode == QuizMode.practice || _mode == QuizMode.normal) {
+        try {
+          final uid = _auth.currentUser?.uid ?? 'guest';
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setBool('rookie_practice_done_$uid', true);
+        } catch (e) {
+          debugPrint('연습 모드 완료 저장 실패: $e');
+        }
       }
       return result;
     }

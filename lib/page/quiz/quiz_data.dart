@@ -53,6 +53,35 @@ class QuizData {
     return allQuestions;
   }
 
+  // 카테고리 + 난이도별 문제 가져오기 (선택한 난이도만 출제)
+  static List<QuizQuestionModel> getByCategoryAndDifficulty(
+    String category, {
+    String difficulty = 'all',
+    int minCount = 10,
+  }) {
+    final base = category == '랜덤'
+        ? getAllQuestions().values.expand((e) => e).toList()
+        : getByCategory(category);
+    if (difficulty == 'all' || difficulty.isEmpty) {
+      return base;
+    }
+    final filtered = base.where((q) => q.difficulty == difficulty).toList();
+    return filtered.isEmpty ? base : filtered;
+  }
+
+  static String getDifficultyLabel(String difficulty) {
+    switch (difficulty) {
+      case 'easy':
+        return '쉬움';
+      case 'medium':
+        return '보통';
+      case 'hard':
+        return '어려움';
+      default:
+        return '전체';
+    }
+  }
+
   // 전체 문제 개수
   static int getTotalQuestionCount() {
     return getAllQuestions().values.fold(0, (sum, list) => sum + list.length);

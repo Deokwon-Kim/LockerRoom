@@ -447,7 +447,7 @@ class _TierUpOverlayState extends State<TierUpOverlay>
                                 Text(
                                   widget.newTier,
                                   style: TextStyle(
-                                    fontFamily: 'kbo',
+                                    fontFamily: 'Pretendard',
                                     fontSize: widget.newTier == 'LEGEND'
                                         ? 42
                                         : 28,
@@ -486,7 +486,7 @@ class _TierUpOverlayState extends State<TierUpOverlay>
                                 Text(
                                   '터치하여 계속하세요',
                                   style: TextStyle(
-                                    fontFamily: 'kbo',
+                                    fontFamily: 'Pretendard',
                                     fontSize: 14,
                                     color: WHITE.withOpacity(0.3),
                                     letterSpacing: 1,
@@ -603,7 +603,7 @@ class _TierUpOverlayState extends State<TierUpOverlay>
 //         Text(
 //           text,
 //           style: TextStyle(
-//             fontFamily: 'kbo',
+//             fontFamily: 'Pretendard',
 //             fontSize: 56,
 //             fontWeight: FontWeight.w900,
 //             letterSpacing: 8,
@@ -613,7 +613,7 @@ class _TierUpOverlayState extends State<TierUpOverlay>
 //         Text(
 //           text,
 //           style: TextStyle(
-//             fontFamily: 'kbo',
+//             fontFamily: 'Pretendard',
 //             fontSize: 54,
 //             fontWeight: FontWeight.w900,
 //             letterSpacing: 8,
@@ -632,7 +632,7 @@ class _TierUpOverlayState extends State<TierUpOverlay>
 //           child: Text(
 //             text,
 //             style: const TextStyle(
-//               fontFamily: 'kbo',
+//               fontFamily: 'Pretendard',
 //               fontSize: 52,
 //               fontWeight: FontWeight.w900,
 //               color: Colors.white,

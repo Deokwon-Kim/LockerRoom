@@ -41,6 +41,7 @@ class QuizLobyPage extends StatefulWidget {
 class _QuizLobyPageState extends State<QuizLobyPage> {
   SharedPreferences? _prefs;
   QuizMode _selectedMode = QuizMode.normal;
+  String _selectedDifficulty = 'all';
 
   // 티어 승급 오버레이 상태
   bool _showTierUpOverlay = false;
@@ -438,7 +439,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                         color: isDarkMode ? WHITE : BUTTON,
                       ),
                     ),
@@ -509,7 +510,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                fontFamily: 'kbo',
+                                fontFamily: 'Pretendard',
                                 color: ACCENT_CORAL,
                               ),
                             ),
@@ -557,7 +558,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                               style: TextStyle(
                                 fontSize: 16.5,
                                 fontWeight: FontWeight.w900,
-                                fontFamily: 'kbo',
+                                fontFamily: 'Pretendard',
                                 color: isDarkMode ? WHITE : BUTTON,
                               ),
                             ),
@@ -751,7 +752,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                               fontSize: 26,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,
-                              fontFamily: 'kbo',
+                              fontFamily: 'Pretendard',
                               letterSpacing: -0.5,
                             ),
                           ),
@@ -778,7 +779,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFFFFD875),
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                       ),
                     ),
                   ],
@@ -906,8 +907,13 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
           Navigator.push(
             this.context,
             MaterialPageRoute(
-              builder: (context) =>
-                  QuizPlayPage(category: category, mode: mode),
+              builder: (context) => QuizPlayPage(
+                category: category,
+                mode: mode,
+                difficulty: mode == QuizMode.threeOut
+                    ? 'all'
+                    : _selectedDifficulty,
+              ),
             ),
           );
         },
@@ -923,7 +929,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     final teamGradEnd =
         Color.lerp(teamColor, const Color(0xFF242C5E), 0.45) ?? teamColor;
     final modeLabel = mode == QuizMode.threeOut
-        ? '🔥 3아웃 무한이닝'
+        ? '🔥 3아웃 서바이벌'
         : 'CLASSIC 10문제';
     String selectedSubCategory = '응원가(인트로)';
 
@@ -1003,7 +1009,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                               color: WHITE,
                               fontSize: 18,
                               fontWeight: FontWeight.w900,
-                              fontFamily: 'kbo',
+                              fontFamily: 'Pretendard',
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -1103,6 +1109,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                                           builder: (_) => QuizPlayPage(
                                             category: selectedSubCategory,
                                             mode: mode,
+                                            difficulty: mode == QuizMode.threeOut
+                    ? 'all'
+                    : _selectedDifficulty,
                                           ),
                                         ),
                                       );
@@ -1119,7 +1128,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                                       isIntro ? '인트로 시작하기 ⚾' : '가사 시작하기 ⚾',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w800,
-                                        fontFamily: 'kbo',
+                                        fontFamily: 'Pretendard',
                                       ),
                                     ),
                                   ),
@@ -1200,7 +1209,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w800,
-                          fontFamily: 'kbo',
+                          fontFamily: 'Pretendard',
                           color: isDarkMode ? WHITE : BUTTON,
                         ),
                       ),
@@ -1311,7 +1320,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: isDarkMode ? WHITE : BUTTON,
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                   ),
                 ),
                 GestureDetector(
@@ -1631,7 +1640,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
               color: isDarkMode ? Colors.black : Colors.white,
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              fontFamily: 'kbo',
+              fontFamily: 'Pretendard',
             ),
           ),
         ),
@@ -1699,7 +1708,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
         return StatefulBuilder(
           builder: (sheetCtx, setSheetState) {
             final modeLabel = _selectedMode == QuizMode.threeOut
-                ? '🔥 3아웃 무한이닝'
+                ? '🔥 3아웃 서바이벌'
                 : 'CLASSIC 10문제';
             return SafeArea(
               top: false,
@@ -1730,7 +1739,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                           style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w900,
-                            fontFamily: 'kbo',
+                            fontFamily: 'Pretendard',
                             color: isDarkMode ? WHITE : BUTTON,
                           ),
                         ),
@@ -1759,33 +1768,14 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        if (_isRookieUser(context.read<QuizProvider>())) ...[
-                          Expanded(
-                            child: _buildModeOptionCard(
-                              badge: 'PRACTICE',
-                              title: '🧢 연습 타석',
-                              subtitle: '감점 없음 · 워밍업',
-                              isSelected: _selectedMode == QuizMode.practice,
-                              isDarkMode: isDarkMode,
-                              accentColor: const Color(0xFF0F766E),
-                              onTap: () {
-                                setSheetState(
-                                  () => _selectedMode = QuizMode.practice,
-                                );
-                                setState(() {});
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
                         Expanded(
                           child: _buildModeOptionCard(
-                            badge: 'CLASSIC',
+                            badge: 'PRACTICE',
                             title: '📋 일반 10문제',
-                            subtitle: '시즌 랭킹 · 티어 반영',
-                            isSelected: _selectedMode == QuizMode.normal,
+                            subtitle: '자유 난이도 · 비랭킹',
+                            isSelected: _selectedMode != QuizMode.threeOut,
                             isDarkMode: isDarkMode,
-                            accentColor: teamColor,
+                            accentColor: const Color(0xFF0F766E),
                             onTap: () {
                               setSheetState(
                                 () => _selectedMode = QuizMode.normal,
@@ -1797,9 +1787,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildModeOptionCard(
-                            badge: 'SURVIVAL',
-                            title: '🔥 3아웃 무한이닝',
-                            subtitle: '15초 · 진루/홈런 · 2X',
+                            badge: 'RANKED',
+                            title: '🔥 3아웃 서바이벌',
+                            subtitle: '공식 시즌 랭킹 · 9이닝',
                             isSelected: _selectedMode == QuizMode.threeOut,
                             isDarkMode: isDarkMode,
                             accentColor: ACCENT_CORAL,
@@ -1897,7 +1887,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w800,
-                                      fontFamily: 'kbo',
+                                      fontFamily: 'Pretendard',
                                       color: isDarkMode ? WHITE : BUTTON,
                                     ),
                                   ),
@@ -1908,6 +1898,133 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         );
                       },
                     ),
+                    const SizedBox(height: 16),
+                    if (_selectedMode == QuizMode.threeOut)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF131230), Color(0xFF232152)],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ACCENT_CORAL.withValues(alpha: 0.25),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: ACCENT_CORAL.withValues(alpha: 0.5),
+                                ),
+                              ),
+                              child: const Text(
+                                '🏆 공식 시즌 랭킹전 · 공정 룰',
+                                style: TextStyle(
+                                  color: Color(0xFFFDA4AF),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              '이닝별 자동 난이도 상승',
+                              style: TextStyle(
+                                color: WHITE,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '모든 유저가 동일한 조건으로 타율 경쟁!\n• 1~3회 선발(15초) → 4~6회 필승조(12초) → 7~9회 마무리(9초)',
+                              style: TextStyle(
+                                color: WHITE.withValues(alpha: 0.8),
+                                fontSize: 12,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else ...[
+                      Text(
+                        '3단계 · 난이도 선택 (연습 전용)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: isDarkMode
+                              ? Colors.white60
+                              : GRAYSCALE_LABEL_600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: const [
+                          ('all', '전체'),
+                          ('easy', '쉬움'),
+                          ('medium', '보통'),
+                          ('hard', '어려움'),
+                        ].map((d) {
+                          final isSel = _selectedDifficulty == d.$1;
+                          return Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                right: d.$1 != 'hard' ? 6 : 0,
+                              ),
+                              child: GestureDetector(
+                                onTap: () {
+                                  setSheetState(
+                                    () => _selectedDifficulty = d.$1,
+                                  );
+                                  setState(() {});
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  height: 36,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isSel
+                                        ? teamColor
+                                        : (isDarkMode
+                                              ? const Color(0xFF1F273B)
+                                              : const Color(0xFFF1F5F9)),
+                                    borderRadius: BorderRadius.circular(11),
+                                    border: Border.all(
+                                      color: isSel
+                                          ? teamColor
+                                          : (isDarkMode
+                                                ? Colors.white12
+                                                : GRAYSCALE_LABEL_200),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    d.$2,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Pretendard',
+                                      color: isSel
+                                          ? WHITE
+                                          : (isDarkMode
+                                                ? Colors.white70
+                                                : GRAYSCALE_LABEL_700),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
@@ -1926,11 +2043,18 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                           ),
                         ),
                         child: Text(
-                          '$modeLabel · $selectedCategoryLabel 시작하기 ⚾',
+                          _selectedMode == QuizMode.threeOut
+                              ? '$modeLabel · $selectedCategoryLabel 공식 랭킹전 ⚾'
+                              : '$modeLabel · $selectedCategoryLabel (${switch (_selectedDifficulty) {
+                                  'easy' => '쉬움',
+                                  'medium' => '보통',
+                                  'hard' => '어려움',
+                                  _ => '전체',
+                                }}) 시작하기 ⚾',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            fontFamily: 'kbo',
+                            fontFamily: 'Pretendard',
                           ),
                         ),
                       ),
@@ -2028,7 +2152,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
-                fontFamily: 'kbo',
+                fontFamily: 'Pretendard',
                 color: isDarkMode ? Colors.white : Colors.black87,
               ),
             ),

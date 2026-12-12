@@ -63,7 +63,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
         title: const Text(
           '명예의 전당',
           style: TextStyle(
-            fontFamily: 'kbo',
+            fontFamily: 'Pretendard',
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -243,7 +243,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                     Text(
                       'KBO HALL OF FAME',
                       style: TextStyle(
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                         color: _gold,
                         fontSize: 18.5,
                         fontWeight: FontWeight.w900,
@@ -301,12 +301,12 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                 labelColor: _bgObsidian,
                 unselectedLabelColor: Colors.white60,
                 labelStyle: const TextStyle(
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                   fontWeight: FontWeight.w900,
                   fontSize: 12.5,
                 ),
                 unselectedLabelStyle: const TextStyle(
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                   fontWeight: FontWeight.w700,
                   fontSize: 12.5,
                 ),
@@ -465,7 +465,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                     Text(
                       label,
                       style: const TextStyle(
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                         color: Colors.white,
                         fontSize: 14.5,
                         fontWeight: FontWeight.w900,
@@ -586,7 +586,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                                 Text(
                                   user.name,
                                   style: const TextStyle(
-                                    fontFamily: 'kbo',
+                                    fontFamily: 'Pretendard',
                                     color: Colors.white,
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w900,
@@ -625,7 +625,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                                 ? _formatBattingAvg(user.seasonAvg!)
                                 : '${user.score}',
                             style: const TextStyle(
-                              fontFamily: 'kbo',
+                              fontFamily: 'Pretendard',
                               color: _gold,
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
@@ -705,7 +705,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                       child: Text(
                         user.name,
                         style: const TextStyle(
-                          fontFamily: 'kbo',
+                          fontFamily: 'Pretendard',
                           color: Colors.white,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
@@ -737,7 +737,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                     ? _formatBattingAvg(user.seasonAvg!)
                     : '${user.score}',
                 style: TextStyle(
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                   color: isMe ? _gold : Colors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -836,7 +836,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
       child: Text(
         '$rank',
         style: TextStyle(
-          fontFamily: 'kbo',
+          fontFamily: 'Pretendard',
           color: textColor,
           fontSize: 13.5,
           fontWeight: FontWeight.w900,

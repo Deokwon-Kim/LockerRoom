@@ -273,9 +273,11 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
         if (b.score != a.score) return b.score.compareTo(a.score);
         return b.completedAt.compareTo(a.completedAt);
       });
-      // 랭크 재계산 (내부 리스트 기준)
+      // 랭크 재계산 (타격왕 랭킹 기준 우선, 없으면 리스트 순위)
+      final rankProvider = context.read<QuizRankingProvider>();
       for (int i = 0; i < _userItems.length; i++) {
-        _userItems[i].rank = _userTopRank + i;
+        final bkRank = rankProvider.getBattingKingRank(_userItems[i].id);
+        _userItems[i].rank = bkRank > 0 ? bkRank : (_userTopRank + i);
       }
 
       // Team 점수 업데이트 및 실제 전체 팀 순위 기준으로 윈도우 재계산
@@ -585,7 +587,7 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
                   item.battingAvgText,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontFamily: 'kbo',
+                    fontFamily: 'Pretendard',
                     color: item.isMe
                         ? Colors.white
                         : (isDarkMode
@@ -611,9 +613,9 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
     final isDarkMode =
         MediaQuery.of(context).platformBrightness == Brightness.dark;
 
-    // [수정] 카테고리 필터와 상관없이 항상 '종합' 데이터 사용
+    // 랭킹 페이지와 동일한 타율 랭킹 기준 순위 사용
     final myOverallRank = currentUserId != null
-        ? provider.getOverallRank(currentUserId)
+        ? provider.getBattingKingRank(currentUserId)
         : 0;
     final myOverallScore = currentUserId != null
         ? provider.getOverallScore(currentUserId)
@@ -697,7 +699,7 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            fontFamily: 'kbo',
+            fontFamily: 'Pretendard',
             color: isDarkMode ? WHITE : GRAYSCALE_LABEL_800,
           ),
         ),
@@ -849,7 +851,7 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  fontFamily: 'kbo',
+                  fontFamily: 'Pretendard',
                   color: isDarkMode ? WHITE : GRAYSCALE_LABEL_900,
                 ),
               ),

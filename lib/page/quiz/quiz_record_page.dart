@@ -57,7 +57,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
         title: Text(
           '나의 타격 기록',
           style: TextStyle(
-            fontFamily: 'kbo',
+            fontFamily: 'Pretendard',
             fontWeight: FontWeight.bold,
             fontSize: 18,
             color: isDarkMode ? Colors.white : const Color(0xFF141B2D),
@@ -88,7 +88,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
                     style: TextStyle(
                       fontSize: 16,
                       color: isDarkMode ? Colors.white38 : GRAYSCALE_LABEL_600,
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -217,7 +217,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
                   Text(
                     careerAvgStr,
                     style: const TextStyle(
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                       fontSize: 34,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFFFDE68A),
@@ -262,7 +262,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
                     Text(
                       '🔥 $bestCombo연타',
                       style: const TextStyle(
-                        fontFamily: 'kbo',
+                        fontFamily: 'Pretendard',
                         fontSize: 14.5,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
@@ -522,7 +522,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
                   Text(
                     avgStr,
                     style: TextStyle(
-                      fontFamily: 'kbo',
+                      fontFamily: 'Pretendard',
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
                       color: badgeFg,
