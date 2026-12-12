@@ -103,6 +103,15 @@ class _MateChecklistPageState extends State<MateChecklistPage> {
 
   Future<void> _shareImage() async {
     try {
+      final box = context.findRenderObject() as RenderBox?;
+      final origin =
+          (box != null &&
+              box.hasSize &&
+              box.size.width > 0 &&
+              box.size.height > 0)
+          ? box.localToGlobal(Offset.zero) & box.size
+          : const Rect.fromLTWH(0, 0, 1, 1);
+
       final bytes = await _screenshotController.capture(pixelRatio: 3.0);
       if (bytes == null) return;
       final dir = await getTemporaryDirectory();
@@ -110,9 +119,11 @@ class _MateChecklistPageState extends State<MateChecklistPage> {
         '${dir.path}/ilu_mate_checklist_${DateTime.now().millisecondsSinceEpoch}.png',
       );
       await file.writeAsBytes(bytes);
-      await Share.shareXFiles([
-        XFile(file.path),
-      ], text: '나의 야구 직관메이트 체크리스트 #iLU');
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: '나의 야구 직관메이트 체크리스트 #iLU',
+        sharePositionOrigin: origin,
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
