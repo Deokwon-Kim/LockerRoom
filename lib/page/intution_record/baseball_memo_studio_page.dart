@@ -132,11 +132,11 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text(
-          '✨ PRO 떡메 · 다꾸 잠금 해제',
+          '✨ PRO 다이어리 · 다꾸 잠금 해제',
           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
         ),
         content: const Text(
-          '야구 떡메 또는 PRO 스티커가 포함되어 있어요.\n짧은 광고 1편을 보시면 이번 야구 떡메를 무료로 저장·공유할 수 있어요!',
+          '야구 다이어리 또는 PRO 스티커가 포함되어 있어요.\n짧은 광고 1편을 보시면 이번 야구 다이어리를 무료로 저장·공유할 수 있어요!',
           style: TextStyle(fontSize: 13.5, height: 1.45),
         ),
         actions: [
@@ -197,7 +197,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
       toastification.show(
         context: context,
         type: ToastificationType.success,
-        title: const Text('갤러리에 야구 떡메를 저장했어요!'),
+        title: const Text('갤러리에 야구 다이어리를 저장했어요!'),
         autoCloseDuration: const Duration(seconds: 2),
       );
     } catch (e) {
@@ -227,8 +227,8 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
 
     await showIluWatermarkShareSheet(
       context: context,
-      watermarkSubtitle: '오늘의 직관 기록 · ILU 야구떡메',
-      shareText: '📋 ${_memoData.date} ${_memoData.stadium} 직관 떡메 #ILU',
+      watermarkSubtitle: '오늘의 직관 기록 · ILU 야구 다이어리',
+      shareText: '📋 ${_memoData.date} ${_memoData.stadium} 직관 다이어리 #ILU',
       shareContent: Container(
         color: Colors.white,
         padding: const EdgeInsets.all(14),
@@ -276,7 +276,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
     toastification.show(
       context: context,
       type: ok ? ToastificationType.success : ToastificationType.error,
-      title: Text(ok ? '포토북에 야구 떡메를 담았어요!' : '포토북 저장 실패'),
+      title: Text(ok ? '포토북에 야구 다이어리를 담았어요!' : '포토북 저장 실패'),
       autoCloseDuration: const Duration(seconds: 2),
     );
   }
@@ -299,7 +299,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          '야구 떡메 스튜디오',
+          '야구 다이어리 스튜디오',
           style: TextStyle(
             color: Colors.white,
             fontSize: 16,
@@ -495,7 +495,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
 
   Widget _buildBottomDock(Color teamColor, DakkuLayer? selectedLayer) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
-    const tabs = ['떡메·컬러', '야구어록', '구장푸드', '실밥마테'];
+    const tabs = ['다이어리·컬러', '야구어록', '구장푸드', '실밥마테'];
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
@@ -669,7 +669,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
           child: Row(
             children: [
               Text(
-                '떡메 컬러',
+                '다이어리 컬러',
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
@@ -1156,7 +1156,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              '📋 떡메 위에서 바로 수정',
+                              '📋 다이어리 위에서 바로 수정',
                               style: TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w900,

@@ -4438,7 +4438,7 @@ class _PageLeaf extends StatelessWidget {
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(
-                              '📋 떡메',
+                              '📋 다이어리',
                               style: TextStyle(
                                 color: teamColor,
                                 fontSize: 8,

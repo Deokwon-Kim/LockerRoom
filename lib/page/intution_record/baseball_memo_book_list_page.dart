@@ -63,7 +63,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
       final teamColorVal = team?.color.toARGB32() ?? BUTTON.toARGB32();
       final defaultBook = BaseballMemoBook(
         id: 'book_${now.millisecondsSinceEpoch}',
-        title: '${now.year} 시즌 직관 떡메북',
+        title: '${now.year} 시즌 직관 다이어리',
         coverTheme: BaseballMemoCoverTheme.teamMatte,
         defaultMemoType: BaseballMemoType.gingham,
         defaultPaperColorValue: team != null
@@ -119,7 +119,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
     final team = context.read<TeamProvider>().selectedTeam;
     final teamColor = team?.color ?? BUTTON;
     final titleCtrl = TextEditingController(
-      text: '${DateTime.now().year} 원정 직관 떡메북',
+      text: '${DateTime.now().year} 원정 직관 다이어리',
     );
     var selectedCover = BaseballMemoCoverTheme.teamMatte;
     var selectedDesign = BaseballMemoType.gingham;
@@ -162,7 +162,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  '새 야구 떡메북 만들기',
+                  '새 야구 다이어리 만들기',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 14),
@@ -184,7 +184,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                           TextField(
                             controller: titleCtrl,
                             decoration: InputDecoration(
-                              hintText: '떡메북 이름',
+                              hintText: '다이어리 이름',
                               filled: true,
                               fillColor: const Color(0xFFF8FAFC),
                               contentPadding: const EdgeInsets.symmetric(
@@ -240,7 +240,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  '기본 떡메 디자인',
+                  '기본 다이어리 디자인',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
@@ -288,7 +288,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  '기본 떡메 색상',
+                  '기본 다이어리 색상',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
@@ -364,7 +364,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                     final newBook = BaseballMemoBook(
                       id: 'book_${now.millisecondsSinceEpoch}',
                       title: titleCtrl.text.trim().isEmpty
-                          ? '새 야구 떡메북'
+                          ? '새 야구 다이어리'
                           : titleCtrl.text.trim(),
                       coverTheme: selectedCover,
                       defaultMemoType: selectedDesign,
@@ -386,7 +386,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                     ),
                   ),
                   child: const Text(
-                    '떡메북 생성하기',
+                    '다이어리 생성하기',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -421,7 +421,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
-          '내 야구 떡메북',
+          '내 야구 다이어리',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
         ),
         actions: [
@@ -431,7 +431,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
               onPressed: _showCreateBookSheet,
               icon: const Icon(Icons.add_rounded, size: 17),
               label: const Text(
-                '새 떡메북',
+                '새 다이어리',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
               ),
               style: ElevatedButton.styleFrom(
@@ -474,7 +474,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '$teamName 직관 떡메북',
+                                  '$teamName 직관 다이어리',
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 15,
@@ -574,7 +574,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                                     ),
                                     const SizedBox(height: 8),
                                     const Text(
-                                      '새 떡메북 만들기',
+                                      '새 다이어리 만들기',
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w800,

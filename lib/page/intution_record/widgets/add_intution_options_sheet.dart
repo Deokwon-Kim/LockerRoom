@@ -136,7 +136,7 @@ void showAddIntutionOptionsSheet(BuildContext context) {
                   child: const Icon(Icons.note_alt_outlined, color: BLACK),
                 ),
                 title: const Text(
-                  '야구 떡메북',
+                  '야구 다이어리',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 subtitle: const Text(

@@ -180,7 +180,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
           ),
           content: const Text(
-            '선택하신 레이아웃 또는 야구 다꾸(푸드·어록·떡메)에 PRO 전용 요소가 포함되어 있어요.\n\n짧은 광고 1편을 보시면 이번 포토북 꾸미기를 무료로 저장할 수 있어요!',
+            '선택하신 레이아웃 또는 야구 다꾸(푸드·어록·다이어리)에 PRO 전용 요소가 포함되어 있어요.\n\n짧은 광고 1편을 보시면 이번 포토북 꾸미기를 무료로 저장할 수 있어요!',
             style: TextStyle(fontSize: 13.5, height: 1.45),
           ),
           actions: [
@@ -3058,7 +3058,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        '📋 야구 떡메모지 직접 수정',
+                        '📋 야구 다이어리 직접 수정',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,

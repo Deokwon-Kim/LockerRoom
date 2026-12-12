@@ -210,7 +210,7 @@ class BaseballMemoBook {
     final rawPages = json['pages'];
     return BaseballMemoBook(
       id: json['id']?.toString() ?? '',
-      title: json['title']?.toString() ?? '야구 떡메북',
+      title: json['title']?.toString() ?? '야구 다이어리',
       coverTheme: cover,
       defaultMemoType: memoType,
       defaultPaperColorValue:

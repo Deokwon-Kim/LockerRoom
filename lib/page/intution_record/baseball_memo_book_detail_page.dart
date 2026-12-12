@@ -138,10 +138,10 @@ class _BaseballMemoBookDetailPageState
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text(
-          '이 떡메를 삭제할까요?',
+          '이 다이어리를 삭제할까요?',
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
-        content: const Text('삭제한 떡메 페이지는 복구할 수 없어요.'),
+        content: const Text('삭제한 다이어리 페이지는 복구할 수 없어요.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -172,7 +172,7 @@ class _BaseballMemoBookDetailPageState
       toastification.show(
         context: context,
         type: ToastificationType.info,
-        title: const Text('떡메 페이지를 삭제했어요'),
+        title: const Text('다이어리 페이지를 삭제했어요'),
       );
     }
   }
@@ -230,7 +230,7 @@ class _BaseballMemoBookDetailPageState
                 onPressed: _addNewPage,
                 icon: const Icon(Icons.add_rounded, size: 17),
                 label: const Text(
-                  '새 떡메',
+                  '새 페이지',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -359,12 +359,12 @@ class _BaseballMemoBookDetailPageState
             ),
             const SizedBox(height: 14),
             const Text(
-              '아직 채워진 떡메가 없어요',
+              '아직 채워진 페이지가 없어요',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 6),
             Text(
-              '오늘 직관한 경기 스코어와 라인업을\n이 떡메북의 첫 장으로 기록해보세요!',
+              '오늘 직관한 경기 스코어와 라인업을\n이 다이어리의 첫 장으로 기록해보세요!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -377,7 +377,7 @@ class _BaseballMemoBookDetailPageState
               onPressed: _addNewPage,
               icon: const Icon(Icons.add_rounded),
               label: const Text(
-                '첫 직관 떡메 추가하기',
+                '첫 직관 다이어리 추가하기',
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
               style: ElevatedButton.styleFrom(

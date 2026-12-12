@@ -484,7 +484,7 @@ class _CreativeStudioStrip extends StatelessWidget {
       ),
       (
         emoji: '📋',
-        title: '떡메북',
+        title: '다이어리',
         sub: '스코어·일기',
         tint: const Color(0xFFFEFCE8),
         onTap: () => Navigator.push(

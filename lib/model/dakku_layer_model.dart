@@ -399,7 +399,7 @@ enum BaseballMemoType {
   pinstripe('핀스트라이프', isPro: true),
   nightBoard('야간 전광판', isPro: true),
   gridTape('모눈+테이프', isPro: true),
-  ground('그라운드 떡메', isPro: true);
+  ground('그라운드 다이어리', isPro: true);
 
   final String label;
   final bool isPro;

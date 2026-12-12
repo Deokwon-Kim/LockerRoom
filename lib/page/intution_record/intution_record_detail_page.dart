@@ -836,7 +836,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
                     );
                   },
                   icon: const Icon(Icons.note_alt_outlined, size: 16),
-                  label: const Text('야구 떡메'),
+                  label: const Text('야구 다이어리'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: WHITE,
                     side: BorderSide(color: WHITE.withValues(alpha: 0.28)),
