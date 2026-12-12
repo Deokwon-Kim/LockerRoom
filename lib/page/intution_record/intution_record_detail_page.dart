@@ -15,6 +15,7 @@ import 'package:lockerroom/model/comment_model.dart';
 import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/page/intution_record/_ticket_stub_tile.dart';
 import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
+import 'package:lockerroom/page/intution_record/baseball_memo_studio_page.dart';
 import 'package:lockerroom/page/intution_record/ticker_camera_scan_page.dart';
 import 'package:lockerroom/provider/comment_provider.dart';
 import 'package:lockerroom/provider/intution_record_provider.dart';
@@ -810,6 +811,37 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
                     side: BorderSide(color: WHITE.withValues(alpha: 0.28)),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
+                      vertical: 9,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BaseballMemoStudioPage(
+                          initialDate: attendance.date,
+                          initialStadium: attendance.stadium,
+                          initialHomeTeam: attendance.myTeam,
+                          initialAwayTeam: attendance.oppTeam,
+                          initialHomeScore: attendance.myScore,
+                          initialAwayScore: attendance.opponentScore,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.note_alt_outlined, size: 16),
+                  label: const Text('야구 떡메'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: WHITE,
+                    side: BorderSide(color: WHITE.withValues(alpha: 0.28)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
                       vertical: 9,
                     ),
                     shape: RoundedRectangleBorder(

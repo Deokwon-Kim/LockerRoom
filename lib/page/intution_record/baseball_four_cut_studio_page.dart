@@ -10,7 +10,9 @@ import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/model/dakku_layer_model.dart';
 import 'package:lockerroom/model/team_model.dart';
+import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dart';
 import 'package:lockerroom/page/intution_record/widgets/jersey_back_stage_layer.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
@@ -825,6 +827,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   String _selectedSticker = '🧚‍♀️ 승요 등판';
   int _activeTab = 0; // 0: 프레임, 1: 컬러·구단, 2: 스티커·문구
   bool _isExporting = false;
+  List<DakkuLayer> _dakkuLayers = [];
+  String? _selectedDakkuLayerId;
+  int _dakkuTabIdx = 0; // 0: 야구어록, 1: 구장푸드, 2: 실밥마테
 
   // 내 배경사진 DIY 상태
   static const String _customPresetsPrefKey = 'four_cut_custom_photo_presets_v1';
@@ -1292,6 +1297,52 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     return file;
   }
 
+  Future<void> _saveFourCutToPhotobook() async {
+    if (_isExporting) return;
+    final tbProvider = context.read<TicketBookProvider>();
+    if (!tbProvider.canAddPhoto) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.info,
+        title: const Text('무료 포토북 저장 한도에 도달했습니다'),
+        description: const Text('ILU PRO로 무제한 포토북 저장이 가능합니다.'),
+      );
+      return;
+    }
+    setState(() {
+      _selectedDakkuLayerId = null;
+      _isExporting = true;
+    });
+    await Future.delayed(const Duration(milliseconds: 50));
+    File? file;
+    try {
+      file = await _renderFourCutToFile();
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+    if (file == null || !mounted) return;
+
+    final now = DateTime.now();
+    final dateStr =
+        '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
+    final ok = await tbProvider.addTicket(
+      imageFile: file,
+      date: dateStr,
+      bookType: 'photo',
+      slotIndex: tbProvider.nextEmptyPhotoSlotIndex,
+      memo: _commentController.text.trim().isNotEmpty
+          ? _commentController.text.trim()
+          : '야구 네컷 직관 기록',
+    );
+    if (!mounted) return;
+    toastification.show(
+      context: context,
+      type: ok ? ToastificationType.success : ToastificationType.error,
+      title: Text(ok ? '포토북에 야구 네컷을 담았어요!' : '포토북 저장에 실패했습니다'),
+      autoCloseDuration: const Duration(seconds: 2),
+    );
+  }
+
   Future<void> _handleExternalShare() async {
     if (_isExporting) return;
     setState(() => _isExporting = true);
@@ -1561,7 +1612,44 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                       fit: BoxFit.contain,
                       child: RepaintBoundary(
                         key: _captureKey,
-                        child: _buildFourCutFrame(team),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            _buildFourCutFrame(team),
+                            if (_dakkuLayers.isNotEmpty)
+                              Positioned.fill(
+                                child: DakkuCanvasOverlay(
+                                  layers: _dakkuLayers,
+                                  interactive: true,
+                                  selectedLayerId: _selectedDakkuLayerId,
+                                  onSelectLayer: (id) {
+                                    setState(() => _selectedDakkuLayerId = id);
+                                  },
+                                  onUpdateLayer: (updated) {
+                                    setState(() {
+                                      _dakkuLayers = _dakkuLayers
+                                          .map(
+                                            (l) => l.id == updated.id
+                                                ? updated
+                                                : l,
+                                          )
+                                          .toList();
+                                    });
+                                  },
+                                  onDeleteLayer: (id) {
+                                    setState(() {
+                                      _dakkuLayers = _dakkuLayers
+                                          .where((l) => l.id != id)
+                                          .toList();
+                                      if (_selectedDakkuLayerId == id) {
+                                        _selectedDakkuLayerId = null;
+                                      }
+                                    });
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -1588,6 +1676,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                         accentColor: accentColor,
                       ),
                       if (_filledPhotoCount > 0) ...[
+                        const SizedBox(width: 8),
+                        _buildStageActionPill(
+                          icon: Icons.auto_stories_outlined,
+                          label: '포토북 담기',
+                          onTap: _saveFourCutToPhotobook,
+                          accentColor: accentColor,
+                        ),
                         const SizedBox(width: 8),
                         _buildStageActionPill(
                           icon: Icons.refresh_rounded,
@@ -4234,8 +4329,153 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               );
             }).toList(),
           ),
+          const SizedBox(height: 14),
+          _buildFourCutDakkuTray(accentColor),
         ],
       ),
+    );
+  }
+
+  Widget _buildFourCutDakkuTray(Color accentColor) {
+    const tabs = ['야구어록', '구장푸드', '실밥마테'];
+    final items = switch (_dakkuTabIdx) {
+      0 => DakkuStickerCatalog.quotes,
+      1 => DakkuStickerCatalog.foods,
+      _ => DakkuStickerCatalog.tapes,
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '네컷 자유 야구 다꾸 (${_dakkuLayers.length}개)',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: context.textPrimary,
+              ),
+            ),
+            if (_dakkuLayers.isNotEmpty)
+              GestureDetector(
+                onTap: () => setState(() {
+                  _dakkuLayers = [];
+                  _selectedDakkuLayerId = null;
+                }),
+                child: Text(
+                  '스티커 비우기',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: accentColor,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: List.generate(tabs.length, (i) {
+            final sel = _dakkuTabIdx == i;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _dakkuTabIdx = i),
+                child: Container(
+                  margin: EdgeInsets.only(right: i < 2 ? 6 : 0),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: sel ? accentColor : context.bgColor,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: sel ? accentColor : context.borderColor,
+                    ),
+                  ),
+                  child: Text(
+                    tabs[i],
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: sel ? Colors.white : context.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 50,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 7),
+            itemBuilder: (_, idx) {
+              final item = items[idx];
+              return GestureDetector(
+                onTap: () {
+                  final nextZ = _dakkuLayers.isEmpty
+                      ? 1
+                      : (_dakkuLayers.map((e) => e.zIndex).reduce(math.max) +
+                            1);
+                  final layer = DakkuLayer(
+                    id: 'fc_${DateTime.now().microsecondsSinceEpoch}',
+                    type: item.type,
+                    presetId: item.id,
+                    nx: 0.5,
+                    ny: 0.5,
+                    rotation: item.type == DakkuLayerType.tape ? -0.14 : 0.0,
+                    zIndex: nextZ,
+                    isPro: item.isPro,
+                  );
+                  setState(() {
+                    _dakkuLayers = [..._dakkuLayers, layer];
+                    _selectedDakkuLayerId = layer.id;
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.bgColor,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: context.borderColor),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        item.emoji != null
+                            ? '${item.emoji} ${item.label}'
+                            : item.label.replaceAll('\n', ' '),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: context.textPrimary,
+                        ),
+                      ),
+                      if (item.stadiumTag != null)
+                        Text(
+                          item.stadiumTag!,
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            color: accentColor,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:lockerroom/model/dakku_layer_model.dart';
 
 enum TicketBookBgTheme {
   clean,
@@ -115,6 +116,8 @@ class TicketBookThemeConfig {
   final double photoDiyBlur;
   final PhotoDiyTint photoDiyTint;
   final double photoDiyTintOpacity;
+  final List<DakkuLayer> photoDakkuLayers;
+  final BaseballMemoData? baseballMemo;
 
   const TicketBookThemeConfig({
     this.bgTheme = TicketBookBgTheme.ground,
@@ -137,6 +140,8 @@ class TicketBookThemeConfig {
     this.photoDiyBlur = 4.0,
     this.photoDiyTint = PhotoDiyTint.glass,
     this.photoDiyTintOpacity = 0.55,
+    this.photoDakkuLayers = const [],
+    this.baseballMemo,
   });
 
   bool get isJerseyTheme =>
@@ -176,6 +181,9 @@ class TicketBookThemeConfig {
     double? photoDiyBlur,
     PhotoDiyTint? photoDiyTint,
     double? photoDiyTintOpacity,
+    List<DakkuLayer>? photoDakkuLayers,
+    BaseballMemoData? baseballMemo,
+    bool clearBaseballMemo = false,
   }) {
     return TicketBookThemeConfig(
       bgTheme: bgTheme ?? this.bgTheme,
@@ -204,6 +212,10 @@ class TicketBookThemeConfig {
       photoDiyBlur: photoDiyBlur ?? this.photoDiyBlur,
       photoDiyTint: photoDiyTint ?? this.photoDiyTint,
       photoDiyTintOpacity: photoDiyTintOpacity ?? this.photoDiyTintOpacity,
+      photoDakkuLayers: photoDakkuLayers ?? this.photoDakkuLayers,
+      baseballMemo: clearBaseballMemo
+          ? null
+          : (baseballMemo ?? this.baseballMemo),
     );
   }
 
@@ -228,6 +240,8 @@ class TicketBookThemeConfig {
     'photoDiyBlur': photoDiyBlur,
     'photoDiyTint': photoDiyTint.name,
     'photoDiyTintOpacity': photoDiyTintOpacity,
+    'photoDakkuLayers': photoDakkuLayers.map((e) => e.toJson()).toList(),
+    if (baseballMemo != null) 'baseballMemo': baseballMemo!.toJson(),
   };
 
   factory TicketBookThemeConfig.fromJson(Map<String, dynamic> json) {
@@ -293,6 +307,17 @@ class TicketBookThemeConfig {
       photoDiyTint: photoDiyTint,
       photoDiyTintOpacity:
           (json['photoDiyTintOpacity'] as num?)?.toDouble() ?? 0.55,
+      photoDakkuLayers: (json['photoDakkuLayers'] is List)
+          ? (json['photoDakkuLayers'] as List)
+                .whereType<Map>()
+                .map((m) => DakkuLayer.fromJson(Map<String, dynamic>.from(m)))
+                .toList()
+          : const [],
+      baseballMemo: json['baseballMemo'] is Map
+          ? BaseballMemoData.fromJson(
+              Map<String, dynamic>.from(json['baseballMemo'] as Map),
+            )
+          : null,
     );
   }
 

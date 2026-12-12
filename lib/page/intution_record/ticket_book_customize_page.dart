@@ -6,12 +6,16 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/model/dakku_layer_model.dart';
 import 'package:lockerroom/model/ticket_book_theme_config.dart';
+import 'package:lockerroom/page/intution_record/widgets/baseball_memo_sheet_widget.dart';
 import 'package:lockerroom/page/intution_record/widgets/binder_cover_artwork.dart';
+import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dart';
 import 'package:lockerroom/page/intution_record/widgets/jersey_back_stage_layer.dart';
 import 'package:lockerroom/page/intution_record/widgets/ticket_book_stage_background.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
+import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
@@ -47,6 +51,9 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
   final ImagePicker _picker = ImagePicker();
   bool _isPreviewOpen = false;
   int _selectedTab = 0; // 0: 배경 테마, 1: 데코 레이어, 2: 표지 꾸미기, 3: 포토 데코
+  String? _selectedDakkuLayerId;
+  int _dakkuCategoryIdx = 0; // 0: 야구어록, 1: 구장푸드, 2: 실밥마테, 3: 야구떡메
+  String _foodStadiumFilter = '전체';
 
   static const List<String> _photoStickers = [
     '',
@@ -152,19 +159,55 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
 
   Future<void> _saveAndClose() async {
     final tbProvider = context.read<TicketBookProvider>();
-    if (!tbProvider.isPro &&
+    final hasProDakku = _draft.photoDakkuLayers.any((l) => l.isPro);
+    final hasProMemo = _draft.baseballMemo?.type.isPro ?? false;
+    final needsPro =
+        !tbProvider.isPro &&
         widget.initialPhotoMode &&
-        (_draft.photoPageLayout.isPro || _draft.photoSlotStyle.isPro)) {
-      toastification.show(
+        (_draft.photoPageLayout.isPro ||
+            _draft.photoSlotStyle.isPro ||
+            hasProDakku ||
+            hasProMemo);
+    if (needsPro) {
+      final unlockByAd = await showDialog<bool>(
         context: context,
-        type: ToastificationType.info,
-        title: Text(
-          '${_draft.photoPageLayout.isPro ? _draft.photoPageLayout.label : _draft.photoSlotStyle.label}은(는) ILU PRO 전용입니다',
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text(
+            '✨ PRO 꾸미기 잠금 해제',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+          ),
+          content: const Text(
+            '선택하신 레이아웃 또는 야구 다꾸(푸드·어록·떡메)에 PRO 전용 요소가 포함되어 있어요.\n\n짧은 광고 1편을 보시면 이번 포토북 꾸미기를 무료로 저장할 수 있어요!',
+            style: TextStyle(fontSize: 13.5, height: 1.45),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('취소'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('🎬 광고 보고 저장하기'),
+            ),
+          ],
         ),
-        description: const Text('미리보기로 체험 후 ILU PRO에서 바로 적용할 수 있어요!'),
-        autoCloseDuration: const Duration(seconds: 3),
       );
-      return;
+      if (unlockByAd != true || !mounted) return;
+      final rewarded = await RewardedAdService.instance.showRewardedAd();
+      if (!mounted) return;
+      if (!rewarded) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.info,
+          title: const Text('광고를 불러오지 못했습니다'),
+          description: const Text('잠시 후 다시 시도해주세요.'),
+          autoCloseDuration: const Duration(seconds: 2),
+        );
+        return;
+      }
     }
     await tbProvider.updateThemeConfig(
       _draft,
@@ -886,7 +929,14 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                           children: [
                             Expanded(
                               child: isPhotoTab
-                                  ? buildPhotoPreviewSlots()
+                                  ? ((_dakkuCategoryIdx == 3 &&
+                                            (_draft.baseballMemo?.isEnabled ??
+                                                false))
+                                        ? BaseballMemoSheetWidget(
+                                            data: _draft.baseballMemo!,
+                                            compact: true,
+                                          )
+                                        : buildPhotoPreviewSlots())
                                   : Container(
                                       width: double.infinity,
                                       decoration: BoxDecoration(
@@ -975,6 +1025,40 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                           ],
                         ),
                       ),
+                      if (isPhotoTab && _draft.photoDakkuLayers.isNotEmpty)
+                        Positioned.fill(
+                          child: DakkuCanvasOverlay(
+                            layers: _draft.photoDakkuLayers,
+                            interactive: true,
+                            selectedLayerId: _selectedDakkuLayerId,
+                            onSelectLayer: (id) {
+                              setState(() => _selectedDakkuLayerId = id);
+                            },
+                            onUpdateLayer: (updated) {
+                              setState(() {
+                                _draft = _draft.copyWith(
+                                  photoDakkuLayers: _draft.photoDakkuLayers
+                                      .map(
+                                        (l) => l.id == updated.id ? updated : l,
+                                      )
+                                      .toList(),
+                                );
+                              });
+                            },
+                            onDeleteLayer: (id) {
+                              setState(() {
+                                _draft = _draft.copyWith(
+                                  photoDakkuLayers: _draft.photoDakkuLayers
+                                      .where((l) => l.id != id)
+                                      .toList(),
+                                );
+                                if (_selectedDakkuLayerId == id) {
+                                  _selectedDakkuLayerId = null;
+                                }
+                              });
+                            },
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -1055,6 +1139,40 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                           ),
                         ),
                       ),
+                      if (isPhotoTab && _draft.photoDakkuLayers.isNotEmpty)
+                        Positioned.fill(
+                          child: DakkuCanvasOverlay(
+                            layers: _draft.photoDakkuLayers,
+                            interactive: true,
+                            selectedLayerId: _selectedDakkuLayerId,
+                            onSelectLayer: (id) {
+                              setState(() => _selectedDakkuLayerId = id);
+                            },
+                            onUpdateLayer: (updated) {
+                              setState(() {
+                                _draft = _draft.copyWith(
+                                  photoDakkuLayers: _draft.photoDakkuLayers
+                                      .map(
+                                        (l) => l.id == updated.id ? updated : l,
+                                      )
+                                      .toList(),
+                                );
+                              });
+                            },
+                            onDeleteLayer: (id) {
+                              setState(() {
+                                _draft = _draft.copyWith(
+                                  photoDakkuLayers: _draft.photoDakkuLayers
+                                      .where((l) => l.id != id)
+                                      .toList(),
+                                );
+                                if (_selectedDakkuLayerId == id) {
+                                  _selectedDakkuLayerId = null;
+                                }
+                              });
+                            },
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -2438,7 +2556,718 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
             ),
           ),
         ),
+        const SizedBox(height: 10),
+        _buildBaseballDakkuSection(teamColor),
       ],
+    );
+  }
+
+  Widget _buildBaseballDakkuSection(Color teamColor) {
+    final isPro = context.watch<TicketBookProvider>().isPro;
+    const catLabels = ['야구어록', '구장푸드', '실밥마테'];
+    const stadiumFilters = [
+      '전체',
+      '공통',
+      '잠실',
+      '문학',
+      '수원',
+      '고척',
+      '대전',
+      '대구',
+      '광주',
+      '사직',
+      '창원',
+    ];
+
+    final selectedLayer = _draft.photoDakkuLayers
+        .where((l) => l.id == _selectedDakkuLayerId)
+        .firstOrNull;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '야구 다꾸 스튜디오 (${_draft.photoDakkuLayers.length}개 배치)',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: context.textSecondary,
+              ),
+            ),
+            if (_draft.photoDakkuLayers.isNotEmpty)
+              GestureDetector(
+                onTap: () => setState(() {
+                  _draft = _draft.copyWith(photoDakkuLayers: const []);
+                  _selectedDakkuLayerId = null;
+                }),
+                child: Text(
+                  '스티커 전체 삭제',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: teamColor,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: List.generate(catLabels.length, (i) {
+            final active = _dakkuCategoryIdx == i;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _dakkuCategoryIdx = i),
+                child: Container(
+                  margin: EdgeInsets.only(right: i < 2 ? 5 : 0),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: active ? teamColor : context.bgColor,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: active ? teamColor : context.borderColor,
+                    ),
+                  ),
+                  child: Text(
+                    catLabels[i],
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: active ? Colors.white : context.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+        if (selectedLayer != null) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: teamColor.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  '크기',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: teamColor,
+                  ),
+                ),
+                Expanded(
+                  child: Slider(
+                    value: selectedLayer.scale.clamp(0.6, 1.8),
+                    min: 0.6,
+                    max: 1.8,
+                    activeColor: teamColor,
+                    onChanged: (v) {
+                      setState(() {
+                        _draft = _draft.copyWith(
+                          photoDakkuLayers: _draft.photoDakkuLayers
+                              .map(
+                                (l) => l.id == selectedLayer.id
+                                    ? l.copyWith(scale: v)
+                                    : l,
+                              )
+                              .toList(),
+                        );
+                      });
+                    },
+                  ),
+                ),
+                Text(
+                  '회전',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: teamColor,
+                  ),
+                ),
+                Expanded(
+                  child: Slider(
+                    value: selectedLayer.rotation.clamp(-0.6, 0.6),
+                    min: -0.6,
+                    max: 0.6,
+                    activeColor: teamColor,
+                    onChanged: (v) {
+                      setState(() {
+                        _draft = _draft.copyWith(
+                          photoDakkuLayers: _draft.photoDakkuLayers
+                              .map(
+                                (l) => l.id == selectedLayer.id
+                                    ? l.copyWith(rotation: v)
+                                    : l,
+                              )
+                              .toList(),
+                        );
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 7),
+        if (_dakkuCategoryIdx == 1) ...[
+          SizedBox(
+            height: 24,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: stadiumFilters.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 5),
+              itemBuilder: (_, idx) {
+                final st = stadiumFilters[idx];
+                final sel = _foodStadiumFilter == st;
+                return GestureDetector(
+                  onTap: () => setState(() => _foodStadiumFilter = st),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: sel ? const Color(0xFF141B2D) : context.bgColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      st,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: sel ? Colors.white : context.textSecondary,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
+        _buildDakkuPresetTray(teamColor, isPro),
+      ],
+    );
+  }
+
+  Widget _buildDakkuPresetTray(Color teamColor, bool isPro) {
+    final List<DakkuPresetItem> items = switch (_dakkuCategoryIdx) {
+      0 => DakkuStickerCatalog.quotes,
+      1 =>
+        _foodStadiumFilter == '전체'
+            ? DakkuStickerCatalog.foods
+            : DakkuStickerCatalog.foods
+                  .where((f) => f.stadiumTag == _foodStadiumFilter)
+                  .toList(),
+      _ => DakkuStickerCatalog.tapes,
+    };
+
+    return SizedBox(
+      height: 54,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 7),
+        itemBuilder: (_, idx) {
+          final item = items[idx];
+          return GestureDetector(
+            onTap: () {
+              final nextZ = _draft.photoDakkuLayers.isEmpty
+                  ? 1
+                  : (_draft.photoDakkuLayers
+                            .map((e) => e.zIndex)
+                            .reduce(math.max) +
+                        1);
+              final newLayer = DakkuLayer(
+                id: 'dk_${DateTime.now().microsecondsSinceEpoch}',
+                type: item.type,
+                presetId: item.id,
+                nx: 0.45 + (idx % 3) * 0.05,
+                ny: 0.40 + (idx % 2) * 0.08,
+                rotation: item.type == DakkuLayerType.tape ? -0.14 : 0.0,
+                zIndex: nextZ,
+                isPro: item.isPro,
+              );
+              setState(() {
+                _draft = _draft.copyWith(
+                  photoDakkuLayers: [..._draft.photoDakkuLayers, newLayer],
+                );
+                _selectedDakkuLayerId = newLayer.id;
+              });
+            },
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.bgColor,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: context.borderColor),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        item.emoji != null
+                            ? '${item.emoji} ${item.label}'
+                            : item.label.replaceAll('\n', ' '),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: context.textPrimary,
+                        ),
+                      ),
+                      if (item.stadiumTag != null)
+                        Text(
+                          item.stadiumTag!,
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            color: teamColor,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (item.isPro && !isPro)
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF141B2D),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'PRO',
+                        style: TextStyle(
+                          fontSize: 8,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFFFFD875),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildBaseballMemoControls(Color teamColor, bool isPro) {
+    final currentMemo = _draft.baseballMemo ?? const BaseballMemoData();
+    final currentType = _draft.baseballMemo?.type ?? BaseballMemoType.none;
+    const colorPresets = [
+      (label: '핑크', paper: 0xFFFFF5F7, accent: 0xFFD6335C),
+      (label: '스카이', paper: 0xFFEFF6FF, accent: 0xFF2563EB),
+      (label: '피치', paper: 0xFFFFFBEB, accent: 0xFFD97706),
+      (label: '라임', paper: 0xFFD9E85B, accent: 0xFF4D7C0F),
+      (label: '화이트', paper: 0xFFFFFFFF, accent: 0xFF1E293B),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: BaseballMemoType.values.map((t) {
+            final sel = currentType == t;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    if (t == BaseballMemoType.none) {
+                      _draft = _draft.copyWith(clearBaseballMemo: true);
+                    } else {
+                      final prev =
+                          _draft.baseballMemo ?? const BaseballMemoData();
+                      _draft = _draft.copyWith(
+                        baseballMemo: prev.copyWith(type: t),
+                      );
+                    }
+                  });
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 9,
+                    horizontal: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: sel
+                        ? teamColor.withValues(alpha: 0.1)
+                        : context.bgColor,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: sel ? teamColor : context.borderColor,
+                    ),
+                  ),
+                  child: Text(
+                    t.isPro && !isPro ? '${t.label} (PRO)' : t.label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: sel ? teamColor : context.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        if (currentType != BaseballMemoType.none) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              ...colorPresets.map((c) {
+                final sel = currentMemo.paperColorValue == c.paper;
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _draft = _draft.copyWith(
+                        baseballMemo: currentMemo.copyWith(
+                          paperColorValue: c.paper,
+                          accentColorValue: c.accent,
+                        ),
+                      );
+                    });
+                  },
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    margin: const EdgeInsets.only(right: 6),
+                    decoration: BoxDecoration(
+                      color: Color(c.paper),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: sel ? teamColor : Colors.grey.shade400,
+                        width: sel ? 2.2 : 1,
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              const Spacer(),
+              ElevatedButton.icon(
+                onPressed: () =>
+                    _openBaseballMemoEditorSheet(currentMemo, teamColor),
+                icon: const Icon(Icons.edit_note_rounded, size: 15),
+                label: const Text(
+                  '스코어·라인업·일기 수정',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: teamColor,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _openBaseballMemoEditorSheet(
+    BaseballMemoData initial,
+    Color teamColor,
+  ) async {
+    final dateCtrl = TextEditingController(text: initial.date);
+    final stadiumCtrl = TextEditingController(text: initial.stadium);
+    final awayNameCtrl = TextEditingController(text: initial.awayTeam);
+    final homeNameCtrl = TextEditingController(text: initial.homeTeam);
+    final awayInningCtrls = List.generate(
+      9,
+      (i) => TextEditingController(
+        text: i < initial.awayInnings.length ? initial.awayInnings[i] : '0',
+      ),
+    );
+    final homeInningCtrls = List.generate(
+      9,
+      (i) => TextEditingController(
+        text: i < initial.homeInnings.length ? initial.homeInnings[i] : '0',
+      ),
+    );
+    final lineupCtrls = List.generate(
+      10,
+      (i) => TextEditingController(
+        text: i < initial.lineup.length ? initial.lineup[i] : '',
+      ),
+    );
+    final memoCtrl = TextEditingController(text: initial.memoText);
+
+    int sumInnings(List<TextEditingController> ctrls) {
+      int total = 0;
+      for (final c in ctrls) {
+        total += int.tryParse(c.text.trim()) ?? 0;
+      }
+      return total;
+    }
+
+    final saved = await showModalBottomSheet<BaseballMemoData>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(ctx).viewInsets.bottom,
+          ),
+          child: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+            ),
+            decoration: BoxDecoration(
+              color: Theme.of(ctx).cardColor,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+            ),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 14, 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        '📋 야구 떡메모지 직접 수정',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          final awayInnings = awayInningCtrls
+                              .map(
+                                (c) =>
+                                    c.text.trim().isEmpty ? '0' : c.text.trim(),
+                              )
+                              .toList();
+                          final homeInnings = homeInningCtrls
+                              .map(
+                                (c) =>
+                                    c.text.trim().isEmpty ? '0' : c.text.trim(),
+                              )
+                              .toList();
+                          final next = initial.copyWith(
+                            date: dateCtrl.text.trim(),
+                            stadium: stadiumCtrl.text.trim(),
+                            awayTeam: awayNameCtrl.text.trim(),
+                            homeTeam: homeNameCtrl.text.trim(),
+                            awayInnings: awayInnings,
+                            homeInnings: homeInnings,
+                            awayScore: sumInnings(awayInningCtrls),
+                            homeScore: sumInnings(homeInningCtrls),
+                            lineup: lineupCtrls
+                                .map((c) => c.text.trim())
+                                .toList(),
+                            memoText: memoCtrl.text.trim(),
+                          );
+                          Navigator.pop(ctx, next);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: teamColor,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                        child: const Text('적용'),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: dateCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: '날짜',
+                                  isDense: true,
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: stadiumCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: '구장',
+                                  isDense: true,
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          '스코어보드 (팀명 · 1~9회)',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _buildInningEditorRow(awayNameCtrl, awayInningCtrls),
+                        const SizedBox(height: 6),
+                        _buildInningEditorRow(homeNameCtrl, homeInningCtrls),
+                        const SizedBox(height: 14),
+                        const Text(
+                          '선발 라인업 (1~9번 · P)',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 6,
+                                crossAxisSpacing: 8,
+                                childAspectRatio: 3.4,
+                              ),
+                          itemCount: 10,
+                          itemBuilder: (_, idx) {
+                            final label = idx == 9 ? 'P(투수)' : '${idx + 1}번';
+                            return TextField(
+                              controller: lineupCtrls[idx],
+                              style: const TextStyle(fontSize: 12),
+                              decoration: InputDecoration(
+                                labelText: label,
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                border: const OutlineInputBorder(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          '오늘의 직관 일기',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: memoCtrl,
+                          maxLines: 3,
+                          decoration: const InputDecoration(
+                            hintText: '오늘 직관 소감을 적어보세요!',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (saved != null && mounted) {
+      setState(() {
+        _draft = _draft.copyWith(baseballMemo: saved);
+      });
+    }
+  }
+
+  Widget _buildInningEditorRow(
+    TextEditingController teamCtrl,
+    List<TextEditingController> inningCtrls,
+  ) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 58,
+            child: TextField(
+              controller: teamCtrl,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          ...List.generate(9, (i) {
+            return Container(
+              width: 30,
+              margin: const EdgeInsets.only(right: 3),
+              child: TextField(
+                controller: inningCtrls[i],
+                textAlign: TextAlign.center,
+                maxLength: 2,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                decoration: InputDecoration(
+                  counterText: '',
+                  labelText: '${i + 1}',
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 6,
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 }

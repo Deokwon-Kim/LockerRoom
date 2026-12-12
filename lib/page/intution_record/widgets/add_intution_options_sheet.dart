@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
+import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart';
 import 'package:lockerroom/page/intution_record/ticker_camera_scan_page.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
@@ -116,6 +118,76 @@ void showAddIntutionOptionsSheet(BuildContext context) {
                     context,
                     MaterialPageRoute(
                       builder: (_) => const IntutionRecordUploadPage(),
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 8),
+
+              // 옵션 3: 야구 떡메 만들기
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFEFCE8),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.note_alt_outlined, color: BLACK),
+                ),
+                title: const Text(
+                  '야구 떡메북',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text(
+                  '다이아몬드 북 · 스코어보드 · 선발 라인업 · 직관 일기',
+                  style: TextStyle(fontSize: 12, color: GRAYSCALE_LABEL_600),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  color: GRAYSCALE_LABEL_400,
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const BaseballMemoBookListPage(),
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 8),
+
+              // 옵션 4: 야구 네컷 만들기
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF3E8FF),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.photo_filter_outlined, color: BLACK),
+                ),
+                title: const Text(
+                  '야구 네컷 만들기',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text(
+                  '구단 네컷 프레임 + 어록·푸드 스티커',
+                  style: TextStyle(fontSize: 12, color: GRAYSCALE_LABEL_600),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  color: GRAYSCALE_LABEL_400,
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const BaseballFourCutStudioPage(),
                     ),
                   );
                 },

@@ -18,7 +18,9 @@ import 'package:lockerroom/page/intution_record/intution_record_detail_page.dart
 import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart';
 import 'package:lockerroom/page/intution_record/ticket_book_camera_page.dart';
 import 'package:lockerroom/page/intution_record/ticket_book_customize_page.dart';
+import 'package:lockerroom/page/intution_record/widgets/baseball_memo_sheet_widget.dart';
 import 'package:lockerroom/page/intution_record/widgets/binder_cover_artwork.dart';
+import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dart';
 import 'package:lockerroom/page/intution_record/widgets/ticket_book_stage_background.dart';
 import 'package:lockerroom/provider/intution_record_list_provider.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
@@ -31,7 +33,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
 
 class TicketBookPage extends StatefulWidget {
-  const TicketBookPage({super.key});
+  final bool initialIsPhotoBook;
+
+  const TicketBookPage({super.key, this.initialIsPhotoBook = false});
 
   @override
   State<TicketBookPage> createState() => _TicketBookPageState();
@@ -66,13 +70,14 @@ class _TicketBookPageState extends State<TicketBookPage>
   @override
   void initState() {
     super.initState();
+    _isPhotoBook = widget.initialIsPhotoBook;
     FirebaseAnalytics.instance.logScreenView(
-      screenName: '직관기록_티켓북',
+      screenName: _isPhotoBook ? '직관기록_포토북' : '직관기록_티켓북',
       screenClass: 'TicketBookPage',
     );
     FirebaseAnalytics.instance.logEvent(
       name: 'ticket_book_view',
-      parameters: {'initial_mode': 'ticketbook'},
+      parameters: {'initial_mode': _isPhotoBook ? 'photobook' : 'ticketbook'},
     );
     _coverController = AnimationController(
       vsync: this,
@@ -4405,11 +4410,57 @@ class _PageLeaf extends StatelessWidget {
                           ),
                         ),
                       ],
+                      if (isPhotoMode &&
+                          (themeConfig.baseballMemo?.isEnabled ?? false)) ...[
+                        const SizedBox(width: 4),
+                        GestureDetector(
+                          onTap: () {
+                            showDialog<void>(
+                              context: context,
+                              builder: (ctx) => Dialog(
+                                backgroundColor: Colors.transparent,
+                                child: SizedBox(
+                                  height: 360,
+                                  child: BaseballMemoSheetWidget(
+                                    data: themeConfig.baseballMemo!,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: teamColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              '📋 떡메',
+                              style: TextStyle(
+                                color: teamColor,
+                                fontSize: 8,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
               ),
             ),
+            if (isPhotoMode && themeConfig.photoDakkuLayers.isNotEmpty)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DakkuCanvasOverlay(
+                    layers: themeConfig.photoDakkuLayers,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
