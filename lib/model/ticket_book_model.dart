@@ -13,6 +13,7 @@ class TicketBookModel {
   final String? gameId;
   final DateTime? createdAt;
   final String bookType; // 'ticket' | 'photo'
+  final String? bookId; // null이면 기본 포토북('default')
   final int? slotIndex;
   final double? aspectRatio;
 
@@ -29,6 +30,7 @@ class TicketBookModel {
     this.gameId,
     this.createdAt,
     this.bookType = 'ticket',
+    this.bookId,
     this.slotIndex,
     this.aspectRatio,
   });
@@ -63,6 +65,7 @@ class TicketBookModel {
       gameId: data['gameId']?.toString(),
       createdAt: ts is Timestamp ? ts.toDate() : null,
       bookType: (data['bookType'] ?? 'ticket').toString(),
+      bookId: data['bookId']?.toString(),
       slotIndex: rawSlot is num ? rawSlot.toInt() : int.tryParse('$rawSlot'),
       aspectRatio: rawRatio is num
           ? rawRatio.toDouble()
@@ -82,6 +85,7 @@ class TicketBookModel {
       if (result != null) 'result': result,
       if (gameId != null) 'gameId': gameId,
       'bookType': bookType,
+      if (bookId != null) 'bookId': bookId,
       if (slotIndex != null) 'slotIndex': slotIndex,
       if (aspectRatio != null) 'aspectRatio': aspectRatio,
       'createdAt': createdAt != null

@@ -17,6 +17,54 @@ enum BinderCoverTexture { classic, pinstripe, quilted, metallic }
 
 enum BinderCoverDeco { none, goldBracket, stitch, stamp }
 
+enum PhotoSlotStyle {
+  polaroid('클린 폴라', isPro: false),
+  toploader('탑로더', isPro: true),
+  diary('다꾸 모눈', isPro: false),
+  film('다크 필름', isPro: true),
+  stadium('구장 블러', isPro: true),
+  diyPhoto('내 배경 DIY', isPro: true);
+
+  final String label;
+  final bool isPro;
+  const PhotoSlotStyle(this.label, {required this.isPro});
+}
+
+enum PhotoPageLayout {
+  single('1컷 포카', isPro: false),
+  grid2x2('2×2 앨범', isPro: true),
+  collage1plus2('1+2 스크랩', isPro: true),
+  timeline3('3컷 스토리', isPro: true);
+
+  final String label;
+  final bool isPro;
+  const PhotoPageLayout(this.label, {required this.isPro});
+}
+
+enum BinderCharmType {
+  none('없음'),
+  pitcher('투수 키링'),
+  batter('타자 키링'),
+  catcher('포수 키링'),
+  jersey('유니폼 참'),
+  ball('야구공 참'),
+  ribbon('리본 참');
+
+  final String label;
+  const BinderCharmType(this.label);
+}
+
+enum PhotoDiyTint {
+  glass('화이트'),
+  cream('크림'),
+  team('구단컬러'),
+  dark('다크'),
+  none('원본');
+
+  final String label;
+  const PhotoDiyTint(this.label);
+}
+
 class TicketBookThemeConfig {
   static String? resolveStadiumAsset(String? stadiumName) {
     final raw = (stadiumName ?? '').trim();
@@ -46,6 +94,7 @@ class TicketBookThemeConfig {
     }
     return null;
   }
+
   final TicketBookBgTheme bgTheme;
   final bool showSummaryBar;
   final bool showWatermark;
@@ -57,6 +106,15 @@ class TicketBookThemeConfig {
   final BinderCoverTexture coverTexture;
   final BinderCoverDeco coverDeco;
   final String? coverTitle;
+  final PhotoSlotStyle photoSlotStyle;
+  final PhotoPageLayout photoPageLayout;
+  final BinderCharmType binderCharm;
+  final String photoSticker;
+  final String photoCaption;
+  final String? photoDiyBgPath;
+  final double photoDiyBlur;
+  final PhotoDiyTint photoDiyTint;
+  final double photoDiyTintOpacity;
 
   const TicketBookThemeConfig({
     this.bgTheme = TicketBookBgTheme.ground,
@@ -70,6 +128,15 @@ class TicketBookThemeConfig {
     this.coverTexture = BinderCoverTexture.classic,
     this.coverDeco = BinderCoverDeco.none,
     this.coverTitle,
+    this.photoSlotStyle = PhotoSlotStyle.polaroid,
+    this.photoPageLayout = PhotoPageLayout.single,
+    this.binderCharm = BinderCharmType.none,
+    this.photoSticker = '',
+    this.photoCaption = '',
+    this.photoDiyBgPath,
+    this.photoDiyBlur = 4.0,
+    this.photoDiyTint = PhotoDiyTint.glass,
+    this.photoDiyTintOpacity = 0.55,
   });
 
   bool get isJerseyTheme =>
@@ -99,6 +166,16 @@ class TicketBookThemeConfig {
     BinderCoverDeco? coverDeco,
     String? coverTitle,
     bool clearCoverTitle = false,
+    PhotoSlotStyle? photoSlotStyle,
+    PhotoPageLayout? photoPageLayout,
+    BinderCharmType? binderCharm,
+    String? photoSticker,
+    String? photoCaption,
+    String? photoDiyBgPath,
+    bool clearPhotoDiyBgPath = false,
+    double? photoDiyBlur,
+    PhotoDiyTint? photoDiyTint,
+    double? photoDiyTintOpacity,
   }) {
     return TicketBookThemeConfig(
       bgTheme: bgTheme ?? this.bgTheme,
@@ -116,6 +193,17 @@ class TicketBookThemeConfig {
       coverTexture: coverTexture ?? this.coverTexture,
       coverDeco: coverDeco ?? this.coverDeco,
       coverTitle: clearCoverTitle ? null : (coverTitle ?? this.coverTitle),
+      photoSlotStyle: photoSlotStyle ?? this.photoSlotStyle,
+      photoPageLayout: photoPageLayout ?? this.photoPageLayout,
+      binderCharm: binderCharm ?? this.binderCharm,
+      photoSticker: photoSticker ?? this.photoSticker,
+      photoCaption: photoCaption ?? this.photoCaption,
+      photoDiyBgPath: clearPhotoDiyBgPath
+          ? null
+          : (photoDiyBgPath ?? this.photoDiyBgPath),
+      photoDiyBlur: photoDiyBlur ?? this.photoDiyBlur,
+      photoDiyTint: photoDiyTint ?? this.photoDiyTint,
+      photoDiyTintOpacity: photoDiyTintOpacity ?? this.photoDiyTintOpacity,
     );
   }
 
@@ -131,6 +219,15 @@ class TicketBookThemeConfig {
     'coverTexture': coverTexture.name,
     'coverDeco': coverDeco.name,
     'coverTitle': coverTitle,
+    'photoSlotStyle': photoSlotStyle.name,
+    'photoPageLayout': photoPageLayout.name,
+    'binderCharm': binderCharm.name,
+    'photoSticker': photoSticker,
+    'photoCaption': photoCaption,
+    'photoDiyBgPath': photoDiyBgPath,
+    'photoDiyBlur': photoDiyBlur,
+    'photoDiyTint': photoDiyTint.name,
+    'photoDiyTintOpacity': photoDiyTintOpacity,
   };
 
   factory TicketBookThemeConfig.fromJson(Map<String, dynamic> json) {
@@ -154,6 +251,26 @@ class TicketBookThemeConfig {
       (e) => e.name == decoName,
       orElse: () => BinderCoverDeco.none,
     );
+    final slotName = json['photoSlotStyle']?.toString() ?? 'polaroid';
+    final photoSlotStyle = PhotoSlotStyle.values.firstWhere(
+      (e) => e.name == slotName,
+      orElse: () => PhotoSlotStyle.polaroid,
+    );
+    final layoutName = json['photoPageLayout']?.toString() ?? 'single';
+    final photoPageLayout = PhotoPageLayout.values.firstWhere(
+      (e) => e.name == layoutName,
+      orElse: () => PhotoPageLayout.single,
+    );
+    final charmName = json['binderCharm']?.toString() ?? 'none';
+    final binderCharm = BinderCharmType.values.firstWhere(
+      (e) => e.name == charmName,
+      orElse: () => BinderCharmType.none,
+    );
+    final diyTintName = json['photoDiyTint']?.toString() ?? 'glass';
+    final photoDiyTint = PhotoDiyTint.values.firstWhere(
+      (e) => e.name == diyTintName,
+      orElse: () => PhotoDiyTint.glass,
+    );
     return TicketBookThemeConfig(
       bgTheme: bgTheme,
       showSummaryBar: json['showSummaryBar'] as bool? ?? true,
@@ -166,6 +283,16 @@ class TicketBookThemeConfig {
       coverTexture: coverTexture,
       coverDeco: coverDeco,
       coverTitle: json['coverTitle']?.toString(),
+      photoSlotStyle: photoSlotStyle,
+      photoPageLayout: photoPageLayout,
+      binderCharm: binderCharm,
+      photoSticker: json['photoSticker']?.toString() ?? '',
+      photoCaption: json['photoCaption']?.toString() ?? '',
+      photoDiyBgPath: json['photoDiyBgPath']?.toString(),
+      photoDiyBlur: (json['photoDiyBlur'] as num?)?.toDouble() ?? 4.0,
+      photoDiyTint: photoDiyTint,
+      photoDiyTintOpacity:
+          (json['photoDiyTintOpacity'] as num?)?.toDouble() ?? 0.55,
     );
   }
 
@@ -178,5 +305,51 @@ class TicketBookThemeConfig {
     } catch (_) {
       return const TicketBookThemeConfig();
     }
+  }
+}
+
+class PhotoBookAlbum {
+  static const String defaultId = 'default';
+
+  final String id;
+  final String title;
+  final TicketBookThemeConfig themeConfig;
+  final int createdAtMs;
+
+  const PhotoBookAlbum({
+    required this.id,
+    required this.title,
+    this.themeConfig = const TicketBookThemeConfig(),
+    this.createdAtMs = 0,
+  });
+
+  bool get isDefault => id == defaultId;
+
+  PhotoBookAlbum copyWith({String? title, TicketBookThemeConfig? themeConfig}) {
+    return PhotoBookAlbum(
+      id: id,
+      title: title ?? this.title,
+      themeConfig: themeConfig ?? this.themeConfig,
+      createdAtMs: createdAtMs,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'themeConfig': themeConfig.toJson(),
+    'createdAtMs': createdAtMs,
+  };
+
+  factory PhotoBookAlbum.fromJson(Map<String, dynamic> json) {
+    final rawTheme = json['themeConfig'];
+    return PhotoBookAlbum(
+      id: json['id']?.toString() ?? defaultId,
+      title: json['title']?.toString() ?? '내 직관 포토북',
+      themeConfig: rawTheme is Map
+          ? TicketBookThemeConfig.fromJson(Map<String, dynamic>.from(rawTheme))
+          : const TicketBookThemeConfig(),
+      createdAtMs: (json['createdAtMs'] as num?)?.toInt() ?? 0,
+    );
   }
 }

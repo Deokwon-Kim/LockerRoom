@@ -13,6 +13,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/page/intution_record/widgets/jersey_back_stage_layer.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/provider/ticket_book_provider.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:lockerroom/widgets/team_wordmark.dart';
 import 'package:path_provider/path_provider.dart';
@@ -24,9 +25,9 @@ enum FourCutLayout {
   strip1x3('1×3 스트립', isPro: false),
   strip('1×4 스트립', isPro: false),
   grid('2×2 그리드', isPro: false),
-  grid2x3('2×3 그리드', isPro: false),
-  landscape2x2('가로 2×2', isPro: false),
-  landscape1plus3('가로 1+3', isPro: false);
+  grid2x3('2×3 그리드', isPro: true),
+  landscape2x2('가로 2×2', isPro: true),
+  landscape1plus3('가로 1+3', isPro: true);
 
   final String label;
   final bool isPro;
@@ -1095,6 +1096,18 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   }
 
   Future<void> _saveCurrentCustomPreset() async {
+    final isPro = context.read<TicketBookProvider>().isPro;
+    if (!isPro && _savedCustomPresets.isNotEmpty) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.info,
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 3),
+        title: const Text('무료는 DIY 보관함 1개까지 저장할 수 있어요'),
+        description: const Text('ILU PRO에서는 무제한으로 저장할 수 있어요!'),
+      );
+      return;
+    }
     if (_customBgFile == null || !_customBgFile!.existsSync()) {
       toastification.show(
         context: context,

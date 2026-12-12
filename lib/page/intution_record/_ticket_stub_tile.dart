@@ -759,20 +759,24 @@ class VerticalTicketPreviewDialog extends StatelessWidget {
   }
 }
 
-/// 직관기록 삭제 전 확인 팝업
-Future<bool> showDeleteAttendanceConfirmDialog(BuildContext context) async {
+/// 공통 삭제 확인 팝업
+Future<bool> showDeleteConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: WHITE,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text(
-        '직관기록 삭제',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
       ),
-      content: const Text(
-        '이 직관기록을 삭제할까요?\n삭제한 기록과 사진은 복구할 수 없습니다.',
-        style: TextStyle(
+      content: Text(
+        message,
+        style: const TextStyle(
           fontSize: 13.5,
           color: GRAYSCALE_LABEL_700,
           height: 1.45,
@@ -802,6 +806,15 @@ Future<bool> showDeleteAttendanceConfirmDialog(BuildContext context) async {
     ),
   );
   return result ?? false;
+}
+
+/// 직관기록 삭제 전 확인 팝업
+Future<bool> showDeleteAttendanceConfirmDialog(BuildContext context) {
+  return showDeleteConfirmDialog(
+    context,
+    title: '직관기록 삭제',
+    message: '이 직관기록을 삭제할까요?\n삭제한 기록과 사진은 복구할 수 없습니다.',
+  );
 }
 
 class _MetaCell extends StatelessWidget {

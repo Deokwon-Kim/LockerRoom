@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -12,8 +13,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 class TicketBookProvider extends ChangeNotifier {
   static const int freeTicketLimit = 20;
   static const int freePhotoLimit = 20;
+  static const int freePhotoBookLimit = 2;
+  static const List<String> _developerProEmails = ['kdw0032@gmail.com'];
 
   final List<TicketBookModel> _tickets = [];
+  final List<PhotoBookAlbum> _photoBooks = [];
+  String _activePhotoBookId = PhotoBookAlbum.defaultId;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
   bool _isLoading = false;
   bool _isUploading = false;
@@ -24,8 +29,43 @@ class TicketBookProvider extends ChangeNotifier {
   List<TicketBookModel> get tickets => List.unmodifiable(_tickets);
   List<TicketBookModel> get ticketItems =>
       List.unmodifiable(_tickets.where((t) => !t.isPhoto));
+  List<PhotoBookAlbum> get photoBooks => _photoBooks.isEmpty
+      ? [
+          PhotoBookAlbum(
+            id: PhotoBookAlbum.defaultId,
+            title: '직관 메인 포토북',
+            themeConfig: _themeConfig,
+          ),
+        ]
+      : List.unmodifiable(_photoBooks);
+
+  String get activePhotoBookId => _activePhotoBookId;
+
+  PhotoBookAlbum get activePhotoBook {
+    final books = photoBooks;
+    return books.firstWhere(
+      (b) => b.id == _activePhotoBookId,
+      orElse: () => books.first,
+    );
+  }
+
+  TicketBookThemeConfig get activePhotoThemeConfig =>
+      activePhotoBook.themeConfig;
+
+  int photoCountForBook(String bookId) => _tickets
+      .where(
+        (t) => t.isPhoto && (t.bookId ?? PhotoBookAlbum.defaultId) == bookId,
+      )
+      .length;
+
   List<TicketBookModel> get photoItems {
-    final items = _tickets.where((t) => t.isPhoto).toList();
+    final items = _tickets
+        .where(
+          (t) =>
+              t.isPhoto &&
+              (t.bookId ?? PhotoBookAlbum.defaultId) == _activePhotoBookId,
+        )
+        .toList();
     items.sort((a, b) {
       final aSlot = a.slotIndex;
       final bSlot = b.slotIndex;
@@ -40,10 +80,7 @@ class TicketBookProvider extends ChangeNotifier {
   }
 
   int get nextEmptyPhotoSlotIndex {
-    final used = photoItems
-        .map((e) => e.slotIndex)
-        .whereType<int>()
-        .toSet();
+    final used = photoItems.map((e) => e.slotIndex).whereType<int>().toSet();
     int idx = 0;
     while (used.contains(idx)) {
       idx++;
@@ -51,9 +88,17 @@ class TicketBookProvider extends ChangeNotifier {
     return idx;
   }
 
-  bool get isPro => _isPro;
+  bool get isDeveloperAccount {
+    final email = FirebaseAuth.instance.currentUser?.email?.toLowerCase();
+    return email != null && _developerProEmails.contains(email);
+  }
+
+  bool get isPro => _isPro || isDeveloperAccount;
   bool get canAddTicket => _isPro || ticketItems.length < freeTicketLimit;
-  bool get canAddPhoto => _isPro || photoItems.length < freePhotoLimit;
+  bool get canAddPhoto =>
+      _isPro || _tickets.where((t) => t.isPhoto).length < freePhotoLimit;
+  bool get canCreatePhotoBook =>
+      _isPro || photoBooks.length < freePhotoBookLimit;
   bool get isLoading => _isLoading;
   bool get isUploading => _isUploading;
   String? get errorMessage => _errorMessage;
@@ -65,16 +110,162 @@ class TicketBookProvider extends ChangeNotifier {
     final raw = prefs.getString('ticket_book_theme_$uid');
     if (raw != null && raw.isNotEmpty) {
       _themeConfig = TicketBookThemeConfig.fromJsonString(raw);
-      notifyListeners();
     }
+
+    final booksRaw = prefs.getString('photo_books_$uid');
+    _photoBooks.clear();
+    if (booksRaw != null && booksRaw.isNotEmpty) {
+      try {
+        final list = jsonDecode(booksRaw) as List<dynamic>;
+        for (final item in list) {
+          _photoBooks.add(
+            PhotoBookAlbum.fromJson(Map<String, dynamic>.from(item as Map)),
+          );
+        }
+      } catch (_) {}
+    }
+    if (_photoBooks.isEmpty) {
+      _photoBooks.add(
+        PhotoBookAlbum(
+          id: PhotoBookAlbum.defaultId,
+          title: '직관 메인 포토북',
+          themeConfig: _themeConfig,
+          createdAtMs: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+    }
+    final savedActiveId = prefs.getString('active_photo_book_$uid');
+    if (savedActiveId != null &&
+        _photoBooks.any((b) => b.id == savedActiveId)) {
+      _activePhotoBookId = savedActiveId;
+    } else {
+      _activePhotoBookId = _photoBooks.first.id;
+    }
+    notifyListeners();
   }
 
-  Future<void> updateThemeConfig(TicketBookThemeConfig config) async {
+  Future<void> _persistPhotoBooks() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'photo_books_$uid',
+      jsonEncode(_photoBooks.map((b) => b.toJson()).toList()),
+    );
+    await prefs.setString('active_photo_book_$uid', _activePhotoBookId);
+  }
+
+  Future<void> updateThemeConfig(
+    TicketBookThemeConfig config, {
+    bool forPhotoBook = false,
+  }) async {
+    if (forPhotoBook) {
+      if (_photoBooks.isEmpty) {
+        _photoBooks.add(
+          PhotoBookAlbum(
+            id: PhotoBookAlbum.defaultId,
+            title: '직관 메인 포토북',
+            themeConfig: config,
+            createdAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+      } else {
+        final idx = _photoBooks.indexWhere((b) => b.id == _activePhotoBookId);
+        final targetIdx = idx >= 0 ? idx : 0;
+        _photoBooks[targetIdx] = _photoBooks[targetIdx].copyWith(
+          themeConfig: config,
+        );
+      }
+      notifyListeners();
+      await _persistPhotoBooks();
+      return;
+    }
     _themeConfig = config;
     notifyListeners();
     final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('ticket_book_theme_$uid', config.toJsonString());
+  }
+
+  Future<void> selectPhotoBook(String bookId) async {
+    if (!_photoBooks.any((b) => b.id == bookId)) return;
+    _activePhotoBookId = bookId;
+    notifyListeners();
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('active_photo_book_$uid', bookId);
+  }
+
+  Future<PhotoBookAlbum?> createPhotoBook({
+    required String title,
+    TicketBookThemeConfig? initialTheme,
+  }) async {
+    if (!canCreatePhotoBook) return null;
+    final cleanTitle = title.trim().isEmpty ? '새 직관 포토북' : title.trim();
+    final album = PhotoBookAlbum(
+      id: 'pb_${DateTime.now().millisecondsSinceEpoch}',
+      title: cleanTitle,
+      themeConfig: (initialTheme ?? const TicketBookThemeConfig()).copyWith(
+        coverTitle: cleanTitle,
+      ),
+      createdAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
+    if (_photoBooks.isEmpty) {
+      _photoBooks.add(
+        PhotoBookAlbum(
+          id: PhotoBookAlbum.defaultId,
+          title: '직관 메인 포토북',
+          themeConfig: _themeConfig,
+          createdAtMs: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+    }
+    _photoBooks.add(album);
+    _activePhotoBookId = album.id;
+    notifyListeners();
+    await _persistPhotoBooks();
+    return album;
+  }
+
+  Future<void> renamePhotoBook(String bookId, String newTitle) async {
+    final clean = newTitle.trim();
+    if (clean.isEmpty) return;
+    final idx = _photoBooks.indexWhere((b) => b.id == bookId);
+    if (idx < 0) return;
+    _photoBooks[idx] = _photoBooks[idx].copyWith(
+      title: clean,
+      themeConfig: _photoBooks[idx].themeConfig.copyWith(coverTitle: clean),
+    );
+    notifyListeners();
+    await _persistPhotoBooks();
+  }
+
+  Future<void> deletePhotoBook(String bookId) async {
+    if (bookId == PhotoBookAlbum.defaultId) return;
+    _photoBooks.removeWhere((b) => b.id == bookId);
+    if (_activePhotoBookId == bookId) {
+      _activePhotoBookId = _photoBooks.isNotEmpty
+          ? _photoBooks.first.id
+          : PhotoBookAlbum.defaultId;
+    }
+    notifyListeners();
+    await _persistPhotoBooks();
+
+    // 해당 포토북에 있던 사진은 기본 포토북으로 안전 이동
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      final orphaned = _tickets
+          .where((t) => t.isPhoto && t.bookId == bookId)
+          .toList();
+      if (orphaned.isNotEmpty) {
+        final col = FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .collection('ticket_book');
+        for (final item in orphaned) {
+          await col.doc(item.id).update({'bookId': PhotoBookAlbum.defaultId});
+        }
+      }
+    }
   }
 
   void subscribe() {
@@ -170,6 +361,7 @@ class TicketBookProvider extends ChangeNotifier {
         'awayTeam': awayTeam,
         'seat': seat,
         'bookType': bookType,
+        if (bookType == 'photo') 'bookId': _activePhotoBookId,
         if (slotIndex != null) 'slotIndex': slotIndex,
         if (aspectRatio != null) 'aspectRatio': aspectRatio,
         if (memo != null && memo.trim().isNotEmpty) 'memo': memo.trim(),
