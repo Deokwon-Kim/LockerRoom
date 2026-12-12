@@ -584,7 +584,7 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
               duration: const Duration(milliseconds: 800),
               builder: (context, value, child) {
                 return Text(
-                  item.battingAvgText,
+                  '${value}P',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontFamily: 'Pretendard',
@@ -662,9 +662,7 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
               iconColor: Colors.blueAccent,
               label: '개인 종합 순위',
               rank: myOverallRank > 0 ? myOverallRank : null,
-              valueLabel: currentUserId != null
-                  ? '타율 ${provider.getFormattedSeasonBattingAverage(currentUserId)}'
-                  : '.000',
+              valueLabel: currentUserId != null ? '${myOverallScore}P' : '0P',
               emptyText: '기록 없음',
             ),
             const Padding(
@@ -678,8 +676,8 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
               label: myTeam != null ? '${myTeam.name} 순위' : '팀 순위',
               rank: myTeamRanking?.rank,
               valueLabel: myTeamRanking != null
-                  ? '타율 ${myTeamRanking.formattedBattingAverage}'
-                  : '.000',
+                  ? '${myTeamRanking.totalScore}P'
+                  : '0P',
               emptyText: myTeam == null ? '팀 선택 필요' : '기록 없음',
             ),
           ],

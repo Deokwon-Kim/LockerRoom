@@ -562,23 +562,32 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
       return _buildPodiumHeroSlot(
         rank: entry.rank,
         name: entry.name,
-        sub: entry.teamName ?? '${entry.totalHits}/${entry.totalAtBats}타수',
-        score: entry.formattedBattingAverage,
+        sub: entry.teamName ?? '자유 참가',
+        score: '${entry.totalScore}P',
         badgeWidget: isDefending
             ? BattingKingTitlePill(
                 label: qrp.defendingKingTitle ?? '타격왕',
                 fontSize: 8.5,
               )
             : null,
-        tierWidget: Text(
-          entry.isQualifiedForBattingKing
-              ? '${entry.totalHits}/${entry.totalAtBats}타수'
-              : '미달 ${entry.totalAtBats}/30',
-          style: TextStyle(
-            fontSize: 9.5,
-            fontWeight: FontWeight.w800,
-            color: Colors.white.withValues(alpha: 0.9),
-          ),
+        tierWidget: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              QuizTierUtils.getTierEmblem(entry.tier),
+              width: 13,
+              height: 13,
+            ),
+            const SizedBox(width: 3),
+            Text(
+              '${entry.tier}',
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                color: Colors.white.withValues(alpha: 0.92),
+              ),
+            ),
+          ],
         ),
         imageUrl: entry.profileUrl,
         ringColor: ringColor,
@@ -720,43 +729,12 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                                     label: qrp.defendingKingTitle ?? '타격왕',
                                     fontSize: 9,
                                   ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: entry.isQualifiedForBattingKing
-                                        ? const Color(
-                                            0xFF34D399,
-                                          ).withValues(alpha: 0.16)
-                                        : (isDarkMode
-                                              ? Colors.white10
-                                              : const Color(0xFFEEF0F3)),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    entry.isQualifiedForBattingKing
-                                        ? '규정타석 달성'
-                                        : '규정 미달 (${entry.totalAtBats}/30)',
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: entry.isQualifiedForBattingKing
-                                          ? const Color(0xFF059669)
-                                          : (isDarkMode
-                                                ? Colors.white60
-                                                : const Color(0xFF647189)),
-                                    ),
-                                  ),
-                                ),
+                                _buildTierPill(entry.tier, isDarkMode),
                               ],
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              entry.teamName != null
-                                  ? '${entry.teamName} · ${entry.totalAtBats}타수 ${entry.totalHits}안타'
-                                  : '${entry.totalAtBats}타수 ${entry.totalHits}안타',
+                              entry.teamName ?? '자유 참가',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isDarkMode
@@ -769,17 +747,11 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        entry.formattedBattingAverage,
+                        '${entry.totalScore}P',
                         style: TextStyle(
                           color: isMe
                               ? const Color(0xFFFF5B37)
-                              : (entry.isQualifiedForBattingKing
-                                    ? (isDarkMode
-                                          ? WHITE
-                                          : const Color(0xFF141B2D))
-                                    : (isDarkMode
-                                          ? Colors.white54
-                                          : const Color(0xFF647189))),
+                              : (isDarkMode ? WHITE : const Color(0xFF141B2D)),
                           fontSize: 17,
                           fontWeight: FontWeight.w900,
                           fontFamily: 'Pretendard',
@@ -971,7 +943,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${myTeam.totalAtBats}타수 ${myTeam.totalHits}안타',
+                              '구단 시즌 누적 포인트',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isDarkMode
@@ -983,7 +955,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                         ),
                       ),
                       Text(
-                        myTeam.formattedBattingAverage,
+                        '${myTeam.totalScore}P',
                         style: const TextStyle(
                           color: Color(0xFFFF5B37),
                           fontSize: 16,
@@ -1267,8 +1239,8 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
       return _buildPodiumHeroSlot(
         rank: rank,
         name: tm?.name ?? team.teamName,
-        sub: '${team.totalAtBats}타수 ${team.totalHits}안타',
-        score: team.formattedBattingAverage,
+        sub: '구단 시즌 누적',
+        score: '${team.totalScore}P',
         tierWidget: Text(
           tm?.symplename ?? 'TEAM',
           style: TextStyle(
@@ -1471,7 +1443,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                           ],
                         ),
                         Text(
-                          '${team.totalAtBats}타수 ${team.totalHits}안타',
+                          '구단 시즌 누적',
                           style: TextStyle(
                             fontSize: 11,
                             color: isDarkMode
@@ -1489,9 +1461,9 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
               ),
             ),
             const SizedBox(width: 10),
-            // 팀 타율
+            // 팀 포인트
             Text(
-              team.formattedBattingAverage,
+              '${team.totalScore}P',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 15,
@@ -1712,13 +1684,13 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
           ),
           _buildSeasonInfoRow(
             Icons.emoji_events,
-            '타격왕 선정 기준',
-            '월간 누적 규정타석(30타수+) 최고 타율 1위',
+            '시즌 1위 선정 기준',
+            '월간 시즌 누적 포인트 1위',
           ),
           _buildSeasonInfoRow(
             Icons.military_tech,
-            '타격왕 칭호 · 보상',
-            '👑 YY.MM 타격왕 칭호 배지 + 명예의 전당 헌액',
+            '시즌 챔프 칭호 · 보상',
+            '👑 YY.MM 시즌 1위 칭호 배지 + 명예의 전당 헌액',
           ),
           _buildSeasonInfoRow(
             Icons.style_rounded,
@@ -1738,13 +1710,20 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
   }
 
   Widget _buildTierTab() {
-    final criteriaList = QuizTierUtils.battingTierCriteria.reversed.toList();
+    const scoreTiers = [
+      ('LEGEND', '10,000P+'),
+      ('MVP', '5,000P+'),
+      ('ALL-STAR', '2,500P+'),
+      ('MAJOR', '1,200P+'),
+      ('MINOR', '400P+'),
+      ('ROOKIE', '0P (시작 등급)'),
+    ];
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            '2중 승급 기준 (누적 안타 + 시즌 타율)',
+            '시즌 포인트 승급 기준',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
@@ -1752,14 +1731,11 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
             ),
           ),
           const SizedBox(height: 6),
-          ...criteriaList.map((c) {
-            final avgStr = c.minAvg <= 0
-                ? '시작 등급'
-                : '${c.minHits}안타 · .${(c.minAvg * 1000).round().toString().padLeft(3, '0')}+';
+          ...scoreTiers.map((t) {
             return _buildTierRow(
-              c.tierName,
-              avgStr,
-              QuizTierUtils.getTierColor(c.tierName),
+              t.$1,
+              t.$2,
+              QuizTierUtils.getTierColor(t.$1),
             );
           }),
           const SizedBox(height: 12),
@@ -1775,7 +1751,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '🔥 연속 안타(콤보) 보상',
+                  '🔥 연속 콤보 보상',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
@@ -1784,7 +1760,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                 ),
                 SizedBox(height: 6),
                 Text(
-                  '• 3연타: 진루 가속 (2루타 이상)\n• 5연타: 소모된 찬스 카드 1개 재충전\n• 10연타: 홈런 진루 + 동률 시 최대 연속안타 우선',
+                  '• 3콤보: 추가 콤보 보너스 포인트\n• 5콤보: 소모된 찬스 카드 1개 재충전\n• 10콤보: 대량 보너스 포인트 획득',
                   style: TextStyle(
                     fontSize: 11.5,
                     height: 1.45,
@@ -1857,7 +1833,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
           SizedBox(width: 8),
           Expanded(
             child: Text(
-              '3연타 2루타 · 5연타 찬스 카드 충전 · 10연타 홈런! 타격왕 동률 시 최대 연속안타가 우선합니다.',
+              '빠른 정답(스피드 보너스)과 연속 콤보로 더 많은 포인트를 획득해보세요!',
               style: TextStyle(
                 fontSize: 12,
                 color: GRAYSCALE_LABEL_600,
@@ -1905,19 +1881,39 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
     );
   }
 
+  Widget _buildTierPill(String tierName, bool isDarkMode) {
+    final tierColor = QuizTierUtils.getTierColor(tierName);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: tierColor.withValues(alpha: isDarkMode ? 0.22 : 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: tierColor.withValues(alpha: 0.4), width: 0.8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            QuizTierUtils.getTierEmblem(tierName),
+            width: 12,
+            height: 12,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            tierName,
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              color: isDarkMode ? Colors.white : tierColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _getRemainingDaysText() {
-    final now = DateTime.now();
-    // 전반기: 1일~15일 → 15일에 종료
-    // 후반기: 16일~말일 → 말일에 종료
-    final DateTime seasonEnd;
-    if (now.day <= 15) {
-      seasonEnd = DateTime(now.year, now.month, 15);
-    } else {
-      seasonEnd = DateTime(now.year, now.month + 1, 0); // 해당 월의 마지막 날
-    }
-    final diff = seasonEnd
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
+    final diff = QuizSeasonUtils.getSeasonRemainingDays();
     return diff > 0 ? '시즌 종료까지 D-$diff' : '시즌 종료 임박!';
   }
 }

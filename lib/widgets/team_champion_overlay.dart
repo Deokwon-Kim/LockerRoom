@@ -19,6 +19,7 @@ class TeamChampionOverlay extends StatefulWidget {
   final double teamAvg;
   final int teamHits;
   final int teamAtBats;
+  final int teamScore;
   final String? teamLogoPath;
   final List<BattingKingEntry> topContributors;
   final VoidCallback onDismiss;
@@ -31,6 +32,7 @@ class TeamChampionOverlay extends StatefulWidget {
     required this.teamAvg,
     required this.teamHits,
     required this.teamAtBats,
+    this.teamScore = 0,
     this.teamLogoPath,
     this.topContributors = const [],
     required this.onDismiss,
@@ -117,16 +119,15 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
           .map(
             (e) => _ContributorDisplay(
               name: e.name.isNotEmpty ? e.name : '익명 팬',
-              hits: e.totalHits,
-              avgStr: e.formattedBattingAverage,
+              score: e.totalScore,
             ),
           )
           .toList();
     }
     return const [
-      _ContributorDisplay(name: '콩콩', hits: 42, avgStr: '.893'),
-      _ContributorDisplay(name: '베어', hits: 38, avgStr: '.844'),
-      _ContributorDisplay(name: '잠실', hits: 35, avgStr: '.814'),
+      _ContributorDisplay(name: '콩콩', score: 4200),
+      _ContributorDisplay(name: '베어', score: 3800),
+      _ContributorDisplay(name: '잠실', score: 3500),
     ];
   }
 
@@ -236,7 +237,7 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
   Future<void> _openShareSheet() async {
     if (_isExportingImage || _isExportingVideo) return;
     final shareText =
-        '🏆 ${widget.seasonLabel} 구단 챔피언 ${widget.teamName}! 팀 합산 타율 ${_formatAvg(widget.teamAvg)} (${widget.teamAtBats}타수 ${widget.teamHits}안타)';
+        '🏆 ${widget.seasonLabel} 구단 챔피언 ${widget.teamName}! 팀 누적 ${widget.teamScore}P 달성!';
 
     await showModalBottomSheet<void>(
       context: context,
@@ -667,12 +668,12 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
     Color teamColor,
     String? logoPath,
   ) {
-    // Act 1 (0.0s ~ 2.4s): 구단 합산 타율
+    // Act 1 (0.0s ~ 2.4s): 구단 합산 포인트
     if (sec < 2.4) {
       final inP = Curves.easeOutExpo.transform(_interval(t, 0.0, 0.6));
       final outP = sec > 2.0 ? 1.0 - _interval(t, 2.0, 2.4) : 1.0;
       final rollP = Curves.easeOutCubic.transform(_interval(t, 0.55, 1.55));
-      final curAvg = widget.teamAvg * rollP;
+      final curScore = (widget.teamScore * rollP).round();
       return Opacity(
         opacity: (_interval(t, 0.0, 0.45) * outP).clamp(0.0, 1.0),
         child: Transform.translate(
@@ -681,7 +682,7 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'TEAM BATTING AVERAGE',
+                'TEAM SEASON SCORE',
                 style: TextStyle(
                   color: Color(0xFFC99A2E),
                   fontSize: 11,
@@ -691,10 +692,10 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
               ),
               const SizedBox(height: 8),
               Text(
-                _formatAvg(curAvg),
+                '${curScore}P',
                 style: const TextStyle(
                   fontFamily: 'kbo',
-                  fontSize: 64,
+                  fontSize: 56,
                   fontWeight: FontWeight.w900,
                   color: Color(0xFFF7E09B),
                   height: 1.0,
@@ -706,20 +707,19 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
       );
     }
 
-    // Act 2 (2.4s ~ 4.8s): 구단 합산 타수·안타
+    // Act 2 (2.4s ~ 4.8s): 최고 공헌 팬 & 팀 순위
     if (sec < 4.8) {
       final inP = _interval(t, 2.4, 2.9);
       final outP = sec > 4.4 ? 1.0 - _interval(t, 4.4, 4.8) : 1.0;
       final rollP = Curves.easeOutCubic.transform(_interval(t, 2.9, 3.9));
-      final ab = (widget.teamAtBats * rollP).round();
-      final hits = (widget.teamHits * rollP).round();
+      final topFanScore = (_resolvedContributors.first.score * rollP).round();
       return Opacity(
         opacity: (inP * outP).clamp(0.0, 1.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'SEASON TEAM RECORD',
+              'TOP CONTRIBUTOR SCORE',
               style: TextStyle(
                 color: Color(0xFFC99A2E),
                 fontSize: 11,
@@ -734,16 +734,16 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
-                  '$ab',
+                  _resolvedContributors.first.name,
                   style: const TextStyle(
                     fontFamily: 'kbo',
-                    fontSize: 34,
+                    fontSize: 28,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFFF7E09B),
+                    color: Colors.white,
                   ),
                 ),
                 const Text(
-                  '타수  ·  ',
+                  '  ·  ',
                   style: TextStyle(
                     color: Colors.white70,
                     fontSize: 16,
@@ -751,20 +751,12 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
                   ),
                 ),
                 Text(
-                  '$hits',
+                  '${topFanScore}P',
                   style: const TextStyle(
                     fontFamily: 'kbo',
                     fontSize: 34,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFFF7E09B),
-                  ),
-                ),
-                const Text(
-                  '안타',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -840,7 +832,7 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
                         ),
                         const SizedBox(height: 5),
                         const Text(
-                          '구단 합산 타율 1위 등극',
+                          '구단 누적 포인트 1위 등극',
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 12.5,
@@ -884,7 +876,7 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
             ),
             const SizedBox(height: 3),
             const Text(
-              '구단 최다 안타 공헌 TOP 3 팬',
+              '구단 포인트 공헌 TOP 3 팬',
               style: TextStyle(
                 color: Color(0xFFF7E09B),
                 fontSize: 11,
@@ -911,7 +903,7 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
                     ),
                   ),
                   child: Text(
-                    '${medals[i]} ${c.name} · ${c.hits}안타',
+                    '${medals[i]} ${c.name} · ${c.score}P',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10.5,
@@ -1071,7 +1063,7 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
                                   ),
                                 ),
                                 Text(
-                                  '구단 합산 ${widget.teamAtBats}타수 · ${widget.teamHits}안타',
+                                  '구단 시즌 누적 ${widget.teamScore}P',
                                   style: const TextStyle(
                                     color: Colors.white70,
                                     fontSize: 11,
@@ -1120,10 +1112,14 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
                       ),
                       child: Row(
                         children: [
-                          _buildSlabCell('TEAM AVG', avgStr, highlight: true),
                           _buildSlabCell(
-                            'AB / HITS',
-                            '${widget.teamAtBats} / ${widget.teamHits}',
+                            'TEAM SCORE',
+                            '${widget.teamScore}P',
+                            highlight: true,
+                          ),
+                          _buildSlabCell(
+                            'TOP SCORE',
+                            '${top3.first.score}P',
                           ),
                           _buildSlabCell('TOP FAN', top3.first.name),
                           _buildSlabCell('RANK', '1위', highlight: true),
@@ -1147,7 +1143,7 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            '구단 최다 안타 공헌 TOP 3 팬',
+                            '구단 포인트 공헌 TOP 3 팬',
                             style: TextStyle(
                               color: Color(0xFFF7E09B),
                               fontSize: 10.5,
@@ -1185,7 +1181,7 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '${c.hits}안타 · ${c.avgStr}',
+                                        '${c.score}P',
                                         style: const TextStyle(
                                           color: Colors.white60,
                                           fontSize: 9.5,
@@ -1403,12 +1399,10 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
 
 class _ContributorDisplay {
   final String name;
-  final int hits;
-  final String avgStr;
+  final int score;
   const _ContributorDisplay({
     required this.name,
-    required this.hits,
-    required this.avgStr,
+    required this.score,
   });
 }
 

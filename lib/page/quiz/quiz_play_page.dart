@@ -9,6 +9,7 @@ import 'package:lockerroom/page/quiz/quiz_result_page.dart';
 import 'package:lockerroom/provider/quiz_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
+import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:provider/provider.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -657,7 +658,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                           quizProvider.isWrongReviewMode
                               ? '오답 복습 ${quizProvider.currentQuestionsIndex + 1}/${quizProvider.totalQuestions}'
                               : quizProvider.isThreeOutMode
-                              ? '${quizProvider.inning}회 · AVG ${quizProvider.formattedBattingAverage}'
+                              ? '${quizProvider.inning}회 · ${quizProvider.score}P'
                               : '${quizProvider.currentQuestionsIndex + 1}/${quizProvider.totalQuestions}',
                           style: TextStyle(
                             fontSize: 13,
@@ -1730,7 +1731,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
             ),
             content: Text(
               '${result.totalQuestions}문제 중 ${result.correctAnswers}문제를 맞혔습니다.\n'
-              '연습 타석은 공식 타율·팀 점수에 반영되지 않습니다.\n\n'
+              '연습 타석은 공식 포인트·팀 점수에 반영되지 않습니다.\n\n'
               '이제 공식 10문제에 도전해 볼까요?',
               style: const TextStyle(fontSize: 13.5, height: 1.5),
             ),
@@ -2081,12 +2082,46 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
         children: [
           Expanded(
             child: _buildChanceCardButton(
-              icon: '📺',
-              label: '비디오 판독',
-              subLabel: '50:50',
-              enabled: canUse && !quizProvider.usedVideoReview,
+              icon: quizProvider.usedVideoReview && !quizProvider.usedAdVideoRefill
+                  ? '🎬'
+                  : '📺',
+              label: quizProvider.usedVideoReview && !quizProvider.usedAdVideoRefill
+                  ? '찬스 리필'
+                  : '비디오 판독',
+              subLabel: quizProvider.usedVideoReview && !quizProvider.usedAdVideoRefill
+                  ? '광고 1편'
+                  : '50:50',
+              enabled:
+                  canUse &&
+                  (!quizProvider.usedVideoReview ||
+                      !quizProvider.usedAdVideoRefill),
               isDarkMode: isDarkMode,
-              onTap: () => quizProvider.useVideoReview(),
+              onTap: () async {
+                if (!quizProvider.usedVideoReview) {
+                  quizProvider.useVideoReview();
+                  return;
+                }
+                quizProvider.pauseTimerForAd();
+                final rewarded = await RewardedAdService.instance.showRewardedAd();
+                if (!mounted) return;
+                if (rewarded) {
+                  quizProvider.refillVideoReviewByAd();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('🎬 비디오 판독 찬스 1회가 충전되었습니다!'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('광고를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+                quizProvider.resumeTimerAfterAd();
+              },
             ),
           ),
           const SizedBox(width: 8),
@@ -3189,11 +3224,8 @@ class _PitcherEntranceOverlayState extends State<_PitcherEntranceOverlay>
     final hudT = _seg(t, 0.36, 0.72);
     final speedT = _seg(t, 0.30, 0.80);
 
-    final int targetAvgThousandths = _parseAvgThousandths(
-      widget.battingAverageText,
-    );
     final String statValue = isCompleteGame
-        ? '.${(targetAvgThousandths * speedT).round().toString().padLeft(3, '0')}'
+        ? '+${(500 * speedT).round()}'
         : '${(138 + (149 - 138) * speedT).round()}';
 
     return SafeArea(
@@ -3453,7 +3485,7 @@ class _PitcherEntranceOverlayState extends State<_PitcherEntranceOverlay>
                             children: [
                               Text(
                                 isCompleteGame
-                                    ? 'SHUTOUT AVG'
+                                    ? 'SHUTOUT BONUS'
                                     : 'FASTBALL VELOCITY',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.58),
@@ -3465,7 +3497,7 @@ class _PitcherEntranceOverlayState extends State<_PitcherEntranceOverlay>
                               const SizedBox(height: 2),
                               Text(
                                 isCompleteGame
-                                    ? '노아웃 27안타 9이닝 완봉 달성 · 최종 타율'
+                                    ? '노아웃 27문제 9이닝 완봉 달성 · 보너스'
                                     : '보통·어려움 혼합 볼배합 가동',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.65),
@@ -3491,7 +3523,7 @@ class _PitcherEntranceOverlayState extends State<_PitcherEntranceOverlay>
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                isCompleteGame ? 'AVG' : 'km/h',
+                                isCompleteGame ? 'PTS' : 'km/h',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.85),
                                   fontSize: 12,
@@ -3539,7 +3571,7 @@ class _PitcherEntranceOverlayState extends State<_PitcherEntranceOverlay>
                         runSpacing: 6,
                         children:
                             (isCompleteGame
-                                    ? const ['노아웃 27안타 완봉', 'PERFECT SHUTOUT']
+                                    ? const ['노아웃 27문제 완봉', 'PERFECT SHUTOUT']
                                     : const ['보통 75% · 어려움 25%', '4~6회 필승조 구간'])
                                 .map((chip) => _buildHudChip(chip))
                                 .toList(),

@@ -8,6 +8,7 @@ import 'package:gal/gal.dart';
 import 'package:lockerroom/model/ranking_user_model.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/ceremony_video_exporter.dart';
+import 'package:lockerroom/utils/quiz_tier_utils.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:screenshot/screenshot.dart';
@@ -170,7 +171,7 @@ class _ChampionOverlayState extends State<ChampionOverlay>
         bytes,
         name: 'batting_king_${DateTime.now().millisecondsSinceEpoch}',
       );
-      _showStatusSnack('✓ 타격왕 수상 카드가 갤러리에 저장되었습니다.');
+      _showStatusSnack('✓ 시즌 챔피언 수상 카드가 갤러리에 저장되었습니다.');
     } catch (e) {
       debugPrint('Save award image failed: $e');
       _showStatusSnack('이미지 저장 중 오류가 발생했습니다.', isError: true);
@@ -225,7 +226,7 @@ class _ChampionOverlayState extends State<ChampionOverlay>
   Future<void> _shareExternal({required bool asVideo}) async {
     if (_isExportingVideo || _isExportingImage) return;
     final shareText =
-        '👑 ${widget.seasonLabel} 타격왕 등극! ${widget.winnerName} · 타율 ${_formatAvg(_resolvedAvg)} ($_resolvedAtBats타수 $_resolvedHits안타)';
+        '👑 ${widget.seasonLabel} 시즌 챔피언 등극! ${widget.winnerName} · ${widget.totalScore}P';
 
     if (!asVideo) {
       setState(() => _isExportingImage = true);
@@ -322,7 +323,7 @@ class _ChampionOverlayState extends State<ChampionOverlay>
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  '타격왕 수상 기록 공유',
+                  '시즌 챔피언 수상 기록 공유',
                   style: TextStyle(
                     fontFamily: 'kbo',
                     fontSize: 17,
@@ -425,7 +426,7 @@ class _ChampionOverlayState extends State<ChampionOverlay>
     final teamColor =
         context.read<TeamProvider>().selectedTeam?.color ??
         const Color(0xFF131230);
-    final titleText = widget.titleLabel ?? '타격왕';
+    final titleText = widget.titleLabel ?? '시즌 챔프';
 
     return Material(
       color: const Color(0xFF06070B),
@@ -646,12 +647,12 @@ class _ChampionOverlayState extends State<ChampionOverlay>
   }
 
   Widget _buildSoloActs(double t, double sec, Color teamColor) {
-    // Act 1 (0.0s ~ 2.4s): SEASON AVG
+    // Act 1 (0.0s ~ 2.4s): SEASON SCORE
     if (sec < 2.4) {
       final inP = Curves.easeOutExpo.transform(_interval(t, 0.0, 0.6));
       final outP = sec > 2.0 ? 1.0 - _interval(t, 2.0, 2.4) : 1.0;
       final rollP = Curves.easeOutCubic.transform(_interval(t, 0.6, 1.6));
-      final avgNow = _resolvedAvg * rollP;
+      final scoreNow = (widget.totalScore * rollP).round();
 
       return Opacity(
         opacity: (_interval(t, 0.0, 0.45) * outP).clamp(0.0, 1.0),
@@ -661,7 +662,7 @@ class _ChampionOverlayState extends State<ChampionOverlay>
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'SEASON AVG',
+                'SEASON SCORE',
                 style: TextStyle(
                   color: Color(0xFFC99A2E),
                   fontSize: 11,
@@ -671,10 +672,10 @@ class _ChampionOverlayState extends State<ChampionOverlay>
               ),
               const SizedBox(height: 8),
               Text(
-                _formatAvg(avgNow),
+                '${scoreNow}P',
                 style: const TextStyle(
                   fontFamily: 'kbo',
-                  fontSize: 64,
+                  fontSize: 58,
                   fontWeight: FontWeight.w900,
                   color: Color(0xFFF7E09B),
                   letterSpacing: -1.5,
@@ -686,13 +687,12 @@ class _ChampionOverlayState extends State<ChampionOverlay>
       );
     }
 
-    // Act 2 (2.4s ~ 4.8s): AB & HITS
+    // Act 2 (2.4s ~ 4.8s): BEST COMBO & RANK
     if (sec < 4.8) {
       final inP = _interval(t, 2.4, 2.9);
       final outP = sec > 4.4 ? 1.0 - _interval(t, 4.4, 4.8) : 1.0;
       final rollP = Curves.easeOutCubic.transform(_interval(t, 2.9, 3.9));
-      final abNow = (_resolvedAtBats * rollP).round();
-      final hitsNow = (_resolvedHits * rollP).round();
+      final comboNow = (_resolvedStreak * rollP).round();
 
       return Opacity(
         opacity: (inP * outP).clamp(0.0, 1.0),
@@ -702,7 +702,7 @@ class _ChampionOverlayState extends State<ChampionOverlay>
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'SEASON HITTING RECORD',
+                'BEST COMBO & RANK',
                 style: TextStyle(
                   color: Color(0xFFC99A2E),
                   fontSize: 11,
@@ -715,7 +715,7 @@ class _ChampionOverlayState extends State<ChampionOverlay>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    '$abNow타수',
+                    '$comboNow콤보',
                     style: const TextStyle(
                       fontFamily: 'kbo',
                       fontSize: 34,
@@ -725,7 +725,7 @@ class _ChampionOverlayState extends State<ChampionOverlay>
                   ),
                   const SizedBox(width: 16),
                   Text(
-                    '$hitsNow안타',
+                    widget.currentRank,
                     style: const TextStyle(
                       fontFamily: 'kbo',
                       fontSize: 34,
@@ -1011,12 +1011,16 @@ class _ChampionOverlayState extends State<ChampionOverlay>
                 ),
                 child: Row(
                   children: [
-                    _buildSlabCell('AVG', avgStr, highlight: true),
                     _buildSlabCell(
-                      'AB / HITS',
-                      '$_resolvedAtBats / $_resolvedHits',
+                      'SCORE',
+                      '${widget.totalScore}P',
+                      highlight: true,
                     ),
-                    _buildSlabCell('STREAK', '$_resolvedStreak'),
+                    _buildSlabCell(
+                      'TIER',
+                      QuizTierUtils.getTierName(widget.totalScore),
+                    ),
+                    _buildSlabCell('COMBO', '$_resolvedStreak'),
                     _buildSlabCell('RANK', widget.currentRank, highlight: true),
                   ],
                 ),

@@ -107,8 +107,7 @@ class QuizRankingProvider extends ChangeNotifier {
 
   // userId -> 종합 티어 캐시 (카테고리 필터와 무관하게 항상 종합 점수 기반 티어 유지)
   final Map<String, String> _overallTierCache = {};
-  String getOverallTier(String userId) =>
-      _overallTierCache[userId] ?? 'ROOKIE';
+  String getOverallTier(String userId) => _overallTierCache[userId] ?? 'ROOKIE';
 
   // userId -> 종합 점수 캐시 (티어 진행바에 사용)
   final Map<String, int> _overallScoreCache = {};
@@ -118,7 +117,7 @@ class QuizRankingProvider extends ChangeNotifier {
   final Map<String, int> _overallRankCache = {};
   int getOverallRank(String userId) => _overallRankCache[userId] ?? 0;
 
-  /// 타격왕(타율) 랭킹 기준 순위 (랭킹 페이지와 동일한 기준)
+  /// 포인트 기반 랭킹 순위 반환 (전체 랭킹과 동일한 단일 기준)
   int getBattingKingRank(String userId) {
     final idx = _battingKingRankings.indexWhere((e) => e.userId == userId);
     if (idx != -1) return idx + 1;
@@ -358,7 +357,7 @@ class QuizRankingProvider extends ChangeNotifier {
                 ab,
               ),
               isQualifiedForBattingKing: ab >= qualifyingAtBats,
-              tier: QuizTierUtils.getTierByBattingStats(h, avg),
+              tier: QuizTierUtils.getTierName(getOverallScore(e.key)),
               maxCombo: e.value['combo']!,
             );
           }).toList()..sort((a, b) {
@@ -648,9 +647,7 @@ class QuizRankingProvider extends ChangeNotifier {
           final uid = data['userId'] as String? ?? '';
           if (uid.isEmpty) continue;
 
-          final rawScore = (data['score'] ?? 0) as int;
-          final mode = data['mode'] as String? ?? 'normal';
-          final score = mode == 'threeOut' && rawScore > 150 ? 150 : rawScore;
+          final score = (data['score'] ?? 0) as int;
           final category = data['category'] as String? ?? '';
           final team = data['teamName'] as String?;
           final nick = data['userNickName'] as String? ?? '익명';
@@ -730,22 +727,24 @@ class QuizRankingProvider extends ChangeNotifier {
           );
         }).toList();
 
-        // 타격왕 랭킹 빌드 (규정타석 30타수+ 우선 → 타율 내림차순 → 최대 연속 안타 → 안타 → 점수 순)
+        // 시즌 포인트 랭킹 빌드 (시즌 포인트 내림차순 → 타율 내림차순 → 누적 안타 순)
         _overallAtBatsCache.clear();
         _overallHitsCache.clear();
         _overallPureHitsCache.clear();
         final battingList = allUserStats.entries.where((e) {
-          return (e.value['totalAtBats'] as int) > 0 ||
+          return (e.value['totalScore'] as int) > 0 ||
+              (e.value['totalAtBats'] as int) > 0 ||
               (e.value['totalHits'] as int) > 0;
         }).toList();
 
         battingList.sort((a, b) {
+          final scoreCmp = (b.value['totalScore'] as int).compareTo(
+            a.value['totalScore'] as int,
+          );
+          if (scoreCmp != 0) return scoreCmp;
+
           final aAb = a.value['totalAtBats'] as int;
           final bAb = b.value['totalAtBats'] as int;
-          final aQual = aAb >= qualifyingAtBats;
-          final bQual = bAb >= qualifyingAtBats;
-          if (aQual != bQual) return bQual ? 1 : -1;
-
           final aPureHits = a.value['pureHits'] as int;
           final bPureHits = b.value['pureHits'] as int;
           final aAvg = aAb > 0 ? aPureHits / aAb : 0.0;
@@ -753,19 +752,9 @@ class QuizRankingProvider extends ChangeNotifier {
           final avgCmp = bAvg.compareTo(aAvg);
           if (avgCmp != 0) return avgCmp;
 
-          final comboCmp = (b.value['maxCombo'] as int).compareTo(
-            a.value['maxCombo'] as int,
-          );
-          if (comboCmp != 0) return comboCmp;
-
           final aHits = a.value['totalHits'] as int;
           final bHits = b.value['totalHits'] as int;
-          final hitsCmp = bHits.compareTo(aHits);
-          if (hitsCmp != 0) return hitsCmp;
-
-          return (b.value['totalScore'] as int).compareTo(
-            a.value['totalScore'] as int,
-          );
+          return bHits.compareTo(aHits);
         });
 
         _battingKingRankings = battingList.asMap().entries.map((entry) {
@@ -778,7 +767,7 @@ class QuizRankingProvider extends ChangeNotifier {
           final sc = val['totalScore'] as int;
           final mc = val['maxCombo'] as int;
           final avg = ab > 0 ? pureH / ab : 0.0;
-          final battingTier = QuizTierUtils.getTierByBattingStats(h, avg);
+          final battingTier = QuizTierUtils.getTierName(sc);
 
           _overallAtBatsCache[uid] = ab;
           _overallHitsCache[uid] = h;
@@ -818,11 +807,11 @@ class QuizRankingProvider extends ChangeNotifier {
                 )
                 .toList()
               ..sort((a, b) {
+                final scoreCmp = b.totalScore.compareTo(a.totalScore);
+                if (scoreCmp != 0) return scoreCmp;
                 final avgCmp = b.battingAverage.compareTo(a.battingAverage);
                 if (avgCmp != 0) return avgCmp;
-                final hitsCmp = b.totalHits.compareTo(a.totalHits);
-                if (hitsCmp != 0) return hitsCmp;
-                return b.totalScore.compareTo(a.totalScore);
+                return b.totalHits.compareTo(a.totalHits);
               });
 
         for (int i = 0; i < _overallTeamRankings.length; i++) {
@@ -835,9 +824,7 @@ class QuizRankingProvider extends ChangeNotifier {
         final currentUid = FirebaseAuth.instance.currentUser?.uid;
         bool foundCurrentUid = false;
         for (var user in _overallRankings) {
-          final effectiveTier = _overallAtBatsCache.containsKey(user.userId)
-              ? getBattingTier(user.userId)
-              : user.tier;
+          final effectiveTier = QuizTierUtils.getTierName(user.score);
           _overallTierCache[user.userId] = effectiveTier;
           _overallScoreCache[user.userId] = user.score;
           _overallRankCache[user.userId] = user.rank;
@@ -901,9 +888,7 @@ class QuizRankingProvider extends ChangeNotifier {
           // 제외 대상 유저 스킵
           if (EXCLUDED_USER_IDS.contains(userId)) continue;
 
-          final rawScore = data['score'] as int;
-          final mode = data['mode'] as String? ?? 'normal';
-          final score = mode == 'threeOut' && rawScore > 150 ? 150 : rawScore;
+          final score = data['score'] as int;
           final completedAt = data['completedAt'] as Timestamp;
           final seasonId = data['seasonId'] as String? ?? 'legacy';
           String userNickName = data['userNickName'] as String? ?? '';
@@ -996,9 +981,7 @@ class QuizRankingProvider extends ChangeNotifier {
         for (var doc in snapshot.docs) {
           final data = doc.data() as Map<String, dynamic>;
           final userId = data['userId'] as String;
-          final rawScore = data['score'] as int;
-          final mode = data['mode'] as String? ?? 'normal';
-          final score = mode == 'threeOut' && rawScore > 150 ? 150 : rawScore;
+          final score = data['score'] as int;
           final completedAt = data['completedAt'] as Timestamp;
           String userNickName = data['userNickName'] as String? ?? '';
           if (userNickName.isEmpty) userNickName = '익명';
@@ -1236,11 +1219,11 @@ class QuizRankingProvider extends ChangeNotifier {
               )
               .toList()
             ..sort((a, b) {
+              final scoreCmp = b.totalScore.compareTo(a.totalScore);
+              if (scoreCmp != 0) return scoreCmp;
               final avgCmp = b.battingAverage.compareTo(a.battingAverage);
               if (avgCmp != 0) return avgCmp;
-              final hitsCmp = b.totalHits.compareTo(a.totalHits);
-              if (hitsCmp != 0) return hitsCmp;
-              return b.totalScore.compareTo(a.totalScore);
+              return b.totalHits.compareTo(a.totalHits);
             });
 
       _teamRankings = tempTeamRankings.asMap().entries.map((entry) {
@@ -1431,9 +1414,7 @@ class QuizRankingProvider extends ChangeNotifier {
           final double seasonAvg = totalAtBats > 0
               ? totalHits / totalAtBats
               : 0.0;
-          final String tier = isBattingSeason
-              ? QuizTierUtils.getTierByBattingStats(totalHits, seasonAvg)
-              : QuizTierUtils.getTierName(totalScore);
+          final String tier = QuizTierUtils.getTierName(totalScore);
 
           try {
             final userDoc = await _firestore

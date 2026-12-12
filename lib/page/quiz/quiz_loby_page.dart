@@ -208,8 +208,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             Positioned.fill(
               child: RookieCallUpOverlay(
                 teamName:
-                    context.read<TeamProvider>().selectedTeam?.name ??
-                    '우리 팀',
+                    context.read<TeamProvider>().selectedTeam?.name ?? '우리 팀',
                 teamColor:
                     context.read<TeamProvider>().selectedTeam?.color ?? BUTTON,
                 onDismiss: () {
@@ -394,20 +393,16 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
 
     return Consumer<QuizRankingProvider>(
       builder: (context, qrp, child) {
-        final totalAb = currentUserId != null
-            ? qrp.getTotalAtBats(currentUserId)
+        final myScore = currentUserId != null
+            ? qrp.getOverallScore(currentUserId)
             : 0;
-        final totalHits = currentUserId != null
-            ? qrp.getTotalHits(currentUserId)
+        final myRank = currentUserId != null
+            ? qrp.getOverallRank(currentUserId)
             : 0;
-        final seasonAvg = currentUserId != null
-            ? qrp.getFormattedSeasonBattingAverage(currentUserId)
-            : '.000';
-        final isQualified = currentUserId != null
-            ? qrp.isQualifiedForBattingKing(currentUserId)
-            : false;
-        const qualAb = QuizRankingProvider.qualifyingAtBats;
-        final qualProgress = (totalAb / qualAb).clamp(0.0, 1.0);
+        final bestCombo = history.fold<int>(0, (m, r) {
+          final c = r.boxScore?.maxCombo ?? 0;
+          return c > m ? c : m;
+        });
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -435,7 +430,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '내 타격 리포트',
+                      '내 시즌 리포트',
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
@@ -449,22 +444,22 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: isQualified
+                        color: myRank > 0
                             ? GREEN_SUCCESS_SURFACE_5
                             : YELLOW_INFO_SURFACE_5,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: isQualified
+                          color: myRank > 0
                               ? GREEN_SUCCESS_BORDER_10
                               : YELLOW_INFO_BORDER_10,
                         ),
                       ),
                       child: Text(
-                        isQualified ? '규정타석 달성 ✓' : '규정타석 $totalAb/$qualAb타수',
+                        myRank > 0 ? '시즌 $myRank위' : '총 ${history.length}경기',
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
-                          color: isQualified
+                          color: myRank > 0
                               ? GREEN_SUCCESS_TEXT_50
                               : YELLOW_INFO_TEXT_50,
                         ),
@@ -493,7 +488,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '시즌 타율 ($totalAb타수 $totalHits안타)',
+                              '시즌 포인트',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -506,7 +501,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              seasonAvg,
+                              '${myScore}P',
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
@@ -537,7 +532,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '누적 안타 · 총 ${history.length}경기',
+                              '최고 콤보 · 총 ${history.length}경기',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -550,9 +545,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              totalAb > 0
-                                  ? '$totalHits안타 ($totalAb타수)'
-                                  : '첫 타석 대기',
+                              history.isNotEmpty
+                                  ? '🔥 $bestCombo콤보'
+                                  : '첫 도전 대기',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -567,44 +562,6 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '규정타석 진행도 (최소 $qualAb타수)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isDarkMode
-                            ? Colors.white54
-                            : GRAYSCALE_LABEL_600,
-                      ),
-                    ),
-                    Text(
-                      '$totalAb / $qualAb 타수',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: isDarkMode ? WHITE : BUTTON,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: qualProgress,
-                    minHeight: 7,
-                    backgroundColor: isDarkMode
-                        ? Colors.white10
-                        : GRAYSCALE_LABEL_100,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      isQualified ? const Color(0xFF10B981) : ACCENT_CORAL,
-                    ),
-                  ),
                 ),
               ],
             ),
@@ -629,15 +586,11 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
         final rank = currentUserId != null
             ? qrp.getOverallRank(currentUserId)
             : 0;
-        final tierProgress = currentUserId != null
-            ? qrp.getBattingTierProgress(currentUserId)
-            : QuizTierUtils.getBattingTierProgress(0, 0.0);
-        final tierName = currentUserId != null
-            ? qrp.getBattingTier(currentUserId)
-            : tierProgress.currentTier;
-        final seasonAvg = currentUserId != null
-            ? qrp.getFormattedSeasonBattingAverage(currentUserId)
-            : '.000';
+        final myScore = currentUserId != null
+            ? qrp.getOverallScore(currentUserId)
+            : 0;
+        final tierProgress = QuizTierUtils.getTierProgress(myScore);
+        final tierName = QuizTierUtils.getTierName(myScore);
 
         final emblemPath = QuizTierUtils.getTierEmblem(tierName);
         final totalParticipants = qrp.rankings.length;
@@ -774,7 +727,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     ),
                     const SizedBox(width: 10),
                     Text(
-                      seasonAvg,
+                      '${myScore}P',
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
@@ -874,7 +827,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        tierProgress.statusMessage,
+                        tierProgress.remainingScore > 0
+                            ? '${tierProgress.nextTier}까지 ${tierProgress.remainingScore}P 남음'
+                            : '최고 등급 달성!',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1109,9 +1064,10 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                                           builder: (_) => QuizPlayPage(
                                             category: selectedSubCategory,
                                             mode: mode,
-                                            difficulty: mode == QuizMode.threeOut
-                    ? 'all'
-                    : _selectedDifficulty,
+                                            difficulty:
+                                                mode == QuizMode.threeOut
+                                                ? 'all'
+                                                : _selectedDifficulty,
                                           ),
                                         ),
                                       );
@@ -1560,7 +1516,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('⚾ 미션 달성! 타격 보너스 +1안타가 기록되었습니다.'),
+              content: const Text('⚾ 미션 달성! 보너스 포인트가 반영되었습니다.'),
               backgroundColor: Colors.green.shade700,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
@@ -1944,7 +1900,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '모든 유저가 동일한 조건으로 타율 경쟁!\n• 1~3회 선발(15초) → 4~6회 필승조(12초) → 7~9회 마무리(9초)',
+                              '모든 유저가 동일한 조건으로 포인트 경쟁!\n• 1~3회 선발(15초) → 4~6회 필승조(12초) → 7~9회 마무리(9초)',
                               style: TextStyle(
                                 color: WHITE.withValues(alpha: 0.8),
                                 fontSize: 12,
@@ -1967,62 +1923,65 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       ),
                       const SizedBox(height: 8),
                       Row(
-                        children: const [
-                          ('all', '전체'),
-                          ('easy', '쉬움'),
-                          ('medium', '보통'),
-                          ('hard', '어려움'),
-                        ].map((d) {
-                          final isSel = _selectedDifficulty == d.$1;
-                          return Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.only(
-                                right: d.$1 != 'hard' ? 6 : 0,
-                              ),
-                              child: GestureDetector(
-                                onTap: () {
-                                  setSheetState(
-                                    () => _selectedDifficulty = d.$1,
-                                  );
-                                  setState(() {});
-                                },
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 160),
-                                  height: 36,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: isSel
-                                        ? teamColor
-                                        : (isDarkMode
-                                              ? const Color(0xFF1F273B)
-                                              : const Color(0xFFF1F5F9)),
-                                    borderRadius: BorderRadius.circular(11),
-                                    border: Border.all(
-                                      color: isSel
-                                          ? teamColor
-                                          : (isDarkMode
-                                                ? Colors.white12
-                                                : GRAYSCALE_LABEL_200),
-                                    ),
+                        children:
+                            const [
+                              ('all', '전체'),
+                              ('easy', '쉬움'),
+                              ('medium', '보통'),
+                              ('hard', '어려움'),
+                            ].map((d) {
+                              final isSel = _selectedDifficulty == d.$1;
+                              return Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    right: d.$1 != 'hard' ? 6 : 0,
                                   ),
-                                  child: Text(
-                                    d.$2,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      fontFamily: 'Pretendard',
-                                      color: isSel
-                                          ? WHITE
-                                          : (isDarkMode
-                                                ? Colors.white70
-                                                : GRAYSCALE_LABEL_700),
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      setSheetState(
+                                        () => _selectedDifficulty = d.$1,
+                                      );
+                                      setState(() {});
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 160,
+                                      ),
+                                      height: 36,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: isSel
+                                            ? teamColor
+                                            : (isDarkMode
+                                                  ? const Color(0xFF1F273B)
+                                                  : const Color(0xFFF1F5F9)),
+                                        borderRadius: BorderRadius.circular(11),
+                                        border: Border.all(
+                                          color: isSel
+                                              ? teamColor
+                                              : (isDarkMode
+                                                    ? Colors.white12
+                                                    : GRAYSCALE_LABEL_200),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        d.$2,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          fontFamily: 'Pretendard',
+                                          color: isSel
+                                              ? WHITE
+                                              : (isDarkMode
+                                                    ? Colors.white70
+                                                    : GRAYSCALE_LABEL_700),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
+                              );
+                            }).toList(),
                       ),
                     ],
                     const SizedBox(height: 16),
@@ -2312,7 +2271,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             totalHits: myBattingEntry?.totalHits,
             totalAtBats: myBattingEntry?.totalAtBats,
             titleLabel:
-                '${QuizSeasonUtils.getSeasonShortCode(prevSeasonId)} 타격왕',
+                '${QuizSeasonUtils.getSeasonShortCode(prevSeasonId)} 시즌 챔프',
           ),
         );
       }
@@ -2337,7 +2296,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             totalHits: myBattingEntry?.totalHits,
             totalAtBats: myBattingEntry?.totalAtBats,
             titleLabel:
-                '${QuizSeasonUtils.getSeasonShortCode(prevSeasonId)} 타격왕',
+                '${QuizSeasonUtils.getSeasonShortCode(prevSeasonId)} 시즌 챔프',
             onDismiss: () => Navigator.of(context, rootNavigator: true).pop(),
           );
         },
@@ -2389,6 +2348,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             teamAvg: myTeamRanking.battingAverage,
             teamHits: myTeamRanking.totalHits,
             teamAtBats: myTeamRanking.totalAtBats,
+            teamScore: myTeamRanking.totalScore,
             teamLogoPath: teamProvider.selectedTeam?.logoPath,
             topContributors: rankProvider.getTeamTopContributors(
               resolvedTeamName,
@@ -2759,6 +2719,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
           teamAvg: teamAvg,
           teamHits: teamHits,
           teamAtBats: teamAb,
+          teamScore: myTeamRanking?.totalScore ?? 24500,
           teamLogoPath: teamProvider.selectedTeam?.logoPath,
           topContributors: rankProvider.getTeamTopContributors(
             selectedTeamName,
@@ -2823,7 +2784,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
           totalHits: previewHits,
           totalAtBats: previewAtBats,
           titleLabel:
-              '${QuizSeasonUtils.getSeasonShortCode(currentSeasonId)} 타격왕',
+              '${QuizSeasonUtils.getSeasonShortCode(currentSeasonId)} 시즌 챔프',
           onDismiss: () =>
               Navigator.of(dialogContext, rootNavigator: true).pop(),
         );
@@ -2859,7 +2820,8 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     final step1 = (dailyPicked != null) || onePitchEver;
     final step2 = practiceDone || hasCheer;
     final step3 = hasOfficial;
-    final shouldGraduate = !callUpShown && ((step1 && step2 && step3) || history.length >= 3);
+    final shouldGraduate =
+        !callUpShown && ((step1 && step2 && step3) || history.length >= 3);
 
     if (shouldGraduate) {
       await prefs.setBool('rookie_callup_shown_$uid', true);
@@ -2904,7 +2866,10 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
       decoration: BoxDecoration(
         color: isDarkMode ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: teamColor.withValues(alpha: 0.65), width: 1.4),
+        border: Border.all(
+          color: teamColor.withValues(alpha: 0.65),
+          width: 1.4,
+        ),
         boxShadow: [
           BoxShadow(
             color: teamColor.withValues(alpha: 0.08),
@@ -3008,10 +2973,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                           'daily_one_pitch_${uid}_$todayStr',
                           idx,
                         );
-                        await prefs.setBool(
-                          'rookie_one_pitch_ever_$uid',
-                          true,
-                        );
+                        await prefs.setBool('rookie_one_pitch_ever_$uid', true);
                         if (!mounted) return;
                         setState(() {
                           _dailyOnePitchDone = true;
@@ -3053,10 +3015,11 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: (_dailyOnePitchPicked == q.correctIndex
-                          ? const Color(0xFF16A34A)
-                          : const Color(0xFFDC2626))
-                      .withValues(alpha: 0.4),
+                  color:
+                      (_dailyOnePitchPicked == q.correctIndex
+                              ? const Color(0xFF16A34A)
+                              : const Color(0xFFDC2626))
+                          .withValues(alpha: 0.4),
                 ),
               ),
               child: Column(
@@ -3116,20 +3079,18 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
       (t) => t.teamName == myTeam.name || t.teamName == myTeam.symplename,
     );
 
-    String message = '${myTeam.name}의 시즌 팀 타율을 끌어올릴 대타가 필요해요!';
+    String message = '${myTeam.name}의 시즌 팀 포인트를 끌어올릴 대타가 필요해요!';
     if (myIdx > 0) {
       final target = teams[myIdx - 1];
       final me = teams[myIdx];
-      final diffAvg = (target.battingAverage - me.battingAverage).abs();
-      final diffStr = '.${(diffAvg * 1000).round().toString().padLeft(3, '0')}';
+      final diffScore = (target.totalScore - me.totalScore).abs();
       message =
-          '${myTeam.name}가 ${target.rank}위 ${target.teamName}를 타율 $diffStr 차로 추격 중! 1타석만 보태주세요.';
+          '${myTeam.name}가 ${target.rank}위 ${target.teamName}를 ${diffScore}P 차로 추격 중! 1타석만 보태주세요.';
     } else if (myIdx == 0 && teams.length > 1) {
       final second = teams[1];
-      final diffAvg = (teams[0].battingAverage - second.battingAverage).abs();
-      final diffStr = '.${(diffAvg * 1000).round().toString().padLeft(3, '0')}';
+      final diffScore = (teams[0].totalScore - second.totalScore).abs();
       message =
-          '${myTeam.name} 1위 수성 중! 2위 ${second.teamName}와 타율 $diffStr 차이 · 1타석 더 보태주세요.';
+          '${myTeam.name} 1위 수성 중! 2위 ${second.teamName}와 ${diffScore}P 차이 · 1타석 더 보태주세요.';
     }
 
     return Container(
@@ -3183,10 +3144,8 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const QuizPlayPage(
-                    category: '랜덤',
-                    mode: QuizMode.normal,
-                  ),
+                  builder: (context) =>
+                      const QuizPlayPage(category: '랜덤', mode: QuizMode.normal),
                 ),
               ).then((_) {
                 if (mounted) {
@@ -3220,8 +3179,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     final history = context.watch<QuizProvider>().myHistory;
     final step1 = _rookieOnePitchEverDone || _dailyOnePitchDone;
     final step2 =
-        _rookiePracticeDone ||
-        history.any((r) => r.category.startsWith('응원가'));
+        _rookiePracticeDone || history.any((r) => r.category.startsWith('응원가'));
     final step3 = history.any((r) => r.mode != 'practice');
     final doneCount = [step1, step2, step3].where((e) => e).length;
 
@@ -3232,9 +3190,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
         color: isDarkMode ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDarkMode
-              ? Colors.white12
-              : const Color(0xFFE2E8F0),
+          color: isDarkMode ? Colors.white12 : const Color(0xFFE2E8F0),
         ),
       ),
       child: Column(
@@ -3256,7 +3212,8 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  color: context.read<TeamProvider>().selectedTeam?.color ??
+                  color:
+                      context.read<TeamProvider>().selectedTeam?.color ??
                       BUTTON,
                 ),
               ),

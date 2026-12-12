@@ -17,6 +17,7 @@ import 'package:lockerroom/provider/quiz_ranking_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
 import 'package:lockerroom/utils/quiz_season_utils.dart';
+import 'package:lockerroom/utils/quiz_tier_utils.dart';
 import 'package:lockerroom/widgets/quiz_ranking_widget.dart';
 import 'package:lockerroom/widgets/team_battle_dialog.dart';
 import 'package:lockerroom/widgets/tier_up_overlay.dart';
@@ -51,7 +52,7 @@ class _QuizResultPageState extends State<QuizResultPage>
   // 애니메이션용 상태
   int _animatingScore = 0;
   String _scorePhaseLabel = "";
-  String _scoreUnitSuffix = "안타";
+  String _scoreUnitSuffix = "P";
   bool _showFinalGrade = false;
   double _scoreScale = 1.0;
   bool _isImpactActive = false;
@@ -111,18 +112,20 @@ class _QuizResultPageState extends State<QuizResultPage>
       final rankProvider = context.read<QuizRankingProvider>();
       final currentUserId = FirebaseAuth.instance.currentUser?.uid;
       if (currentUserId != null) {
-        final myRanking = rankProvider.getMyOverallRanking(currentUserId);
+        final int preScore = rankProvider
+            .getOverallScore(currentUserId)
+            .clamp(0, 1 << 30);
+        final int postScore =
+            preScore +
+            (widget.result.mode == 'threeOut' ? widget.result.score : 0);
+        _postQuizScore = postScore;
 
-        final int preQuizScore = (myRanking?.score ?? 0).clamp(0, 1 << 30);
-        final int postQuizScore = preQuizScore + widget.result.score;
-        _postQuizScore = postQuizScore;
+        _oldTier = QuizTierUtils.getTierName(preScore);
+        _newTier = QuizTierUtils.getTierName(postScore);
 
-        _oldTier = QuizSeasonUtils.getTier(preQuizScore);
-        _newTier = QuizSeasonUtils.getTier(postQuizScore);
-
-        print('--- 티어 승급 체크 (개선됨) ---');
-        print('이전 점수: $preQuizScore, 현재 예상 점수: $postQuizScore');
-        print('이전 티어: $_oldTier, 현재 티어: $_newTier');
+        debugPrint('--- 티어 승급 체크 (포인트 기준) ---');
+        debugPrint('이전 포인트: $preScore, 현재 예상 포인트: $postScore');
+        debugPrint('이전 티어: $_oldTier, 현재 티어: $_newTier');
       }
     });
   }
@@ -136,14 +139,14 @@ class _QuizResultPageState extends State<QuizResultPage>
     final int homeRuns = widget.result.boxScore?.homeRuns ?? 0;
     final int runs = widget.result.boxScore?.runs ?? 0;
 
-    // 1. 오늘의 안타
+    // 1. 오늘의 정답
     if (!mounted) return;
     setState(() {
       _isImpactActive = true;
       _scoreScale = 1.35;
-      _animatingScore = hits;
-      _scorePhaseLabel = "오늘의 안타";
-      _scoreUnitSuffix = "안타";
+      _animatingScore = widget.result.correctAnswers;
+      _scorePhaseLabel = "오늘의 정답";
+      _scoreUnitSuffix = "개";
     });
     await Future.delayed(Duration(milliseconds: 500));
     if (!mounted) return;
@@ -165,8 +168,8 @@ class _QuizResultPageState extends State<QuizResultPage>
         _isImpactActive = true;
         _scoreScale = 1.35;
         _animatingScore = maxCombo;
-        _scorePhaseLabel = "최대 연속 안타";
-        _scoreUnitSuffix = "연타";
+        _scorePhaseLabel = "최대 연속 콤보";
+        _scoreUnitSuffix = "콤보";
       });
       await Future.delayed(Duration(milliseconds: 500));
       if (!mounted) return;
@@ -224,13 +227,13 @@ class _QuizResultPageState extends State<QuizResultPage>
       });
     }
 
-    // 5. 최종 타격 성적 카드 등장
+    // 5. 최종 포인트 확정
     await Future.delayed(Duration(milliseconds: 900));
     if (!mounted) return;
     setState(() {
-      _animatingScore = hits;
-      _scorePhaseLabel = "타격 기록 확정";
-      _scoreUnitSuffix = "안타";
+      _animatingScore = widget.result.score;
+      _scorePhaseLabel = "최종 포인트 확정";
+      _scoreUnitSuffix = "P";
       _showFinalGrade = true;
     });
   }
@@ -378,38 +381,44 @@ class _QuizResultPageState extends State<QuizResultPage>
 
                                     if (uid != null) {
                                       // 1. Provider 최신 점수로 현재 티어 계산 (가장 신뢰도 높음)
-                                      final latestRanking = latestRankProvider
-                                          .getMyOverallRanking(uid);
-                                      final serverScore =
-                                          latestRanking?.score ?? 0;
-                                      // Cloud Function 반영 지연 시 클라이언트 예상 점수(_postQuizScore)로 즉시 승급 판정
+                                      final serverScore = latestRankProvider
+                                          .getOverallScore(uid);
+                                      // Cloud Function 반영 지연 시 클라이언트 예상 포인트(_postQuizScore)로 즉시 승급 판정
                                       final effectiveScore =
                                           serverScore > _postQuizScore
                                           ? serverScore
                                           : _postQuizScore;
                                       final actualCurrentTier =
-                                      QuizSeasonUtils.getTier(effectiveScore);
+                                          QuizTierUtils.getTierName(
+                                            effectiveScore,
+                                          );
 
-                                      // 2. initState에서 계산한 이전 티어와 비교
-                                      final tierChanged =
+                                      // 2. initState에서 계산한 이전 티어와 비교 (승급일 때만)
+                                      final isPromoted =
                                           _oldTier.isNotEmpty &&
                                           actualCurrentTier.isNotEmpty &&
-                                          _oldTier != actualCurrentTier;
+                                          QuizTierUtils.tierRankIndex(
+                                                actualCurrentTier,
+                                              ) >
+                                              QuizTierUtils.tierRankIndex(
+                                                _oldTier,
+                                              );
 
-                                      if (tierChanged) {
-                                        // 3. SharedPreferences로 중복 노출만 방지
+                                      if (isPromoted) {
+                                        // 3. 시즌별 포인트 티어 키로 중복 노출만 방지
+                                        final seasonId = QuizSeasonUtils
+                                            .getCurrentSeasonId();
+                                        final prefsKey =
+                                            'last_shown_tier_pts_${seasonId}_$uid';
                                         final prefs =
                                             await SharedPreferences.getInstance();
                                         final lastShownTier =
-                                            prefs.getString(
-                                              'last_shown_tier_$uid',
-                                            ) ??
-                                            '';
+                                            prefs.getString(prefsKey) ?? '';
 
                                         if (lastShownTier !=
                                             actualCurrentTier) {
                                           await prefs.setString(
-                                            'last_shown_tier_$uid',
+                                            prefsKey,
                                             actualCurrentTier,
                                           );
                                           if (mounted) {
@@ -463,7 +472,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              '공식 시즌 타율·랭킹은 3아웃 서바이벌 모드에서 반영됩니다.',
+                                              '공식 시즌 포인트·랭킹은 3아웃 서바이벌 모드에서 반영됩니다.',
                                               style: TextStyle(
                                                 fontFamily: 'Pretendard',
                                                 fontSize: 12,
@@ -597,15 +606,12 @@ class _QuizResultPageState extends State<QuizResultPage>
         Color.lerp(teamColor, const Color(0xFF242C5E), 0.45) ?? teamColor;
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     final rankProvider = context.watch<QuizRankingProvider>();
-    final seasonAvgText = currentUserId != null
-        ? rankProvider.getFormattedSeasonBattingAverage(currentUserId)
-        : widget.result.formattedBattingAverage;
-    final seasonAb = currentUserId != null
-        ? rankProvider.getTotalAtBats(currentUserId)
-        : widget.result.atBats;
-    final seasonHits = currentUserId != null
-        ? rankProvider.getTotalHits(currentUserId)
-        : widget.result.hits;
+    final seasonScore = currentUserId != null
+        ? rankProvider.getOverallScore(currentUserId)
+        : widget.result.score;
+    final seasonRank = currentUserId != null
+        ? rankProvider.getOverallRank(currentUserId)
+        : 0;
     final badgeTitle =
         widget.result.boxScore?.title ?? _getScoreMessage(widget.result.grade);
 
@@ -666,7 +672,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '최대 ${widget.result.boxScore?.maxCombo ?? widget.result.hits}연속 안타',
+                  '최대 ${widget.result.boxScore?.maxCombo ?? widget.result.correctAnswers}콤보',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
@@ -678,7 +684,7 @@ class _QuizResultPageState extends State<QuizResultPage>
           ),
           const SizedBox(height: 16),
           Text(
-            widget.result.formattedBattingAverage,
+            '${widget.result.score}P',
             style: const TextStyle(
               fontSize: 58,
               fontWeight: FontWeight.w900,
@@ -690,7 +696,7 @@ class _QuizResultPageState extends State<QuizResultPage>
           ),
           const SizedBox(height: 6),
           Text(
-            '오늘 타격 성적 · ${widget.result.atBats}타수 ${widget.result.hits}안타 (${widget.result.grade}등급)',
+            '정답 ${widget.result.correctAnswers}/${widget.result.totalQuestions} (${widget.result.grade}등급)',
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
@@ -708,7 +714,7 @@ class _QuizResultPageState extends State<QuizResultPage>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '시즌 누적 타율 $seasonAvgText',
+                  '시즌 누적 포인트 ${seasonScore}P',
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
@@ -716,7 +722,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                   ),
                 ),
                 Text(
-                  '${seasonAb}타수 ${seasonHits}안타',
+                  seasonRank > 0 ? '시즌 $seasonRank위' : '랭킹 집계 중',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -881,12 +887,12 @@ class _QuizResultPageState extends State<QuizResultPage>
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.symmetric(horizontal: 24),
                 richMessage: const TextSpan(
-                  text: '타격 기록 산정 안내\n',
+                  text: '포인트 산정 안내\n',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   children: [
                     TextSpan(
                       text:
-                          '\n• 타율: 안타 ÷ 타수 (대타 기용 패스 문제는 타수 제외)\n• 장타: 3초 이내 스피드 정답 또는 어려움 난이도 시 2루타·홈런\n• 최대 연속 안타: 아웃 없이 이어진 연속 안타 수',
+                          '\n• 기본 점수: 정답 시 난이도별 포인트 획득\n• 스피드 보너스: 3초 이내 빠른 정답 시 추가 포인트\n• 연속 콤보: 틀리지 않고 연속 정답 시 보너스 가산',
                       style: TextStyle(
                         fontWeight: FontWeight.normal,
                         height: 1.5,
@@ -910,13 +916,13 @@ class _QuizResultPageState extends State<QuizResultPage>
           const SizedBox(height: 10),
 
           _buildScoreBreakdownRow(
-            '안타 / 타수',
-            '${widget.result.hits}안타 / ${widget.result.atBats}타수',
+            '정답 수',
+            '${widget.result.correctAnswers} / ${widget.result.totalQuestions}',
             isDarkMode ? WHITE : Colors.black87,
           ),
           _buildScoreBreakdownRow(
-            '최대 연속 안타',
-            '${widget.result.boxScore?.maxCombo ?? widget.result.hits}연타',
+            '최대 연속 콤보',
+            '${widget.result.boxScore?.maxCombo ?? widget.result.correctAnswers}콤보',
             ORANGE_PRIMARY_600,
           ),
           if (widget.result.boxScore != null) ...[
@@ -943,7 +949,7 @@ class _QuizResultPageState extends State<QuizResultPage>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'BATTING AVG',
+                  'FINAL SCORE',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -953,7 +959,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                   ),
                 ),
                 Text(
-                  widget.result.formattedBattingAverage,
+                  '${widget.result.score}P',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 20,
@@ -1362,9 +1368,10 @@ class _QuizResultPageState extends State<QuizResultPage>
             children: [
               Expanded(
                 child: _buildBentoStatTile(
-                  label: '타율 (AVG)',
-                  value: box.formattedAvg,
-                  sub: '${box.atBats}타수 ${box.hits}안타',
+                  label: '획득 포인트',
+                  value: '${widget.result.score}P',
+                  sub:
+                      '정답 ${widget.result.correctAnswers}/${widget.result.totalQuestions}',
                   valueColor: const Color(0xFFF5C451),
                   isDarkMode: isDarkMode,
                 ),
@@ -1372,9 +1379,10 @@ class _QuizResultPageState extends State<QuizResultPage>
               const SizedBox(width: 10),
               Expanded(
                 child: _buildBentoStatTile(
-                  label: '홈런 / 안타',
-                  value: '${box.homeRuns} HR / ${box.hits} H',
-                  sub: '장타율 ${box.formattedSlg}',
+                  label: '정답률',
+                  value:
+                      '${((widget.result.correctAnswers / (widget.result.totalQuestions == 0 ? 1 : widget.result.totalQuestions)) * 100).round()}%',
+                  sub: '최고 ${box.maxCombo}콤보',
                   valueColor: const Color(0xFF34D399),
                   isDarkMode: isDarkMode,
                 ),
@@ -1396,8 +1404,8 @@ class _QuizResultPageState extends State<QuizResultPage>
               const SizedBox(width: 10),
               Expanded(
                 child: _buildBentoStatTile(
-                  label: '최대 연속 안타',
-                  value: '${box.maxCombo}연타',
+                  label: '최대 연속 콤보',
+                  value: '${box.maxCombo}콤보',
                   sub: '${box.inningsReached}이닝 도달',
                   valueColor: const Color(0xFF38BDF8),
                   isDarkMode: isDarkMode,
@@ -1603,7 +1611,7 @@ class _QuizResultPageState extends State<QuizResultPage>
 
       uploadProvider.setImages([tempFile]);
       uploadProvider.setInitialCaption(
-        'ILU ${widget.result.category} 퀴즈 타율 ${widget.result.formattedBattingAverage} (${widget.result.atBats}타수 ${widget.result.hits}안타) 달성! 🎉\n\n#야구퀴즈 #야빠 #ILU #${widget.result.category}',
+        'ILU ${widget.result.category} 퀴즈 ${widget.result.score}P (${widget.result.correctAnswers}/${widget.result.totalQuestions}) 달성! 🎉\n\n#야구퀴즈 #야빠 #ILU #${widget.result.category}',
       );
 
       // 공유 카운트 증가
@@ -1655,7 +1663,7 @@ class _QuizResultPageState extends State<QuizResultPage>
     await Share.shareXFiles(
       [XFile(imagePath)],
       text:
-          'ILU ${widget.result.category} 퀴즈 타율 ${widget.result.formattedBattingAverage} (${widget.result.atBats}타수 ${widget.result.hits}안타) 달성! 🎉\n\n#야구퀴즈 #야빠 #ILU #${widget.result.category}',
+          'ILU ${widget.result.category} 퀴즈 ${widget.result.score}P (${widget.result.correctAnswers}/${widget.result.totalQuestions}) 달성! 🎉\n\n#야구퀴즈 #야빠 #ILU #${widget.result.category}',
       sharePositionOrigin: sharePositionOrigin,
     );
 

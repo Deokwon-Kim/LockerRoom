@@ -143,12 +143,7 @@ class _SeasonResultOverlayState extends State<SeasonResultOverlay>
   @override
   Widget build(BuildContext context) {
     final bool hasBattingStats = widget.seasonAvg != null;
-    final String tier = hasBattingStats
-        ? QuizTierUtils.getBattingTierProgress(
-            widget.totalHits ?? 0,
-            widget.seasonAvg!,
-          ).currentTier
-        : QuizSeasonUtils.getTier(widget.totalScore);
+    final String tier = QuizSeasonUtils.getTier(widget.totalScore);
     final Color tierColor = hasBattingStats
         ? QuizTierUtils.getTierColor(tier)
         : _getTierColor(tier);
@@ -350,11 +345,9 @@ class _SeasonResultOverlayState extends State<SeasonResultOverlay>
                                     ),
                                     const SizedBox(width: 16),
                                     _buildResultCard(
-                                      title: hasBattingStats
-                                          ? '시즌 타율 (${widget.totalAtBats ?? 0}타수 ${widget.totalHits ?? 0}안타)'
-                                          : '시즌 점수',
-                                      value: formattedAvg,
-                                      suffix: hasBattingStats ? null : ' PTS',
+                                      title: '시즌 포인트',
+                                      value: '${widget.totalScore}',
+                                      suffix: ' P',
                                       icon: Icons.emoji_events_rounded,
                                       color: tierColor,
                                     ),

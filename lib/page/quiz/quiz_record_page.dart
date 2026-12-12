@@ -160,19 +160,12 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
   }
 
   Widget _buildCareerHeroCard(List<QuizResultModel> history, Color teamColor) {
-    int totalAb = 0;
-    int totalHits = 0;
+    int totalScore = 0;
     int bestCombo = 0;
     for (final r in history) {
-      totalAb += r.atBats;
-      totalHits += r.hits;
+      totalScore += r.score;
       bestCombo = math.max(bestCombo, r.boxScore?.maxCombo ?? 0);
     }
-    final careerAvg = totalAb > 0 ? totalHits / totalAb : 0.0;
-    final careerAvgStr = QuizResultModel.formatBattingAverage(
-      careerAvg,
-      totalAb,
-    );
     final recentFive = history.take(5).toList();
     final gradEnd =
         Color.lerp(teamColor, const Color(0xFF0D0C28), 0.42) ?? teamColor;
@@ -205,7 +198,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'CAREER BATTING SUMMARY',
+                    'CAREER SCORE SUMMARY',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -215,7 +208,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    careerAvgStr,
+                    '${totalScore}P',
                     style: const TextStyle(
                       fontFamily: 'Pretendard',
                       fontSize: 34,
@@ -226,7 +219,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${history.length}경기 · $totalAb타수 $totalHits안타',
+                    '총 ${history.length}경기 참여',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -320,7 +313,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
                                 : null,
                           ),
                           child: Text(
-                            r.formattedBattingAverage,
+                            '${r.score}P',
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
@@ -440,7 +433,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
       'yyyy.MM.dd HH:mm',
     ).format(result.completedAt);
     final avg = result.battingAverage;
-    final avgStr = result.formattedBattingAverage;
+    final scoreStr = '${result.score}P';
     final maxCombo = result.boxScore?.maxCombo ?? 0;
     final isThreeOut = result.mode == 'threeOut';
 
@@ -457,7 +450,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
           ? const Color(0xFF10B981).withValues(alpha: 0.45)
           : const Color(0xFFA7F3D0);
       badgeFg = isDarkMode ? const Color(0xFF34D399) : const Color(0xFF047857);
-      gradeLabel = '맹타';
+      gradeLabel = '최고';
     } else if (avg >= 0.5) {
       badgeBg = isDarkMode
           ? const Color(0xFF7C2D12).withValues(alpha: 0.35)
@@ -466,7 +459,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
           ? const Color(0xFFF97316).withValues(alpha: 0.45)
           : const Color(0xFFFED7AA);
       badgeFg = isDarkMode ? const Color(0xFFFDBA74) : const Color(0xFFC2410C);
-      gradeLabel = '안타';
+      gradeLabel = '우수';
     } else {
       badgeBg = isDarkMode
           ? const Color(0xFF7F1D1D).withValues(alpha: 0.35)
@@ -475,7 +468,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
           ? const Color(0xFFEF4444).withValues(alpha: 0.45)
           : const Color(0xFFFECACA);
       badgeFg = isDarkMode ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
-      gradeLabel = '분전';
+      gradeLabel = '도전';
     }
 
     return InkWell(
@@ -507,10 +500,11 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
         ),
         child: Row(
           children: [
-            // 좌측 경기 타율 배지
+            // 좌측 경기 포인트 배지
             Container(
               width: 58,
               height: 58,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
                 color: badgeBg,
                 borderRadius: BorderRadius.circular(15),
@@ -519,13 +513,16 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    avgStr,
-                    style: TextStyle(
-                      fontFamily: 'Pretendard',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                      color: badgeFg,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      scoreStr,
+                      style: TextStyle(
+                        fontFamily: 'Pretendard',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        color: badgeFg,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -593,8 +590,8 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
                   const SizedBox(height: 4),
                   Text(
                     maxCombo > 0
-                        ? '${result.atBats}타수 ${result.hits}안타 · 🔥 $maxCombo연타'
-                        : '${result.atBats}타수 ${result.hits}안타',
+                        ? '정답 ${result.correctAnswers}/${result.totalQuestions} · 🔥 $maxCombo콤보'
+                        : '정답 ${result.correctAnswers}/${result.totalQuestions}',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,

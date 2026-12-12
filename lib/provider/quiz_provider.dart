@@ -78,6 +78,7 @@ class QuizProvider extends ChangeNotifier {
   bool _isTimedOut = false;
   bool _usedTimeout = false;
   int _videoReviewUseCount = 0;
+  bool _usedAdVideoRefill = false;
   bool _isDefendingBattingKing = false;
   bool _usedPinchHitter = false;
   String? _lastRechargedChanceName;
@@ -143,6 +144,7 @@ class QuizProvider extends ChangeNotifier {
   int get remainingVideoReviewUses =>
       (maxVideoReviewUses - _videoReviewUseCount).clamp(0, maxVideoReviewUses);
   bool get usedVideoReview => _videoReviewUseCount >= maxVideoReviewUses;
+  bool get usedAdVideoRefill => _usedAdVideoRefill;
   bool get usedPinchHitter => _usedPinchHitter;
   bool get usedTimeout => _usedTimeout;
   String? get lastRechargedChanceName => _lastRechargedChanceName;
@@ -274,6 +276,7 @@ class QuizProvider extends ChangeNotifier {
     _extraTimeSeconds = 0;
     _isTimedOut = false;
     _videoReviewUseCount = 0;
+    _usedAdVideoRefill = false;
     _usedPinchHitter = false;
     _usedTimeout = false;
     _lastRechargedChanceName = null;
@@ -733,6 +736,37 @@ class QuizProvider extends ChangeNotifier {
 
     _bases = nextBases;
     return runsScored;
+  }
+
+  void pauseTimerForAd() {
+    _stopQuestionTimer();
+  }
+
+  void resumeTimerAfterAd() {
+    if (_mode != QuizMode.threeOut || _showExplanation || isGameOver) return;
+    _questionTimer?.cancel();
+    _questionTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_showExplanation || isGameOver) {
+        timer.cancel();
+        return;
+      }
+      if (_remainingSeconds > 1) {
+        _remainingSeconds--;
+        notifyListeners();
+      } else {
+        _remainingSeconds = 0;
+        timer.cancel();
+        _handleTimeout();
+      }
+    });
+  }
+
+  bool refillVideoReviewByAd() {
+    if (_usedAdVideoRefill || _videoReviewUseCount <= 0) return false;
+    _videoReviewUseCount--;
+    _usedAdVideoRefill = true;
+    notifyListeners();
+    return true;
   }
 
   // ==== 야구 찬스 카드 3종 (경기당 각 1회, 디펜딩 타격왕은 비디오 판독 2회) ====

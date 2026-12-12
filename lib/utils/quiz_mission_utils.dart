@@ -27,7 +27,7 @@ class QuizMission {
     required this.targetValue,
     required this.currentValue,
     required this.rewardPts,
-    this.rewardLabel = '보너스 +1안타',
+    this.rewardLabel = '+50P',
     required this.isClaimed,
   });
 
@@ -99,9 +99,9 @@ class QuizMissionUtils {
           reward = 40 + (difficultyLevel * 15);
           current = todayHistory.fold(
             0,
-            (sum, item) => sum + item.hits,
+            (sum, item) => sum + item.correctAnswers,
           );
-          title = '오늘 안타 $target개 때려내기';
+          title = '오늘 문제 $target개 맞히기';
           break;
 
         case MissionType.totalScore:
@@ -115,33 +115,32 @@ class QuizMissionUtils {
               : todayHistory
                     .map((e) => e.boxScore?.maxCombo ?? e.hits)
                     .reduce(max);
-          title = '연속 안타 $target연타+ 달성';
+          title = '연속 $target콤보+ 달성';
           break;
 
         case MissionType.perfectGame:
           typeSuffix = 'homerun';
-          target =
-              prefs.getInt('v2_${userId}_target_homerun_$dateKey') ?? 1;
+          target = prefs.getInt('v2_${userId}_target_homerun_$dateKey') ?? 1;
           reward = 80 + (difficultyLevel * 20);
           current = todayHistory.isEmpty
               ? 0
-              : todayHistory
-                    .map((e) => e.boxScore?.homeRuns ?? 0)
-                    .reduce(max);
-          title = '홈런(스피드 정답) $target개+ 달성';
+              : todayHistory.map((e) => e.boxScore?.homeRuns ?? 0).reduce(max);
+          title = '스피드 정답 $target개+ 달성';
           break;
 
         case MissionType.highscoreGame:
           typeSuffix = 'avg700';
-          target =
-              prefs.getInt('v2_${userId}_target_avg700_$dateKey') ?? 1;
+          target = prefs.getInt('v2_${userId}_target_avg700_$dateKey') ?? 1;
           reward = 80 + (difficultyLevel * 25);
-          current = todayHistory.any(
-            (r) => r.atBats > 0 && r.battingAverage >= 0.700,
-          )
+          current =
+              todayHistory.any(
+                (r) =>
+                    r.totalQuestions > 0 &&
+                    (r.correctAnswers / r.totalQuestions) >= 0.70,
+              )
               ? 1
               : 0;
-          title = '한 경기 타율 .700 이상 달성';
+          title = '한 경기 정답률 70% 이상 달성';
           break;
       }
 
@@ -170,7 +169,7 @@ class QuizMissionUtils {
         targetValue: target,
         currentValue: current,
         rewardPts: reward,
-        rewardLabel: '보너스 +1안타',
+        rewardLabel: '+${reward}P',
         isClaimed: prefs.getBool('${missionId}_claimed') ?? false,
       );
     }).toList();

@@ -142,7 +142,7 @@ class QuizDetailPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            result.formattedBattingAverage,
+            '${result.score}P',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 48,
@@ -158,7 +158,7 @@ class QuizDetailPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              '${result.atBats}타수 ${result.hits}안타',
+              '정답 ${result.correctAnswers}/${result.totalQuestions}',
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
@@ -248,7 +248,7 @@ class QuizDetailPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            '타격 기록 상세',
+            '퀴즈 기록 상세',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -257,15 +257,15 @@ class QuizDetailPage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           _buildBreakdownItem(
-            '안타 / 타수',
-            '${result.hits}안타 / ${result.atBats}타수',
+            '정답 수',
+            '${result.correctAnswers} / ${result.totalQuestions}',
             Icons.sports_baseball_outlined,
             Colors.blue,
           ),
           _buildDivider(),
           _buildBreakdownItem(
-            '최대 연속 안타',
-            '${box?.maxCombo ?? result.hits}연타',
+            '최대 연속 콤보',
+            '${box?.maxCombo ?? result.correctAnswers}콤보',
             Icons.auto_awesome,
             Colors.orange,
           ),

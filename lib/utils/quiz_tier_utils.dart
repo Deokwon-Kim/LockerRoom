@@ -37,6 +37,9 @@ class BattingTierProgress {
 
   String get statusMessage {
     if (nextTier.isEmpty) return '최고 티어 LEGEND 달성!';
+    if (requiredAvg <= 0) {
+      return '$nextTier까지 $remainingHits안타 남음';
+    }
     final avgStr = requiredAvg >= 1.0
         ? '1.000'
         : '.${(requiredAvg * 1000).round().toString().padLeft(3, '0')}';
@@ -53,17 +56,22 @@ class BattingTierProgress {
 class QuizTierUtils {
   static const List<BattingTierCriteria> battingTierCriteria = [
     BattingTierCriteria(tierName: 'ROOKIE', minHits: 0, minAvg: 0.0),
-    BattingTierCriteria(tierName: 'MINOR', minHits: 15, minAvg: 0.400),
-    BattingTierCriteria(tierName: 'MAJOR', minHits: 40, minAvg: 0.500),
-    BattingTierCriteria(tierName: 'ALL-STAR', minHits: 80, minAvg: 0.600),
-    BattingTierCriteria(tierName: 'MVP', minHits: 150, minAvg: 0.700),
-    BattingTierCriteria(tierName: 'LEGEND', minHits: 250, minAvg: 0.800),
+    BattingTierCriteria(tierName: 'MINOR', minHits: 15, minAvg: 0.0),
+    BattingTierCriteria(tierName: 'MAJOR', minHits: 45, minAvg: 0.0),
+    BattingTierCriteria(tierName: 'ALL-STAR', minHits: 90, minAvg: 0.0),
+    BattingTierCriteria(tierName: 'MVP', minHits: 150, minAvg: 0.0),
+    BattingTierCriteria(tierName: 'LEGEND', minHits: 220, minAvg: 0.0),
   ];
 
-  static String getTierByBattingStats(int totalHits, double battingAvg) {
+  static int tierRankIndex(String tierName) {
+    final idx = battingTierCriteria.indexWhere((c) => c.tierName == tierName);
+    return idx >= 0 ? idx : 0;
+  }
+
+  static String getTierByBattingStats(int totalHits, [double battingAvg = 0.0]) {
     for (int i = battingTierCriteria.length - 1; i >= 0; i--) {
       final c = battingTierCriteria[i];
-      if (totalHits >= c.minHits && battingAvg >= c.minAvg) {
+      if (totalHits >= c.minHits && (c.minAvg <= 0 || battingAvg >= c.minAvg)) {
         return c.tierName;
       }
     }
@@ -77,7 +85,7 @@ class QuizTierUtils {
     int currentIdx = 0;
     for (int i = battingTierCriteria.length - 1; i >= 0; i--) {
       final c = battingTierCriteria[i];
-      if (totalHits >= c.minHits && battingAvg >= c.minAvg) {
+      if (totalHits >= c.minHits && (c.minAvg <= 0 || battingAvg >= c.minAvg)) {
         currentIdx = i;
         break;
       }
@@ -108,7 +116,9 @@ class QuizTierUtils {
     final avgRatio = next.minAvg > 0
         ? (battingAvg / next.minAvg).clamp(0.0, 1.0)
         : 1.0;
-    final progress = (hitRatio * 0.6 + avgRatio * 0.4).clamp(0.0, 1.0);
+    final progress = next.minAvg <= 0
+        ? hitRatio
+        : (hitRatio * 0.6 + avgRatio * 0.4).clamp(0.0, 1.0);
 
     return BattingTierProgress(
       currentTier: current.tierName,
