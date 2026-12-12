@@ -9,6 +9,7 @@ import 'package:lockerroom/model/meetup_model.dart';
 import 'package:lockerroom/model/post_model.dart';
 import 'package:lockerroom/widgets/attendance_feed_card.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
+import 'package:lockerroom/widgets/feed_share_sheet.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
 import 'package:lockerroom/page/feed/feed_edit_page.dart';
 import 'package:lockerroom/page/feed/feed_mypage.dart';
@@ -842,6 +843,87 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                   },
                                 ),
                               ],
+                            ),
+                            IconButton(
+                              onPressed: () {
+                                final teamColor =
+                                    context
+                                        .read<TeamProvider>()
+                                        .selectedTeam
+                                        ?.color ??
+                                    BUTTON;
+                                showFeedShareSheet(
+                                  context,
+                                  _currentPost,
+                                  accentColor: teamColor,
+                                );
+                              },
+                              icon: const Icon(Icons.ios_share_rounded),
+                            ),
+                            const Spacer(),
+                            Builder(
+                              builder: (context) {
+                                final isSaved = feedProvider.isSaved(
+                                  _currentPost.id,
+                                );
+                                final accentColor =
+                                    context
+                                        .read<TeamProvider>()
+                                        .selectedTeam
+                                        ?.color ??
+                                    BUTTON;
+                                return IconButton(
+                                  onPressed: () async {
+                                    if (currentUserId == null) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            '로그인 후 게시물을 저장할 수 있습니다.',
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    try {
+                                      final nowSaved = await feedProvider
+                                          .toggleSavePost(
+                                            postId: _currentPost.id,
+                                            userId: currentUserId,
+                                          );
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            nowSaved
+                                                ? '저장함에 게시물을 담았어요!'
+                                                : '저장에서 해제되었습니다.',
+                                          ),
+                                          duration: const Duration(
+                                            milliseconds: 1400,
+                                          ),
+                                        ),
+                                      );
+                                    } catch (e) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(content: Text('저장 처리 실패: $e')),
+                                      );
+                                    }
+                                  },
+                                  icon: Icon(
+                                    isSaved
+                                        ? Icons.bookmark_rounded
+                                        : Icons.bookmark_border_rounded,
+                                    color: isSaved ? accentColor : null,
+                                  ),
+                                );
+                              },
                             ),
                           ],
                         );

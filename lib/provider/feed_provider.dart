@@ -25,10 +25,20 @@ class FeedProvider extends ChangeNotifier {
   List<UserModel> get filteredUsers => _filteredUsers;
 
   StreamSubscription? _sub;
+  StreamSubscription? _savedSub;
   bool isLoading = true;
+  final Set<String> _savedPostIds = {};
+
+  Set<String> get savedPostIds => Set.unmodifiable(_savedPostIds);
+  bool isSaved(String postId) => _savedPostIds.contains(postId);
+  List<PostModel> get savedPosts =>
+      _allPosts.where((p) => _savedPostIds.contains(p.id)).toList();
+  int get savedPostCount =>
+      _allPosts.where((p) => _savedPostIds.contains(p.id)).length;
 
   // 전체 피드 구독
   void postStream(String userId) {
+    _subscribeSavedPosts(userId);
     _sub?.cancel();
     _sub = _postCollection
         .orderBy('createdAt', descending: true)
@@ -233,6 +243,7 @@ class FeedProvider extends ChangeNotifier {
     _sub?.cancel();
     _subB?.cancel();
     _likedPostsSub?.cancel();
+    _savedSub?.cancel();
     super.dispose();
   }
 
@@ -438,6 +449,70 @@ class FeedProvider extends ChangeNotifier {
         'status': 'pending', // pending, reviewed, closed
       });
     } catch (e) {
+      rethrow;
+    }
+  }
+
+  void _subscribeSavedPosts(String userId) {
+    _savedSub?.cancel();
+    if (userId.isEmpty) {
+      _savedPostIds.clear();
+      return;
+    }
+    _savedSub = FirebaseFirestore.instance
+        .collection('users')
+        .doc(userId)
+        .collection('saved_posts')
+        .snapshots()
+        .listen(
+          (snap) {
+            _savedPostIds
+              ..clear()
+              ..addAll(snap.docs.map((d) => d.id));
+            notifyListeners();
+          },
+          onError: (e) {
+            debugPrint('저장한 게시물 구독 에러: $e');
+          },
+        );
+  }
+
+  /// 게시물 북마크(저장) 토글: 저장되면 true, 해제되면 false 반환
+  Future<bool> toggleSavePost({
+    required String postId,
+    required String userId,
+  }) async {
+    final wasSaved = _savedPostIds.contains(postId);
+    if (wasSaved) {
+      _savedPostIds.remove(postId);
+    } else {
+      _savedPostIds.add(postId);
+    }
+    notifyListeners();
+
+    final docRef = FirebaseFirestore.instance
+        .collection('users')
+        .doc(userId)
+        .collection('saved_posts')
+        .doc(postId);
+
+    try {
+      if (wasSaved) {
+        await docRef.delete();
+      } else {
+        await docRef.set({
+          'postId': postId,
+          'savedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      return !wasSaved;
+    } catch (e) {
+      if (wasSaved) {
+        _savedPostIds.add(postId);
+      } else {
+        _savedPostIds.remove(postId);
+      }
+      notifyListeners();
       rethrow;
     }
   }

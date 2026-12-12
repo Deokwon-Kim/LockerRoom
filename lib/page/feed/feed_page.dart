@@ -8,6 +8,7 @@ import 'package:lockerroom/model/post_model.dart';
 import 'package:lockerroom/widgets/attendance_feed_card.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
+import 'package:lockerroom/widgets/feed_share_sheet.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
 import 'package:lockerroom/page/feed/feed_detail_page.dart';
 import 'package:lockerroom/page/feed/feed_edit_page.dart';
@@ -37,6 +38,7 @@ class _FeedPageState extends State<FeedPage> {
   BlockProvider? _blockProvider;
   VoidCallback? _blockListener;
   String _selectedFilter = '전체';
+  bool _showSavedOnly = false;
   final List<String> _filters = ['전체', '인기글 🔥', '직관모임 🤝', '사진/영상 📸'];
 
   @override
@@ -73,17 +75,20 @@ class _FeedPageState extends State<FeedPage> {
   }
 
   List<PostModel> _applyCategoryFilter(List<PostModel> posts) {
+    final source = _showSavedOnly
+        ? posts.where((p) => _feedProvider.isSaved(p.id)).toList()
+        : posts;
     switch (_selectedFilter) {
       case '인기글 🔥':
-        final popular = posts.where((p) => p.likesCount > 0).toList()
+        final popular = source.where((p) => p.likesCount > 0).toList()
           ..sort((a, b) => b.likesCount.compareTo(a.likesCount));
-        return popular.isNotEmpty ? popular : posts;
+        return popular.isNotEmpty ? popular : source;
       case '직관모임 🤝':
-        return posts.where((p) => p.meetupId != null).toList();
+        return source.where((p) => p.meetupId != null).toList();
       case '사진/영상 📸':
-        return posts.where((p) => p.mediaUrls.isNotEmpty).toList();
+        return source.where((p) => p.mediaUrls.isNotEmpty).toList();
       default:
-        return posts;
+        return source;
     }
   }
 
@@ -117,6 +122,35 @@ class _FeedPageState extends State<FeedPage> {
         backgroundColor: context.cardColor,
         elevation: 0,
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
+                setState(() => _showSavedOnly = !_showSavedOnly);
+              },
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: _showSavedOnly
+                      ? teamColor.withValues(alpha: 0.14)
+                      : context.bgColor,
+                  shape: BoxShape.circle,
+                  border: _showSavedOnly
+                      ? Border.all(color: teamColor, width: 1.2)
+                      : null,
+                ),
+                child: Icon(
+                  _showSavedOnly
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  color: _showSavedOnly ? teamColor : context.textPrimary,
+                  size: 19,
+                ),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: InkWell(
@@ -938,6 +972,97 @@ class _PostWidgetState extends State<PostWidget> {
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () {
+                    final teamColor =
+                        context.read<TeamProvider>().selectedTeam?.color ??
+                        BUTTON;
+                    showFeedShareSheet(
+                      context,
+                      widget.post,
+                      accentColor: teamColor,
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.surfaceAltColor,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Icon(
+                      Icons.ios_share_rounded,
+                      size: 16,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Builder(
+                  builder: (context) {
+                    final isSaved = widget.feedProvider.isSaved(widget.post.id);
+                    final accentColor =
+                        context.read<TeamProvider>().selectedTeam?.color ??
+                        BUTTON;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () async {
+                        if (currentUserId == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('로그인 후 게시물을 저장할 수 있습니다.'),
+                            ),
+                          );
+                          return;
+                        }
+                        try {
+                          final nowSaved = await widget.feedProvider
+                              .toggleSavePost(
+                                postId: widget.post.id,
+                                userId: currentUserId,
+                              );
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                nowSaved ? '저장함에 게시물을 담았어요!' : '저장에서 해제되었습니다.',
+                              ),
+                              duration: const Duration(milliseconds: 1400),
+                            ),
+                          );
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('저장 처리 실패: $e')),
+                          );
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSaved
+                              ? accentColor.withValues(alpha: 0.12)
+                              : context.surfaceAltColor,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Icon(
+                          isSaved
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                          size: 17,
+                          color: isSaved ? accentColor : context.textSecondary,
                         ),
                       ),
                     );
