@@ -84,6 +84,10 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="daily_channel_id" />
+        <!-- Google Mobile Ads (테스트 App ID - 출시 전 실제 ID로 교체) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
         <service
             android:name="com.pravera.flutter_foreground_task.services.ForegroundService"
             android:foregroundServiceType="location"

@@ -93,6 +93,7 @@ dependencies:
   sign_in_with_apple: ^8.2.0
   crypto: ^3.0.8
   webview_flutter: ^4.14.1
+  google_mobile_ads: ^9.3.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

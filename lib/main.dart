@@ -22,6 +22,7 @@ import 'package:lockerroom/page/login/social_login_page.dart';
 import 'package:lockerroom/page/login/social_profile_setting_page.dart';
 import 'package:lockerroom/page/my_post/likedPosts_page.dart';
 import 'package:lockerroom/page/notice/notice_list_page.dart';
+import 'package:lockerroom/services/rewarded_ad_service.dart';
 
 import 'package:lockerroom/page/setting/change_password_page.dart';
 import 'package:lockerroom/page/setting/custormer_center_page.dart';
@@ -88,6 +89,7 @@ Future<void> main() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
     await initializeDateFormatting('ko_KR', null);
+    RewardedAdService.instance.initialize();
 
     // 앱 전체 화면 방향을 세로로 고정 (이미지/비디오 뷰어 제외)
     await SystemChrome.setPreferredOrientations([
