@@ -16,6 +16,7 @@ import 'package:lockerroom/provider/quiz_provider.dart';
 import 'package:lockerroom/provider/quiz_ranking_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
+import 'package:lockerroom/services/daily_routine_service.dart';
 import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/utils/quiz_tier_utils.dart';
 import 'package:lockerroom/widgets/quiz_ranking_widget.dart';
@@ -69,6 +70,7 @@ class _QuizResultPageState extends State<QuizResultPage>
     super.initState();
 
     Future.microtask(() async {
+      await DailyRoutineService.instance.markQuizDone();
       await FirebaseAnalytics.instance.logEvent(
         name: 'quiz_complete',
         parameters: {'score': widget.result.score},

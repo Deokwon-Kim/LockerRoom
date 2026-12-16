@@ -6,6 +6,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/meetup_model.dart';
 import 'package:lockerroom/model/post_model.dart';
 import 'package:lockerroom/widgets/attendance_feed_card.dart';
+import 'package:lockerroom/widgets/daily_poll_card_widget.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:lockerroom/widgets/feed_share_sheet.dart';
@@ -107,7 +108,7 @@ class _FeedPageState extends State<FeedPage> {
             Image.asset(context.appLogoAsset, height: 30, fit: BoxFit.contain),
             const SizedBox(width: 8),
             Text(
-              '피드',
+              '라운지',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -368,12 +369,17 @@ class _FeedPageState extends State<FeedPage> {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.only(top: 12, bottom: 24),
-                  itemCount: allPosts.length,
-                  itemBuilder: (context, index) => PostWidget(
-                    post: allPosts[index],
-                    feedProvider: feedProvider,
-                  ),
+                  padding: const EdgeInsets.only(top: 4, bottom: 24),
+                  itemCount: allPosts.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return const DailyPollCardWidget();
+                    }
+                    return PostWidget(
+                      post: allPosts[index - 1],
+                      feedProvider: feedProvider,
+                    );
+                  },
                 );
               },
             ),

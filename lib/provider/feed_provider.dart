@@ -6,6 +6,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/cupertino.dart';
 // import 'package:lockerroom/model/comment_model.dart';
 import 'package:lockerroom/model/post_model.dart';
+import 'package:lockerroom/services/daily_routine_service.dart';
 import 'package:lockerroom/model/user_model.dart';
 
 class FeedProvider extends ChangeNotifier {
@@ -178,6 +179,7 @@ class FeedProvider extends ChangeNotifier {
   void subscribeLikedPosts() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
+    DailyRoutineService.instance.markLoungeDone();
 
     _likedPostsSub?.cancel();
     _likedPostsSub = _postCollection
@@ -256,6 +258,7 @@ class FeedProvider extends ChangeNotifier {
     // 좋아요 반영
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
+    DailyRoutineService.instance.markLoungeDone();
 
     final postRef = _postCollection.doc(post.id);
 

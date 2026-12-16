@@ -15,6 +15,7 @@ import 'package:lockerroom/page/intution_record/widgets/jersey_back_stage_layer.
 import 'package:lockerroom/page/intution_record/widgets/ticket_book_stage_background.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
+import 'package:lockerroom/services/daily_routine_service.dart';
 import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -169,44 +170,55 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
             hasProDakku ||
             hasProMemo);
     if (needsPro) {
-      final unlockByAd = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          title: const Text(
-            '✨ PRO 꾸미기 잠금 해제',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
-          ),
-          content: const Text(
-            '선택하신 레이아웃 또는 야구 다꾸(푸드·어록·다이어리)에 PRO 전용 요소가 포함되어 있어요.\n\n짧은 광고 1편을 보시면 이번 포토북 꾸미기를 무료로 저장할 수 있어요!',
-            style: TextStyle(fontSize: 13.5, height: 1.45),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('취소'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('🎬 광고 보고 저장하기'),
-            ),
-          ],
-        ),
-      );
-      if (unlockByAd != true || !mounted) return;
-      final rewarded = await RewardedAdService.instance.showRewardedAd();
-      if (!mounted) return;
-      if (!rewarded) {
-        toastification.show(
+      if (await DailyRoutineService.instance.consumeSpecialFreePass()) {
+        if (mounted) {
+          toastification.show(
+            context: context,
+            type: ToastificationType.success,
+            title: const Text('✨ SPECIAL 프리패스로 무료 저장했어요!'),
+          );
+        }
+      } else {
+        if (!mounted) return;
+        final unlockByAd = await showDialog<bool>(
           context: context,
-          type: ToastificationType.info,
-          title: const Text('광고를 불러오지 못했습니다'),
-          description: const Text('잠시 후 다시 시도해주세요.'),
-          autoCloseDuration: const Duration(seconds: 2),
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            title: const Text(
+              '✨ 스페셜 꾸미기 무료 열기',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+            ),
+            content: const Text(
+              '선택하신 레이아웃 또는 야구 다꾸(푸드·어록·다이어리)에 스페셜 요소가 포함되어 있어요!\n\n정식 멤버십 오픈 전까지, 짧은 광고 1편만 보시면 결제 없이 무료로 저장할 수 있어요.',
+              style: TextStyle(fontSize: 13.5, height: 1.45),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('취소'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('🎬 광고 보고 무료로 쓰기'),
+              ),
+            ],
+          ),
         );
-        return;
+        if (unlockByAd != true || !mounted) return;
+        final rewarded = await RewardedAdService.instance.showRewardedAd();
+        if (!mounted) return;
+        if (!rewarded) {
+          toastification.show(
+            context: context,
+            type: ToastificationType.info,
+            title: const Text('광고를 불러오지 못했습니다'),
+            description: const Text('잠시 후 다시 시도해주세요.'),
+            autoCloseDuration: const Duration(seconds: 2),
+          );
+          return;
+        }
       }
     }
     await tbProvider.updateThemeConfig(
@@ -2254,7 +2266,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: const Text(
-                            'PRO',
+                            'SPECIAL',
                             style: TextStyle(
                               fontSize: 7.5,
                               fontWeight: FontWeight.w900,
@@ -2462,7 +2474,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: const Text(
-                          'PRO',
+                          'SPECIAL',
                           style: TextStyle(
                             fontSize: 7.5,
                             fontWeight: FontWeight.w900,
@@ -2854,7 +2866,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: const Text(
-                        'PRO',
+                        'SPECIAL',
                         style: TextStyle(
                           fontSize: 8,
                           fontWeight: FontWeight.w900,
@@ -2919,7 +2931,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                     ),
                   ),
                   child: Text(
-                    t.isPro && !isPro ? '${t.label} (PRO)' : t.label,
+                    t.isPro && !isPro ? '${t.label} (SPECIAL)' : t.label,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10.5,
