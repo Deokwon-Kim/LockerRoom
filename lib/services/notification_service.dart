@@ -186,18 +186,12 @@ class NotificationService {
       const prefsKey = 'subscribed_team_news_topic';
       final prefs = await SharedPreferences.getInstance();
       final prevTopic = prefs.getString(prefsKey);
-      final nextTopic = enabled ? topicNameForTeam(teamSymple) : null;
 
-      if (prevTopic != null && prevTopic.isNotEmpty && prevTopic != nextTopic) {
+      // 뉴스 푸시알림 임시 제외: 기존 구독 토픽이 있으면 해제하고 신규 구독하지 않음
+      if (prevTopic != null && prevTopic.isNotEmpty) {
         await FirebaseMessaging.instance.unsubscribeFromTopic(prevTopic);
       }
-
-      if (nextTopic != null && nextTopic.isNotEmpty) {
-        await FirebaseMessaging.instance.subscribeToTopic(nextTopic);
-        await prefs.setString(prefsKey, nextTopic);
-      } else {
-        await prefs.remove(prefsKey);
-      }
+      await prefs.remove(prefsKey);
     } catch (e) {
       debugPrint('Error syncing team news topic: $e');
     }
