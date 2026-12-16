@@ -7,13 +7,17 @@ import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
-import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/page/intution_record/widgets/baseball_memo_sheet_widget.dart';
+import 'package:lockerroom/page/intution_record/widgets/baseball_memo_type_picker_sheet.dart';
 import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dart';
-import 'package:lockerroom/provider/schdule_Provider.dart';
+import 'package:lockerroom/page/intution_record/widgets/game_schedule_picker_sheet.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
+import 'package:lockerroom/services/daily_routine_service.dart';
 import 'package:lockerroom/services/rewarded_ad_service.dart';
+import 'package:lockerroom/provider/upload_provider.dart';
+import 'package:lockerroom/provider/user_provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -22,10 +26,12 @@ import 'package:toastification/toastification.dart';
 class BaseballMemoStudioResult {
   final BaseballMemoData memoData;
   final List<DakkuLayer> layers;
+  final List<DakkuStroke> strokes;
 
   const BaseballMemoStudioResult({
     required this.memoData,
     required this.layers,
+    this.strokes = const [],
   });
 }
 
@@ -43,6 +49,7 @@ class BaseballMemoStudioPage extends StatefulWidget {
   final int? initialHomeScore;
   final BaseballMemoData? initialMemoData;
   final List<DakkuLayer>? initialLayers;
+  final List<DakkuStroke>? initialStrokes;
   final bool returnResultOnSave;
 
   const BaseballMemoStudioPage({
@@ -55,6 +62,7 @@ class BaseballMemoStudioPage extends StatefulWidget {
     this.initialHomeScore,
     this.initialMemoData,
     this.initialLayers,
+    this.initialStrokes,
     this.returnResultOnSave = false,
   });
 
@@ -67,10 +75,16 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
 
   late BaseballMemoData _memoData;
   List<DakkuLayer> _dakkuLayers = [];
+  List<DakkuStroke> _strokes = [];
+  DakkuStroke? _activeStroke;
   String? _selectedLayerId;
-  int _activeTab = 0; // 0: 떡메·컬러, 1: 야구어록, 2: 구장푸드, 3: 실밥마테
+  late final TextEditingController _diaryCtrl;
+  int _activeTab = 0; // 0: 쓰기, 1: 속지·컬러, 2: 야구어록, 3: 구장푸드, 4: 실밥마테, 5: 그리기
   String _foodStadiumFilter = '전체';
   bool _isExporting = false;
+  bool _isHighlighter = true;
+  int _brushColorValue = 0xFFFDE047;
+  bool _transparentExport = false;
 
   static const List<({String label, int paper, int accent})> _colorPresets = [
     (label: '베이비 핑크', paper: 0xFFFFF1F7, accent: 0xFFEC4899),
@@ -119,6 +133,16 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
     if (widget.initialLayers != null) {
       _dakkuLayers = List<DakkuLayer>.from(widget.initialLayers!);
     }
+    if (widget.initialStrokes != null) {
+      _strokes = List<DakkuStroke>.from(widget.initialStrokes!);
+    }
+    _diaryCtrl = TextEditingController(text: _memoData.memoText);
+  }
+
+  @override
+  void dispose() {
+    _diaryCtrl.dispose();
+    super.dispose();
   }
 
   Future<bool> _ensureProOrRewarded() async {
@@ -127,16 +151,29 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
     final hasPro = _dakkuLayers.any((l) => l.isPro) || _memoData.type.isPro;
     if (!hasPro) return true;
 
+    if (await DailyRoutineService.instance.consumeSpecialFreePass()) {
+      if (mounted) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.success,
+          title: const Text('✨ 오늘의 루틴 SPECIAL 프리패스를 사용했어요!'),
+          description: const Text('광고 없이 무료로 저장·공유됩니다.'),
+        );
+      }
+      return true;
+    }
+
+    if (!mounted) return false;
     final watchAd = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text(
-          '✨ PRO 다이어리 · 다꾸 잠금 해제',
+          '✨ 스페셜 아이템 무료 열기',
           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
         ),
         content: const Text(
-          '야구 다이어리 또는 PRO 스티커가 포함되어 있어요.\n짧은 광고 1편을 보시면 이번 야구 다이어리를 무료로 저장·공유할 수 있어요!',
+          '야구 다이어리 · 스페셜 다꾸가 포함되어 있어요!\n정식 멤버십 오픈 전까지, 짧은 광고 1편만 보시면 결제 없이 무료로 저장·공유할 수 있어요.',
           style: TextStyle(fontSize: 13.5, height: 1.45),
         ),
         actions: [
@@ -146,7 +183,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('🎬 광고 보고 저장하기'),
+            child: const Text('🎬 광고 보고 무료로 쓰기'),
           ),
         ],
       ),
@@ -164,16 +201,23 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
     return rewarded;
   }
 
-  Future<File?> _renderMemoToFile() async {
-    setState(() => _selectedLayerId = null);
-    await Future.delayed(const Duration(milliseconds: 50));
+  Future<File?> _renderMemoToFile({bool transparentBg = false}) async {
+    setState(() {
+      _selectedLayerId = null;
+      _transparentExport = transparentBg;
+    });
+    await Future.delayed(const Duration(milliseconds: 60));
     final boundary =
         _captureKey.currentContext?.findRenderObject()
             as RenderRepaintBoundary?;
-    if (boundary == null) return null;
+    if (boundary == null) {
+      if (mounted && transparentBg) setState(() => _transparentExport = false);
+      return null;
+    }
 
     final image = await boundary.toImage(pixelRatio: 3.0);
     final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (mounted && transparentBg) setState(() => _transparentExport = false);
     if (byteData == null) return null;
 
     final dir = await getTemporaryDirectory();
@@ -182,6 +226,34 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
     );
     await file.writeAsBytes(byteData.buffer.asUint8List());
     return file;
+  }
+
+  Future<void> _saveGoodNotesPng() async {
+    if (_isExporting) return;
+    if (!await _ensureProOrRewarded() || !mounted) return;
+
+    setState(() => _isExporting = true);
+    try {
+      final file = await _renderMemoToFile(transparentBg: true);
+      if (file == null || !mounted) return;
+      await Gal.putImage(file.path);
+      if (!mounted) return;
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        title: const Text('굿노트용 고화질 PNG를 저장했어요!'),
+        autoCloseDuration: const Duration(seconds: 2),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        title: const Text('PNG 저장에 실패했습니다'),
+      );
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
   }
 
   Future<void> _saveToGallery() async {
@@ -193,6 +265,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
       final file = await _renderMemoToFile();
       if (file == null || !mounted) return;
       await Gal.putImage(file.path);
+      await DailyRoutineService.instance.markStudioDone();
       if (!mounted) return;
       toastification.show(
         context: context,
@@ -200,6 +273,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
         title: const Text('갤러리에 야구 다이어리를 저장했어요!'),
         autoCloseDuration: const Duration(seconds: 2),
       );
+      await _showOneTapLoungeShareSheet(file);
     } catch (e) {
       if (!mounted) return;
       toastification.show(
@@ -210,6 +284,125 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
     } finally {
       if (mounted) setState(() => _isExporting = false);
     }
+  }
+
+  Future<void> _showOneTapLoungeShareSheet(File file) async {
+    final team = context.read<TeamProvider>().selectedTeam;
+    final teamColor = team?.color ?? BUTTON;
+    final teamTag = (team?.symplename ?? '').replaceAll(' ', '');
+    final autoTags =
+        '#직관다이어리 ${teamTag.isNotEmpty ? '#$teamTag ' : ''}#${_memoData.type.label.replaceAll(' ', '')} #ILU';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('🎉', style: TextStyle(fontSize: 32)),
+              const SizedBox(height: 6),
+              const Text(
+                '다이어리가 저장되었어요!',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                '방금 만든 다이어리를 라운지에 바로 자랑하면\n오늘의 루틴 스탬프도 함께 채워져요!',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFF64748B),
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: teamColor.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '자동 태그 · $autoTags',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: teamColor,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    final uid = FirebaseAuth.instance.currentUser?.uid;
+                    if (uid == null || uid.isEmpty) {
+                      toastification.show(
+                        context: context,
+                        type: ToastificationType.info,
+                        title: const Text('로그인 후 라운지에 공유할 수 있어요'),
+                      );
+                      return;
+                    }
+                    final userProvider = context.read<UserProvider>();
+                    final uploadProvider = context.read<UploadProvider>();
+                    uploadProvider.setImages([file]);
+                    uploadProvider.startBackgroundPost(
+                      userId: uid,
+                      userNickName: userProvider.nickname ?? '야구팬',
+                      name: userProvider.name ?? '',
+                      text:
+                          '${_memoData.date} ${_memoData.stadium} 직관 다이어리 ✨\n$autoTags',
+                    );
+                    DailyRoutineService.instance.markLoungeDone();
+                    toastification.show(
+                      context: context,
+                      type: ToastificationType.success,
+                      title: const Text('라운지 피드에 업로드를 시작했어요!'),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: teamColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    '✨ 라운지에 바로 자랑하기',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text(
+                    '나중에 하기',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _shareMemo() async {
@@ -237,47 +430,6 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
           child: Image.file(file, fit: BoxFit.contain),
         ),
       ),
-    );
-  }
-
-  Future<void> _saveToPhotobook() async {
-    if (_isExporting) return;
-    final tbProvider = context.read<TicketBookProvider>();
-    if (!tbProvider.canAddPhoto) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.info,
-        title: const Text('무료 포토북 저장 한도에 도달했습니다'),
-      );
-      return;
-    }
-    if (!await _ensureProOrRewarded() || !mounted) return;
-
-    setState(() => _isExporting = true);
-    File? file;
-    try {
-      file = await _renderMemoToFile();
-    } finally {
-      if (mounted) setState(() => _isExporting = false);
-    }
-    if (file == null || !mounted) return;
-
-    final ok = await tbProvider.addTicket(
-      imageFile: file,
-      date: _memoData.date,
-      stadium: _memoData.stadium,
-      homeTeam: _memoData.homeTeam,
-      awayTeam: _memoData.awayTeam,
-      memo: _memoData.memoText,
-      bookType: 'photo',
-      slotIndex: tbProvider.nextEmptyPhotoSlotIndex,
-    );
-    if (!mounted) return;
-    toastification.show(
-      context: context,
-      type: ok ? ToastificationType.success : ToastificationType.error,
-      title: Text(ok ? '포토북에 야구 다이어리를 담았어요!' : '포토북 저장 실패'),
-      autoCloseDuration: const Duration(seconds: 2),
     );
   }
 
@@ -324,6 +476,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                           BaseballMemoStudioResult(
                             memoData: _memoData,
                             layers: _dakkuLayers,
+                            strokes: _strokes,
                           ),
                         );
                       } else {
@@ -366,49 +519,127 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                       aspectRatio: 0.88,
                       child: RepaintBoundary(
                         key: _captureKey,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: GestureDetector(
-                                onTap: () =>
-                                    setState(() => _selectedLayerId = null),
-                                child: BaseballMemoSheetWidget(data: _memoData),
-                              ),
-                            ),
-                            if (_dakkuLayers.isNotEmpty)
-                              Positioned.fill(
-                                child: DakkuCanvasOverlay(
-                                  layers: _dakkuLayers,
-                                  interactive: true,
-                                  selectedLayerId: _selectedLayerId,
-                                  onSelectLayer: (id) {
-                                    setState(() => _selectedLayerId = id);
-                                  },
-                                  onUpdateLayer: (updated) {
-                                    setState(() {
-                                      _dakkuLayers = _dakkuLayers
-                                          .map(
-                                            (l) => l.id == updated.id
-                                                ? updated
-                                                : l,
-                                          )
-                                          .toList();
-                                    });
-                                  },
-                                  onDeleteLayer: (id) {
-                                    setState(() {
-                                      _dakkuLayers = _dakkuLayers
-                                          .where((l) => l.id != id)
-                                          .toList();
-                                      if (_selectedLayerId == id) {
-                                        _selectedLayerId = null;
-                                      }
-                                    });
-                                  },
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final stageW = constraints.maxWidth;
+                            final stageH = constraints.maxHeight;
+                            final isDrawing = _activeTab == 5;
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                if (!_transparentExport)
+                                  Positioned.fill(
+                                    child: GestureDetector(
+                                      onTap: () => setState(
+                                        () => _selectedLayerId = null,
+                                      ),
+                                      child: BaseballMemoSheetWidget(
+                                        data: _memoData,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Positioned.fill(
+                                    child: BaseballMemoSheetWidget(
+                                      data: _memoData,
+                                    ),
+                                  ),
+                                if (_dakkuLayers.isNotEmpty)
+                                  Positioned.fill(
+                                    child: DakkuCanvasOverlay(
+                                      layers: _dakkuLayers,
+                                      interactive: !isDrawing,
+                                      selectedLayerId: _selectedLayerId,
+                                      onSelectLayer: (id) {
+                                        setState(() => _selectedLayerId = id);
+                                      },
+                                      onUpdateLayer: (updated) {
+                                        setState(() {
+                                          _dakkuLayers = _dakkuLayers
+                                              .map(
+                                                (l) => l.id == updated.id
+                                                    ? updated
+                                                    : l,
+                                              )
+                                              .toList();
+                                        });
+                                      },
+                                      onDeleteLayer: (id) {
+                                        setState(() {
+                                          _dakkuLayers = _dakkuLayers
+                                              .where((l) => l.id != id)
+                                              .toList();
+                                          if (_selectedLayerId == id) {
+                                            _selectedLayerId = null;
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                // 형광펜 / 세필 펜 드로잉 레이어
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    ignoring: !isDrawing,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onPanStart: (d) {
+                                        final nx = (d.localPosition.dx / stageW)
+                                            .clamp(0.0, 1.0);
+                                        final ny = (d.localPosition.dy / stageH)
+                                            .clamp(0.0, 1.0);
+                                        setState(() {
+                                          _selectedLayerId = null;
+                                          _activeStroke = DakkuStroke(
+                                            points: [Offset(nx, ny)],
+                                            colorValue: _brushColorValue,
+                                            strokeWidth:
+                                                _isHighlighter ? 14.0 : 3.2,
+                                            isHighlighter: _isHighlighter,
+                                          );
+                                          _strokes = [
+                                            ..._strokes,
+                                            _activeStroke!,
+                                          ];
+                                        });
+                                      },
+                                      onPanUpdate: (d) {
+                                        if (_activeStroke == null) return;
+                                        final nx = (d.localPosition.dx / stageW)
+                                            .clamp(0.0, 1.0);
+                                        final ny = (d.localPosition.dy / stageH)
+                                            .clamp(0.0, 1.0);
+                                        final updated = _activeStroke!
+                                            .copyWith(
+                                          points: [
+                                            ..._activeStroke!.points,
+                                            Offset(nx, ny),
+                                          ],
+                                        );
+                                        setState(() {
+                                          _activeStroke = updated;
+                                          _strokes = [
+                                            ..._strokes.sublist(
+                                              0,
+                                              _strokes.length - 1,
+                                            ),
+                                            updated,
+                                          ];
+                                        });
+                                      },
+                                      onPanEnd: (_) {
+                                        setState(() => _activeStroke = null);
+                                      },
+                                      child: CustomPaint(
+                                        painter: _DakkuStrokePainter(
+                                          strokes: _strokes,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                          ],
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),
@@ -429,17 +660,10 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                       ),
                       const SizedBox(width: 6),
                       _stagePill(
-                        icon: Icons.edit_note_rounded,
-                        label: '직접 수정',
-                        color: teamColor,
-                        onTap: () => _openEditorSheet(teamColor),
-                      ),
-                      const SizedBox(width: 6),
-                      _stagePill(
-                        icon: Icons.auto_stories_outlined,
-                        label: '포토북 담기',
-                        color: const Color(0xFF334155),
-                        onTap: _saveToPhotobook,
+                        icon: Icons.download_rounded,
+                        label: '굿노트 PNG',
+                        color: const Color(0xFF0F766E),
+                        onTap: _saveGoodNotesPng,
                       ),
                     ],
                   ),
@@ -495,7 +719,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
 
   Widget _buildBottomDock(Color teamColor, DakkuLayer? selectedLayer) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
-    const tabs = ['다이어리·컬러', '야구어록', '구장푸드', '실밥마테'];
+    const tabs = ['✍️ 쓰기', '속지·컬러', '어록', '푸드', '마테', '그리기'];
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
@@ -576,7 +800,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                 child: GestureDetector(
                   onTap: () => setState(() => _activeTab = i),
                   child: Container(
-                    margin: EdgeInsets.only(right: i < 3 ? 6 : 0),
+                    margin: EdgeInsets.only(right: i < tabs.length - 1 ? 5 : 0),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
@@ -585,8 +809,10 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                     ),
                     child: Text(
                       tabs[i],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         color: sel ? Colors.white : context.textPrimary,
                       ),
@@ -598,7 +824,11 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
           ),
           const SizedBox(height: 10),
           if (_activeTab == 0)
+            _buildWriteTab(teamColor)
+          else if (_activeTab == 1)
             _buildMemoAndColorTab(teamColor)
+          else if (_activeTab == 5)
+            _buildDrawingTab(teamColor)
           else
             _buildStickerTray(teamColor),
         ],
@@ -607,15 +837,6 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
   }
 
   Widget _buildMemoAndColorTab(Color teamColor) {
-    final types = [
-      BaseballMemoType.gingham,
-      BaseballMemoType.ticket,
-      BaseballMemoType.pinstripe,
-      BaseballMemoType.nightBoard,
-      BaseballMemoType.gridTape,
-      BaseballMemoType.allInOne,
-      BaseballMemoType.ground,
-    ];
     final teamPaperVal = Color.lerp(
       Colors.white,
       teamColor,
@@ -626,41 +847,74 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: types.map((t) {
-              final sel = _memoData.type == t;
-              return GestureDetector(
-                onTap: () => setState(() {
-                  _memoData = _memoData.copyWith(type: t);
-                }),
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
+        GestureDetector(
+          onTap: () async {
+            final picked = await showBaseballMemoTypePickerSheet(
+              context,
+              baseData: _memoData,
+              accentColor: teamColor,
+            );
+            if (picked != null && mounted) {
+              setState(() {
+                _memoData = _memoData.copyWith(type: picked);
+              });
+            }
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: teamColor.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: teamColor.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.grid_view_rounded, size: 18, color: teamColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '속지 디자인 · ${_memoData.type.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w900,
+                          color: context.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        '실제 디자인 미리보기로 13종 속지 고르기',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: context.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 9,
+                    horizontal: 10,
+                    vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: sel
-                        ? teamColor.withValues(alpha: 0.12)
-                        : context.bgColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: sel ? teamColor : context.borderColor,
-                    ),
+                    color: teamColor,
+                    borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(
-                    t.label,
+                  child: const Text(
+                    '속지 변경',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: sel ? teamColor : context.textPrimary,
+                      color: Colors.white,
                     ),
                   ),
                 ),
-              );
-            }).toList(),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -735,6 +989,57 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              Text(
+                '폰트',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: context.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              ...BaseballMemoFont.values.map((f) {
+                final sel = _memoData.font == f;
+                return GestureDetector(
+                  onTap: () => setState(() {
+                    _memoData = _memoData.copyWith(font: f);
+                  }),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: sel
+                          ? teamColor.withValues(alpha: 0.14)
+                          : context.bgColor,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: sel ? teamColor : context.borderColor,
+                      ),
+                    ),
+                    child: Text(
+                      f.label,
+                      style: f.applyTo(
+                        TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: sel ? FontWeight.w900 : FontWeight.w700,
+                          color: sel ? teamColor : context.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -754,8 +1059,8 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
       '창원',
     ];
     final items = switch (_activeTab) {
-      1 => DakkuStickerCatalog.quotes,
-      2 =>
+      2 => DakkuStickerCatalog.quotes,
+      3 =>
         _foodStadiumFilter == '전체'
             ? DakkuStickerCatalog.foods
             : DakkuStickerCatalog.foods
@@ -766,7 +1071,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
 
     return Column(
       children: [
-        if (_activeTab == 2) ...[
+        if (_activeTab == 3) ...[
           SizedBox(
             height: 26,
             child: ListView.separated(
@@ -814,13 +1119,16 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                       ? 1
                       : (_dakkuLayers.map((e) => e.zIndex).reduce(math.max) +
                             1);
+                  final randomTilt = item.type == DakkuLayerType.tape
+                      ? -0.14
+                      : (math.Random().nextDouble() * 0.14) - 0.07;
                   final layer = DakkuLayer(
                     id: 'bm_${DateTime.now().microsecondsSinceEpoch}',
                     type: item.type,
                     presetId: item.id,
                     nx: 0.45 + (idx % 3) * 0.05,
                     ny: 0.42 + (idx % 2) * 0.08,
-                    rotation: item.type == DakkuLayerType.tape ? -0.14 : 0.0,
+                    rotation: randomTilt,
                     zIndex: nextZ,
                     isPro: item.isPro,
                   );
@@ -873,157 +1181,10 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
   }
 
   Future<void> _openSchedulePickerSheet(Color teamColor) async {
-    final scheduleProvider = context.read<ScheduleProvider>();
-    if (!scheduleProvider.loaded) {
-      await scheduleProvider.load();
-    }
-    if (!mounted) return;
-
-    final myTeamSymple =
-        context.read<TeamProvider>().selectedTeam?.symplename ?? '';
-    final myTeamName = context.read<TeamProvider>().selectedTeam?.name ?? '';
-    final all = [...scheduleProvider.allSchedules]
-      ..sort((a, b) => b.dateTimeKst.compareTo(a.dateTimeKst));
-
-    bool onlyMyTeam = myTeamSymple.isNotEmpty || myTeamName.isNotEmpty;
-    String searchQuery = '';
-
-    final picked = await showModalBottomSheet<ScheduleModel>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            final filtered = all
-                .where((g) {
-                  if (onlyMyTeam) {
-                    final matchMyTeam =
-                        g.homeTeam.contains(myTeamSymple) ||
-                        g.awayTeam.contains(myTeamSymple) ||
-                        (myTeamName.isNotEmpty &&
-                            (myTeamName.contains(g.homeTeam) ||
-                                myTeamName.contains(g.awayTeam)));
-                    if (!matchMyTeam) return false;
-                  }
-                  if (searchQuery.isNotEmpty) {
-                    final q = searchQuery.toLowerCase();
-                    return g.homeTeam.toLowerCase().contains(q) ||
-                        g.awayTeam.toLowerCase().contains(q) ||
-                        g.stadium.toLowerCase().contains(q);
-                  }
-                  return true;
-                })
-                .take(60)
-                .toList();
-
-            return Material(
-              color: Theme.of(ctx).cardColor,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: SizedBox(
-                height: MediaQuery.of(ctx).size.height * 0.72,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 14, 10),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            '📅 경기일정 대진 불러오기',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          FilterChip(
-                            label: const Text(
-                              '내 구단만',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            selected: onlyMyTeam,
-                            selectedColor: teamColor.withValues(alpha: 0.16),
-                            checkmarkColor: teamColor,
-                            onSelected: (v) =>
-                                setSheetState(() => onlyMyTeam = v),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                      child: TextField(
-                        onChanged: (v) =>
-                            setSheetState(() => searchQuery = v.trim()),
-                        decoration: InputDecoration(
-                          hintText: '구단명 또는 구장 검색 (예: 잠실, 두산)',
-                          prefixIcon: const Icon(Icons.search, size: 18),
-                          isDense: true,
-                          filled: true,
-                          fillColor: ctx.bgColor,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    Expanded(
-                      child: filtered.isEmpty
-                          ? const Center(
-                              child: Text(
-                                '일치하는 경기 일정이 없습니다.',
-                                style: TextStyle(color: Colors.grey),
-                              ),
-                            )
-                          : ListView.separated(
-                              itemCount: filtered.length,
-                              separatorBuilder: (_, _) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (_, idx) {
-                                final g = filtered[idx];
-                                final dt = g.dateTimeKst;
-                                final dateLabel =
-                                    '${dt.year}.${dt.month.toString().padLeft(2, '0')}.${dt.day.toString().padLeft(2, '0')}';
-                                return ListTile(
-                                  dense: true,
-                                  title: Text(
-                                    '${g.awayTeam} vs ${g.homeTeam}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    '$dateLabel · ${g.stadium}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: ctx.textSecondary,
-                                    ),
-                                  ),
-                                  trailing: Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: teamColor,
-                                  ),
-                                  onTap: () => Navigator.pop(ctx, g),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+    final picked = await showGameSchedulePickerSheet(
+      context,
+      accentColor: teamColor,
+      subtitle: '오늘 다이어리에 담을 경기를 골라주세요',
     );
 
     if (picked != null && mounted) {
@@ -1041,632 +1202,1495 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
     }
   }
 
-  Future<void> _openEditorSheet(Color teamColor) async {
-    final dateCtrl = TextEditingController(text: _memoData.date);
-    final stadiumCtrl = TextEditingController(text: _memoData.stadium);
-    final awayNameCtrl = TextEditingController(text: _memoData.awayTeam);
-    final homeNameCtrl = TextEditingController(text: _memoData.homeTeam);
-    final awayInningCtrls = List.generate(
-      9,
-      (i) => TextEditingController(
-        text: i < _memoData.awayInnings.length ? _memoData.awayInnings[i] : '',
-      ),
-    );
-    final homeInningCtrls = List.generate(
-      9,
-      (i) => TextEditingController(
-        text: i < _memoData.homeInnings.length ? _memoData.homeInnings[i] : '',
-      ),
-    );
-    final lineupCtrls = List.generate(
-      10,
-      (i) => TextEditingController(
-        text: i < _memoData.lineup.length ? _memoData.lineup[i] : '',
-      ),
-    );
-    final positions = List.generate(
-      10,
-      (i) => i < _memoData.lineupPositions.length
-          ? _memoData.lineupPositions[i]
-          : (i == 9 ? 'P' : ''),
-    );
-    final memoCtrl = TextEditingController(text: _memoData.memoText);
-
-    int? sumInningsOrNull(List<TextEditingController> ctrls) {
-      bool anyNum = false;
-      int total = 0;
-      for (final c in ctrls) {
-        final parsed = int.tryParse(c.text.trim());
-        if (parsed != null) {
-          anyNum = true;
-          total += parsed;
-        }
-      }
-      return anyNum ? total : null;
-    }
-
-    final paper =
-        _memoData.type == BaseballMemoType.ground &&
-            _memoData.paperColorValue == 0xFFFFF5F7
-        ? const Color(0xFFD9E85B)
-        : _memoData.paperColor;
-    final accent = _memoData.accentColor;
-
-    final saved = await showModalBottomSheet<BaseballMemoData>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            final awayR = sumInningsOrNull(awayInningCtrls);
-            final homeR = sumInningsOrNull(homeInningCtrls);
-
-            Widget inlineCell(
-              TextEditingController ctrl, {
-              String hint = '',
-              bool bold = false,
-              Color? color,
-              int maxLen = 2,
-            }) {
-              return TextField(
-                controller: ctrl,
-                textAlign: TextAlign.center,
-                maxLength: maxLen,
-                onChanged: (_) => setSheetState(() {}),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
-                  color: color ?? const Color(0xFF1E293B),
-                ),
-                decoration: InputDecoration(
-                  hintText: hint,
-                  hintStyle: TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey.shade400,
-                  ),
-                  counterText: '',
-                  isDense: true,
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 5),
-                ),
-              );
-            }
-
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+  Widget _buildWriteTab(Color teamColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _writeQuickBtn(
+                icon: Icons.scoreboard_outlined,
+                label: '스코어 입력',
+                teamColor: teamColor,
+                onTap: () => _openQuickScoreSheet(teamColor),
               ),
-              child: Material(
-                color: Theme.of(ctx).cardColor,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(ctx).size.height * 0.88,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 14, 14, 10),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              '📋 다이어리 위에서 바로 수정',
-                              style: TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(
-                                  ctx,
-                                  _memoData.copyWith(
-                                    date: dateCtrl.text.trim(),
-                                    stadium: stadiumCtrl.text.trim(),
-                                    awayTeam: awayNameCtrl.text.trim(),
-                                    homeTeam: homeNameCtrl.text.trim(),
-                                    awayInnings: awayInningCtrls
-                                        .map((c) => c.text.trim())
-                                        .toList(),
-                                    homeInnings: homeInningCtrls
-                                        .map((c) => c.text.trim())
-                                        .toList(),
-                                    awayScore: sumInningsOrNull(
-                                      awayInningCtrls,
-                                    ),
-                                    homeScore: sumInningsOrNull(
-                                      homeInningCtrls,
-                                    ),
-                                    clearScores:
-                                        sumInningsOrNull(awayInningCtrls) ==
-                                            null &&
-                                        sumInningsOrNull(homeInningCtrls) ==
-                                            null,
-                                    lineup: lineupCtrls
-                                        .map((c) => c.text.trim())
-                                        .toList(),
-                                    lineupPositions: positions,
-                                    memoText: memoCtrl.text.trim(),
-                                  ),
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: teamColor,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                              child: const Text('적용'),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(14),
-                          child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: paper,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: accent.withValues(alpha: 0.4),
-                                width: 1.3,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      'DATE ',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w900,
-                                        color: accent,
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: TextField(
-                                        controller: dateCtrl,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          color: accent,
-                                        ),
-                                        decoration: const InputDecoration(
-                                          isDense: true,
-                                          border: InputBorder.none,
-                                          contentPadding: EdgeInsets.zero,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      'STADIUM ',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w900,
-                                        color: accent,
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: TextField(
-                                        controller: stadiumCtrl,
-                                        textAlign: TextAlign.right,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          color: accent,
-                                        ),
-                                        decoration: const InputDecoration(
-                                          isDense: true,
-                                          border: InputBorder.none,
-                                          contentPadding: EdgeInsets.zero,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Divider(
-                                  color: accent,
-                                  thickness: 1.2,
-                                  height: 10,
-                                ),
-                                if (_memoData.type == BaseballMemoType.ground)
-                                  SizedBox(
-                                    height: 290,
-                                    child: GridView.builder(
-                                      physics:
-                                          const NeverScrollableScrollPhysics(),
-                                      gridDelegate:
-                                          const SliverGridDelegateWithFixedCrossAxisCount(
-                                            crossAxisCount: 2,
-                                            mainAxisSpacing: 8,
-                                            crossAxisSpacing: 8,
-                                            childAspectRatio: 3.3,
-                                          ),
-                                      itemCount: 10,
-                                      itemBuilder: (_, idx) {
-                                        const posLabels = [
-                                          '1번 RF',
-                                          '2번 CF',
-                                          '3번 1B',
-                                          '4번 3B',
-                                          '5번 LF',
-                                          '6번 SS',
-                                          '7번 C',
-                                          '8번 DH',
-                                          '9번 2B',
-                                          'P 투수',
-                                        ];
-                                        return Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                            border: Border.all(
-                                              color: accent.withValues(
-                                                alpha: 0.45,
-                                              ),
-                                            ),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Text(
-                                                posLabels[idx],
-                                                style: TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w900,
-                                                  color: accent,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Expanded(
-                                                child: TextField(
-                                                  controller: lineupCtrls[idx],
-                                                  style: const TextStyle(
-                                                    fontSize: 11.5,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                  decoration:
-                                                      const InputDecoration(
-                                                        hintText: '선수명',
-                                                        isDense: true,
-                                                        border:
-                                                            InputBorder.none,
-                                                      ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  )
-                                else ...[
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      border: Border.all(
-                                        color: accent,
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Table(
-                                      border: TableBorder.all(
-                                        color: accent,
-                                        width: 0.8,
-                                      ),
-                                      columnWidths: const {
-                                        0: FlexColumnWidth(2.0),
-                                      },
-                                      children: [
-                                        TableRow(
-                                          decoration: BoxDecoration(
-                                            color: paper,
-                                          ),
-                                          children: [
-                                            _hdrCell('TEAM', accent),
-                                            for (int i = 1; i <= 9; i++)
-                                              _hdrCell('$i', accent),
-                                            _hdrCell('R', accent),
-                                          ],
-                                        ),
-                                        TableRow(
-                                          children: [
-                                            inlineCell(
-                                              awayNameCtrl,
-                                              bold: true,
-                                              maxLen: 6,
-                                            ),
-                                            for (int i = 0; i < 9; i++)
-                                              inlineCell(awayInningCtrls[i]),
-                                            _hdrCell(
-                                              awayR != null ? '$awayR' : '',
-                                              Colors.black87,
-                                            ),
-                                          ],
-                                        ),
-                                        TableRow(
-                                          children: [
-                                            inlineCell(
-                                              homeNameCtrl,
-                                              bold: true,
-                                              maxLen: 6,
-                                            ),
-                                            for (int i = 0; i < 9; i++)
-                                              inlineCell(homeInningCtrls[i]),
-                                            _hdrCell(
-                                              homeR != null ? '$homeR' : '',
-                                              accent,
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        flex: 4,
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            border: Border.all(
-                                              color: accent,
-                                              width: 1,
-                                            ),
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 4,
-                                          ),
-                                          child: Column(
-                                            children: List.generate(10, (idx) {
-                                              final lbl = idx == 9
-                                                  ? 'P'
-                                                  : '${idx + 1}';
-                                              final pos = positions[idx];
-                                              return Row(
-                                                children: [
-                                                  SizedBox(
-                                                    width: 14,
-                                                    child: Text(
-                                                      lbl,
-                                                      style: TextStyle(
-                                                        fontSize: 10.5,
-                                                        fontWeight:
-                                                            FontWeight.w900,
-                                                        color: accent,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  if (idx < 9)
-                                                    PopupMenuButton<String>(
-                                                      padding: EdgeInsets.zero,
-                                                      tooltip: '포지션 선택',
-                                                      onSelected: (val) =>
-                                                          setSheetState(
-                                                            () =>
-                                                                positions[idx] =
-                                                                    val,
-                                                          ),
-                                                      itemBuilder: (_) =>
-                                                          BaseballMemoData
-                                                              .positionOptions
-                                                              .map(
-                                                                (opt) => PopupMenuItem<
-                                                                  String
-                                                                >(
-                                                                  value:
-                                                                      opt.code,
-                                                                  height: 36,
-                                                                  child: Text(
-                                                                    opt.label,
-                                                                    style: const TextStyle(
-                                                                      fontSize:
-                                                                          12.5,
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .w700,
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                              )
-                                                              .toList(),
-                                                      child: Container(
-                                                        padding:
-                                                            const EdgeInsets.symmetric(
-                                                              horizontal: 4,
-                                                              vertical: 2,
-                                                            ),
-                                                        margin:
-                                                            const EdgeInsets.only(
-                                                              right: 4,
-                                                            ),
-                                                        decoration: BoxDecoration(
-                                                          color: pos.isNotEmpty
-                                                              ? paper
-                                                              : Colors
-                                                                    .grey
-                                                                    .shade100,
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                4,
-                                                              ),
-                                                          border: Border.all(
-                                                            color: pos
-                                                                    .isNotEmpty
-                                                                ? accent
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.5,
-                                                                      )
-                                                                : Colors
-                                                                      .grey
-                                                                      .shade300,
-                                                          ),
-                                                        ),
-                                                        child: Text(
-                                                          pos.isEmpty
-                                                              ? '포지션'
-                                                              : pos,
-                                                          style: TextStyle(
-                                                            fontSize: 8.5,
-                                                            fontWeight:
-                                                                FontWeight.w900,
-                                                            color: pos.isNotEmpty
-                                                                ? accent
-                                                                : Colors
-                                                                      .grey
-                                                                      .shade500,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  Expanded(
-                                                    child: TextField(
-                                                      controller:
-                                                          lineupCtrls[idx],
-                                                      style: const TextStyle(
-                                                        fontSize: 11,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                      decoration: InputDecoration(
-                                                        hintText: idx == 9
-                                                            ? '선발투수'
-                                                            : '${idx + 1}번 타자',
-                                                        hintStyle: TextStyle(
-                                                          fontSize: 10,
-                                                          color: Colors
-                                                              .grey
-                                                              .shade400,
-                                                        ),
-                                                        isDense: true,
-                                                        border:
-                                                            InputBorder.none,
-                                                        contentPadding:
-                                                            const EdgeInsets.symmetric(
-                                                              vertical: 4,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              );
-                                            }),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        flex: 5,
-                                        child: Container(
-                                          height: 230,
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            border: Border.all(
-                                              color: accent,
-                                              width: 1,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              4,
-                                            ),
-                                          ),
-                                          padding: const EdgeInsets.all(8),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                '오늘의 직관 일기',
-                                                style: TextStyle(
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.w900,
-                                                  color: accent,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Expanded(
-                                                child: TextField(
-                                                  controller: memoCtrl,
-                                                  maxLines: null,
-                                                  expands: true,
-                                                  style: const TextStyle(
-                                                    fontSize: 11.5,
-                                                    fontWeight: FontWeight.w700,
-                                                    height: 1.4,
-                                                  ),
-                                                  decoration: InputDecoration(
-                                                    hintText:
-                                                        '오늘 직관 소감을 적어보세요!',
-                                                    hintStyle: TextStyle(
-                                                      fontSize: 11,
-                                                      color:
-                                                          Colors.grey.shade400,
-                                                    ),
-                                                    border: InputBorder.none,
-                                                    contentPadding:
-                                                        EdgeInsets.zero,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              const SizedBox(width: 6),
+              _writeQuickBtn(
+                icon: Icons.format_list_numbered_rounded,
+                label: '라인업 입력',
+                teamColor: teamColor,
+                onTap: () => _openQuickLineupSheet(teamColor),
               ),
-            );
+              const SizedBox(width: 6),
+              _writeQuickBtn(
+                icon: Icons.place_outlined,
+                label: '날짜 · 구장',
+                teamColor: teamColor,
+                onTap: () => _openQuickMetaSheet(teamColor),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _diaryCtrl,
+          minLines: 2,
+          maxLines: 3,
+          onChanged: (v) {
+            setState(() {
+              _memoData = _memoData.copyWith(memoText: v);
+            });
           },
-        );
-      },
+          style: _memoData.font.applyTo(
+            TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: context.textPrimary,
+            ),
+            isDiary: true,
+          ),
+          decoration: InputDecoration(
+            hintText: '오늘의 직관 일기를 입력하면 위 시트에 바로 반영돼요...',
+            hintStyle: TextStyle(fontSize: 11.5, color: context.textSecondary),
+            filled: true,
+            fillColor: context.bgColor,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 9,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: context.borderColor),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: context.borderColor),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: teamColor, width: 1.4),
+            ),
+          ),
+        ),
+      ],
     );
-
-    if (saved != null && mounted) {
-      setState(() => _memoData = saved);
-    }
   }
 
-  Widget _hdrCell(String text, Color color) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w900,
-          color: color,
+  Widget _writeQuickBtn({
+    required IconData icon,
+    required String label,
+    required Color teamColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: teamColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: teamColor.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: teamColor),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: teamColor,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+
+  Future<void> _openQuickMetaSheet(Color teamColor) async {
+    final dateCtrl = TextEditingController(text: _memoData.date);
+    final stadiumCtrl = TextEditingController(text: _memoData.stadium);
+    const stadiums = [
+      '잠실야구장',
+      '대구삼성라이온즈파크',
+      '사직야구장',
+      '광주-기아 챔피언스필드',
+      '인천SSG랜더스필드',
+      '고척스카이돔',
+      '수원KT위즈파크',
+      '한화생명 볼파크',
+      '창원NC파크',
+    ];
+
+    DateTime parseInitialDate(String raw) {
+      final parts = raw.trim().split('.');
+      if (parts.length == 3) {
+        final y = int.tryParse(parts[0]);
+        final m = int.tryParse(parts[1]);
+        final d = int.tryParse(parts[2]);
+        if (y != null && m != null && d != null) {
+          return DateTime(y, m, d);
+        }
+      }
+      return DateTime.now();
+    }
+
+    String formatDotDate(DateTime dt) {
+      return '${dt.year}.${dt.month.toString().padLeft(2, '0')}.${dt.day.toString().padLeft(2, '0')}';
+    }
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final currentStadium = stadiumCtrl.text.trim();
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                10,
+                18,
+                MediaQuery.of(ctx).viewInsets.bottom + 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const Text(
+                    '날짜 · 구장 수정',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF6F8FB),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: teamColor.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(
+                            Icons.calendar_today_rounded,
+                            size: 16,
+                            color: teamColor,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'GAME DATE',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.4,
+                                  color: Color(0xFF94A3B8),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              TextField(
+                                controller: dateCtrl,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF111827),
+                                ),
+                                decoration: const InputDecoration(
+                                  hintText: '2026.10.06',
+                                  hintStyle: TextStyle(
+                                    color: Color(0xFF94A3B8),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  isDense: true,
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap: () {
+                            setModalState(() {
+                              dateCtrl.text = formatDotDate(DateTime.now());
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: teamColor.withValues(alpha: 0.28),
+                              ),
+                            ),
+                            child: Text(
+                              '오늘',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: teamColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: ctx,
+                              initialDate: parseInitialDate(dateCtrl.text),
+                              firstDate: DateTime(2020),
+                              lastDate: DateTime(2030),
+                              builder: (dCtx, child) => Theme(
+                                data: Theme.of(dCtx).copyWith(
+                                  colorScheme: ColorScheme.light(
+                                    primary: teamColor,
+                                  ),
+                                ),
+                                child: child!,
+                              ),
+                            );
+                            if (picked != null) {
+                              setModalState(() {
+                                dateCtrl.text = formatDotDate(picked);
+                              });
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: teamColor.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '달력',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: teamColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF6F8FB),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: teamColor.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(
+                            Icons.stadium_outlined,
+                            size: 16,
+                            color: teamColor,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'STADIUM',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.4,
+                                  color: Color(0xFF94A3B8),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              TextField(
+                                controller: stadiumCtrl,
+                                onChanged: (_) => setModalState(() {}),
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF111827),
+                                ),
+                                decoration: const InputDecoration(
+                                  hintText: '구장 이름 입력',
+                                  hintStyle: TextStyle(
+                                    color: Color(0xFF94A3B8),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  isDense: true,
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: stadiums.map((s) {
+                      final selected = currentStadium == s;
+                      return GestureDetector(
+                        onTap: () {
+                          setModalState(() {
+                            stadiumCtrl.text = s;
+                            stadiumCtrl.selection = TextSelection.collapsed(
+                              offset: s.length,
+                            );
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? teamColor.withValues(alpha: 0.10)
+                                : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: selected
+                                  ? teamColor
+                                  : const Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          child: Text(
+                            s,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w700,
+                              color: selected
+                                  ? teamColor
+                                  : const Color(0xFF475569),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: teamColor,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: const Text(
+                      '적용하기',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (saved == true && mounted) {
+      setState(() {
+        _memoData = _memoData.copyWith(
+          date: dateCtrl.text.trim(),
+          stadium: stadiumCtrl.text.trim(),
+        );
+      });
+    }
+    _disposeControllersAfterTransition([dateCtrl, stadiumCtrl]);
+  }
+
+  void _disposeControllersAfterTransition(List<TextEditingController> ctrls) {
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      for (final c in ctrls) {
+        c.dispose();
+      }
+    });
+  }
+
+  Future<void> _openQuickScoreSheet(Color teamColor) async {
+    final awayTeamCtrl = TextEditingController(text: _memoData.awayTeam);
+    final homeTeamCtrl = TextEditingController(text: _memoData.homeTeam);
+    final awayInnings = List.generate(
+      9,
+      (i) => TextEditingController(text: _memoData.awayInnings[i]),
+    );
+    final homeInnings = List.generate(
+      9,
+      (i) => TextEditingController(text: _memoData.homeInnings[i]),
+    );
+
+    int? sumInnings(List<TextEditingController> ctrls) {
+      int sum = 0;
+      bool hasAny = false;
+      for (final c in ctrls) {
+        final v = int.tryParse(c.text.trim());
+        if (v != null) {
+          hasAny = true;
+          sum += v;
+        }
+      }
+      return hasAny ? sum : null;
+    }
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final awayR = sumInnings(awayInnings);
+          final homeR = sumInnings(homeInnings);
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              18,
+              16,
+              MediaQuery.of(ctx).viewInsets.bottom + 20,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  '스코어 입력',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: awayTeamCtrl,
+                        decoration: InputDecoration(
+                          labelText: '원정팀',
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        'vs',
+                        style: TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: homeTeamCtrl,
+                        decoration: InputDecoration(
+                          labelText: '홈팀',
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Table(
+                  border: TableBorder.all(color: const Color(0xFFE2E8F0)),
+                  columnWidths: const {0: FlexColumnWidth(1.6)},
+                  children: [
+                    TableRow(
+                      decoration: const BoxDecoration(color: Color(0xFFF8FAFC)),
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 5),
+                          child: Text(
+                            'TEAM',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        for (int i = 1; i <= 9; i++)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: Text(
+                              '$i',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 5),
+                          child: Text(
+                            'R',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    _quickScoreRow(
+                      awayTeamCtrl.text,
+                      awayInnings,
+                      awayR,
+                      () => setModalState(() {}),
+                    ),
+                    _quickScoreRow(
+                      homeTeamCtrl.text,
+                      homeInnings,
+                      homeR,
+                      () => setModalState(() {}),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: teamColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text(
+                    '스코어 적용하기',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    if (saved == true && mounted) {
+      setState(() {
+        _memoData = _memoData.copyWith(
+          awayTeam: awayTeamCtrl.text.trim(),
+          homeTeam: homeTeamCtrl.text.trim(),
+          awayInnings: awayInnings.map((c) => c.text.trim()).toList(),
+          homeInnings: homeInnings.map((c) => c.text.trim()).toList(),
+          awayScore: sumInnings(awayInnings),
+          homeScore: sumInnings(homeInnings),
+        );
+      });
+    }
+    _disposeControllersAfterTransition([
+      awayTeamCtrl,
+      homeTeamCtrl,
+      ...awayInnings,
+      ...homeInnings,
+    ]);
+  }
+
+  TableRow _quickScoreRow(
+    String teamLabel,
+    List<TextEditingController> ctrls,
+    int? total,
+    VoidCallback onChanged,
+  ) {
+    return TableRow(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+          child: Text(
+            teamLabel.isEmpty ? '-' : teamLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800),
+          ),
+        ),
+        for (int i = 0; i < 9; i++)
+          TextField(
+            controller: ctrls[i],
+            textAlign: TextAlign.center,
+            keyboardType: TextInputType.number,
+            maxLength: 2,
+            onChanged: (_) => onChanged(),
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+            decoration: const InputDecoration(
+              isDense: true,
+              counterText: '',
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: 6),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Text(
+            total?.toString() ?? '-',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openQuickLineupSheet(Color teamColor) async {
+    final isDualLineup = _memoData.type == BaseballMemoType.dualLineup;
+    final homeCtrls = List.generate(
+      10,
+      (i) => TextEditingController(text: _memoData.lineup[i]),
+    );
+    final homePositions = List<String>.from(_memoData.lineupPositions);
+    final awayCtrls = List.generate(
+      10,
+      (i) => TextEditingController(text: _memoData.awayLineup[i]),
+    );
+    final awayPositions = List<String>.from(_memoData.awayLineupPositions);
+    var editingAway = false;
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final activeCtrls = editingAway ? awayCtrls : homeCtrls;
+          final activePositions = editingAway ? awayPositions : homePositions;
+          final filledCount = activeCtrls
+              .where((c) => c.text.trim().isNotEmpty)
+              .length;
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.80,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  10,
+                  18,
+                  MediaQuery.of(ctx).viewInsets.bottom + 16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 38,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE2E8F0),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        const Text(
+                          '라인업 입력',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: teamColor.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$filledCount / 10',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: teamColor,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        GestureDetector(
+                          onTap: () {
+                            setModalState(() {
+                              for (final c in activeCtrls) {
+                                c.clear();
+                              }
+                              for (int i = 0; i < activePositions.length; i++) {
+                                activePositions[i] = '';
+                              }
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text(
+                              '비우기',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (isDualLineup) ...[
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () =>
+                                    setModalState(() => editingAway = false),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: !editingAway
+                                        ? Colors.white
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    '홈 팀 (${_memoData.homeTeam})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: !editingAway
+                                          ? teamColor
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () =>
+                                    setModalState(() => editingAway = true),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: editingAway
+                                        ? Colors.white
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    '원정 팀 (${_memoData.awayTeam})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: editingAway
+                                          ? teamColor
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Expanded(
+                      child: ListView.separated(
+                        itemCount: 10,
+                        separatorBuilder: (_, idx) => idx == 8
+                            ? Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 10,
+                                  bottom: 6,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      'STARTING PITCHER',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.6,
+                                        color: teamColor,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Expanded(
+                                      child: Divider(
+                                        height: 1,
+                                        color: Color(0xFFE2E8F0),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : const SizedBox(height: 7),
+                        itemBuilder: (_, idx) {
+                          final isPitcher = idx == 9;
+                          final pos = activePositions[idx];
+                          if (isPitcher) {
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: teamColor.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: teamColor.withValues(alpha: 0.28),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: teamColor,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Text(
+                                      '선발 P',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: activeCtrls[idx],
+                                      onChanged: (_) => setModalState(() {}),
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF111827),
+                                      ),
+                                      decoration: const InputDecoration(
+                                        hintText: '선발 투수 이름 입력',
+                                        hintStyle: TextStyle(
+                                          color: Color(0xFF94A3B8),
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13.5,
+                                        ),
+                                        isDense: true,
+                                        border: InputBorder.none,
+                                        contentPadding: EdgeInsets.symmetric(
+                                          vertical: 6,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+
+                          final hasPos = pos.isNotEmpty;
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF6F8FB),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 26,
+                                  height: 26,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: teamColor.withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '${idx + 1}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w900,
+                                      color: teamColor,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                GestureDetector(
+                                  onTap: () async {
+                                    final sel =
+                                        await _openLineupPositionPickerSheet(
+                                          ctx,
+                                          idx + 1,
+                                          pos,
+                                          teamColor,
+                                        );
+                                    if (sel != null) {
+                                      setModalState(
+                                        () => activePositions[idx] = sel,
+                                      );
+                                    }
+                                  },
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 58,
+                                    ),
+                                    height: 28,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                    ),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: hasPos
+                                          ? teamColor.withValues(alpha: 0.10)
+                                          : Colors.white,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: hasPos
+                                            ? teamColor.withValues(alpha: 0.28)
+                                            : const Color(0xFFCBD5E1),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      hasPos ? pos : '+ 포지션',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: hasPos
+                                            ? teamColor
+                                            : const Color(0xFF94A3B8),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: TextField(
+                                    controller: activeCtrls[idx],
+                                    onChanged: (_) => setModalState(() {}),
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF111827),
+                                    ),
+                                    decoration: const InputDecoration(
+                                      hintText: '선수명 입력',
+                                      hintStyle: TextStyle(
+                                        color: Color(0xFF94A3B8),
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13.5,
+                                      ),
+                                      isDense: true,
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.symmetric(
+                                        vertical: 6,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: teamColor,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        '라인업 적용하기',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    if (saved == true && mounted) {
+      setState(() {
+        _memoData = _memoData.copyWith(
+          lineup: homeCtrls.map((c) => c.text.trim()).toList(),
+          lineupPositions: homePositions,
+          awayLineup: awayCtrls.map((c) => c.text.trim()).toList(),
+          awayLineupPositions: awayPositions,
+        );
+      });
+    }
+    _disposeControllersAfterTransition([...homeCtrls, ...awayCtrls]);
+  }
+
+  Future<String?> _openLineupPositionPickerSheet(
+    BuildContext ctx,
+    int batterOrder,
+    String currentPos,
+    Color teamColor,
+  ) {
+    const battery = [('C', '포수'), ('DH', '지명타자'), ('P', '투수')];
+    const infield = [
+      ('1B', '1루수'),
+      ('2B', '2루수'),
+      ('3B', '3루수'),
+      ('SS', '유격수'),
+    ];
+    const outfield = [('LF', '좌익수'), ('CF', '중견수'), ('RF', '우익수')];
+
+    Widget buildGrid(BuildContext pCtx, List<(String, String)> items) {
+      return Row(
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => Navigator.pop(pCtx, items[i].$1),
+                child: Builder(
+                  builder: (_) {
+                    final selected = currentPos == items[i].$1;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 10,
+                        horizontal: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? teamColor.withValues(alpha: 0.10)
+                            : const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: selected
+                              ? teamColor
+                              : const Color(0xFFE2E8F0),
+                          width: selected ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            items[i].$1,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: selected
+                                  ? teamColor
+                                  : const Color(0xFF111827),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            items[i].$2,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    return showModalBottomSheet<String>(
+      context: ctx,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (pCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  Text(
+                    '$batterOrder번 타자 포지션',
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(pCtx, ''),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        '선택 안 함',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '배터리 · 지명타자',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF94A3B8),
+                ),
+              ),
+              const SizedBox(height: 6),
+              buildGrid(pCtx, battery),
+              const SizedBox(height: 12),
+              const Text(
+                '내야수',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF94A3B8),
+                ),
+              ),
+              const SizedBox(height: 6),
+              buildGrid(pCtx, infield),
+              const SizedBox(height: 12),
+              const Text(
+                '외야수',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF94A3B8),
+                ),
+              ),
+              const SizedBox(height: 6),
+              buildGrid(pCtx, outfield),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawingTab(Color teamColor) {
+    final brushColors = [
+      0xFFFDE047, // 레몬 형광
+      0xFFF9A8D4, // 핑크
+      0xFF6EE7B7, // 민트
+      0xFF93C5FD, // 스카이
+      teamColor.toARGB32(),
+      0xFF0F172A, // 잉크 블랙
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _drawModeChip(
+              label: '형광펜',
+              icon: Icons.highlight_rounded,
+              selected: _isHighlighter,
+              teamColor: teamColor,
+              onTap: () => setState(() => _isHighlighter = true),
+            ),
+            const SizedBox(width: 6),
+            _drawModeChip(
+              label: '세필 펜',
+              icon: Icons.edit_rounded,
+              selected: !_isHighlighter,
+              teamColor: teamColor,
+              onTap: () => setState(() => _isHighlighter = false),
+            ),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: _strokes.isEmpty
+                  ? null
+                  : () => setState(() {
+                      _strokes = _strokes.sublist(0, _strokes.length - 1);
+                    }),
+              icon: const Icon(Icons.undo_rounded, size: 16),
+              label: const Text('취소', style: TextStyle(fontSize: 11.5)),
+            ),
+            TextButton.icon(
+              onPressed: _strokes.isEmpty
+                  ? null
+                  : () => setState(() => _strokes = []),
+              icon: const Icon(Icons.delete_outline_rounded, size: 16),
+              label: const Text('지우기', style: TextStyle(fontSize: 11.5)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              '컬러',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: context.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 10),
+            ...brushColors.map((cVal) {
+              final sel = _brushColorValue == cVal;
+              return GestureDetector(
+                onTap: () => setState(() => _brushColorValue = cVal),
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  margin: const EdgeInsets.only(right: 8),
+                  decoration: BoxDecoration(
+                    color: Color(cVal),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: sel ? teamColor : Colors.black12,
+                      width: sel ? 2.4 : 1,
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '다이어리 위를 손가락으로 문질러 밑줄·하트를 그려보세요',
+          style: TextStyle(fontSize: 11, color: context.textSecondary),
+        ),
+      ],
+    );
+  }
+
+  Widget _drawModeChip({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required Color teamColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? teamColor.withValues(alpha: 0.14) : context.bgColor,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? teamColor : context.borderColor,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: selected ? teamColor : context.textPrimary,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: selected ? teamColor : context.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DakkuStrokePainter extends CustomPainter {
+  final List<DakkuStroke> strokes;
+  const _DakkuStrokePainter({required this.strokes});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final s in strokes) {
+      if (s.points.isEmpty) continue;
+      final paint = Paint()
+        ..color = s.color.withValues(alpha: s.isHighlighter ? 0.42 : 0.92)
+        ..strokeWidth = s.strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke;
+
+      final path = Path();
+      final first = Offset(
+        s.points.first.dx * size.width,
+        s.points.first.dy * size.height,
+      );
+      path.moveTo(first.dx, first.dy);
+      for (int i = 1; i < s.points.length; i++) {
+        final pt = Offset(
+          s.points[i].dx * size.width,
+          s.points[i].dy * size.height,
+        );
+        path.lineTo(pt.dx, pt.dy);
+      }
+      if (s.points.length == 1) {
+        path.lineTo(first.dx + 0.5, first.dy + 0.5);
+      }
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DakkuStrokePainter oldDelegate) =>
+      oldDelegate.strokes != strokes;
 }

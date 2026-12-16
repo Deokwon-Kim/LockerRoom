@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 enum DakkuLayerType { quote, food, tape }
 
@@ -391,6 +392,44 @@ class DakkuLayer {
   }
 }
 
+enum BaseballMemoFont {
+  pretendard('기본 고딕'),
+  kbo('KBO 고딕'),
+  nanumPen('나눔 펜글씨'),
+  gaegu('동글 손글씨'),
+  gamja('감자꽃 손글씨');
+
+  final String label;
+  const BaseballMemoFont(this.label);
+
+  TextStyle applyTo(TextStyle base, {bool isDiary = false}) {
+    switch (this) {
+      case BaseballMemoFont.pretendard:
+        return base.copyWith(fontFamily: 'Pretendard');
+      case BaseballMemoFont.kbo:
+        return base.copyWith(fontFamily: 'kbo');
+      case BaseballMemoFont.nanumPen:
+        return GoogleFonts.nanumPenScript(
+          textStyle: base.copyWith(
+            fontSize: isDiary ? (base.fontSize ?? 10) + 3.0 : (base.fontSize ?? 9) + 1.8,
+          ),
+        );
+      case BaseballMemoFont.gaegu:
+        return GoogleFonts.gaegu(
+          textStyle: base.copyWith(
+            fontSize: isDiary ? (base.fontSize ?? 10) + 1.5 : (base.fontSize ?? 9) + 0.8,
+          ),
+        );
+      case BaseballMemoFont.gamja:
+        return GoogleFonts.gamjaFlower(
+          textStyle: base.copyWith(
+            fontSize: isDiary ? (base.fontSize ?? 10) + 1.8 : (base.fontSize ?? 9) + 1.0,
+          ),
+        );
+    }
+  }
+}
+
 enum BaseballMemoType {
   none('없음', isPro: false),
   allInOne('기본 올인원', isPro: true),
@@ -399,7 +438,14 @@ enum BaseballMemoType {
   pinstripe('핀스트라이프', isPro: true),
   nightBoard('야간 전광판', isPro: true),
   gridTape('모눈+테이프', isPro: true),
-  ground('그라운드 다이어리', isPro: true);
+  ground('그라운드 다이어리', isPro: true),
+  magazineHero('매거진 빅스코어', isPro: true),
+  ticketVertical('티켓 세로 스트립', isPro: true),
+  polaroidTop('폴라로이드 믹스', isPro: true),
+  diaryFirst('일기 중심 반전', isPro: true),
+  turfDiamond('대형 그라운드', isPro: true),
+  bentoGrid('4분할 벤토', isPro: true),
+  dualLineup('양팀 라인업', isPro: true);
 
   final String label;
   final bool isPro;
@@ -418,11 +464,15 @@ class BaseballMemoData {
   final List<String> homeInnings; // length 9
   final List<String> lineup; // length 10: 1..9 + P
   final List<String> lineupPositions; // length 10: 'CF', 'SS', ...
+  final List<String> awayLineup; // length 10: 1..9 + SP
+  final List<String> awayLineupPositions; // length 10
+  final int rating; // 1..5 stars
   final String memoText;
   final int paperColorValue;
   final int accentColorValue;
   final int teamAccentColorValue;
   final String teamLabel;
+  final BaseballMemoFont font;
 
   static const List<({String code, String label})> positionOptions = [
     (code: '', label: '선택 안함'),
@@ -450,11 +500,15 @@ class BaseballMemoData {
     this.homeInnings = const ['', '', '', '', '', '', '', '', ''],
     this.lineup = const ['', '', '', '', '', '', '', '', '', ''],
     this.lineupPositions = const ['', '', '', '', '', '', '', '', '', 'P'],
+    this.awayLineup = const ['', '', '', '', '', '', '', '', '', ''],
+    this.awayLineupPositions = const ['', '', '', '', '', '', '', '', '', 'P'],
+    this.rating = 5,
     this.memoText = '',
     this.paperColorValue = 0xFFFFF5F7,
     this.accentColorValue = 0xFFD6335C,
     this.teamAccentColorValue = 0xFFD6335C,
     this.teamLabel = '',
+    this.font = BaseballMemoFont.pretendard,
   });
 
   bool get isEnabled => type != BaseballMemoType.none;
@@ -476,11 +530,15 @@ class BaseballMemoData {
     List<String>? homeInnings,
     List<String>? lineup,
     List<String>? lineupPositions,
+    List<String>? awayLineup,
+    List<String>? awayLineupPositions,
+    int? rating,
     String? memoText,
     int? paperColorValue,
     int? accentColorValue,
     int? teamAccentColorValue,
     String? teamLabel,
+    BaseballMemoFont? font,
   }) {
     return BaseballMemoData(
       type: type ?? this.type,
@@ -494,11 +552,15 @@ class BaseballMemoData {
       homeInnings: homeInnings ?? this.homeInnings,
       lineup: lineup ?? this.lineup,
       lineupPositions: lineupPositions ?? this.lineupPositions,
+      awayLineup: awayLineup ?? this.awayLineup,
+      awayLineupPositions: awayLineupPositions ?? this.awayLineupPositions,
+      rating: rating ?? this.rating,
       memoText: memoText ?? this.memoText,
       paperColorValue: paperColorValue ?? this.paperColorValue,
       accentColorValue: accentColorValue ?? this.accentColorValue,
       teamAccentColorValue: teamAccentColorValue ?? this.teamAccentColorValue,
       teamLabel: teamLabel ?? this.teamLabel,
+      font: font ?? this.font,
     );
   }
 
@@ -514,11 +576,15 @@ class BaseballMemoData {
     'homeInnings': homeInnings,
     'lineup': lineup,
     'lineupPositions': lineupPositions,
+    'awayLineup': awayLineup,
+    'awayLineupPositions': awayLineupPositions,
+    'rating': rating,
     'memoText': memoText,
     'paperColorValue': paperColorValue,
     'accentColorValue': accentColorValue,
     'teamAccentColorValue': teamAccentColorValue,
     'teamLabel': teamLabel,
+    'font': font.name,
   };
 
   factory BaseballMemoData.fromJson(Map<String, dynamic> json) {
@@ -526,6 +592,11 @@ class BaseballMemoData {
     final type = BaseballMemoType.values.firstWhere(
       (e) => e.name == typeName,
       orElse: () => BaseballMemoType.none,
+    );
+    final fontName = json['font']?.toString() ?? 'pretendard';
+    final font = BaseballMemoFont.values.firstWhere(
+      (e) => e.name == fontName,
+      orElse: () => BaseballMemoFont.pretendard,
     );
     final rawLineup = json['lineup'];
     final parsedLineup = rawLineup is List
@@ -543,6 +614,15 @@ class BaseballMemoData {
     final parsedPositions = rawPositions is List
         ? rawPositions.map((e) => e.toString()).toList()
         : const <String>[];
+    final rawAwayLineup = json['awayLineup'];
+    final parsedAwayLineup = rawAwayLineup is List
+        ? rawAwayLineup.map((e) => e.toString()).toList()
+        : const <String>[];
+    final rawAwayPositions = json['awayLineupPositions'];
+    final parsedAwayPositions = rawAwayPositions is List
+        ? rawAwayPositions.map((e) => e.toString()).toList()
+        : const <String>[];
+    final parsedRating = ((json['rating'] as num?)?.toInt() ?? 5).clamp(1, 5);
     final accentVal =
         (json['accentColorValue'] as num?)?.toInt() ?? 0xFFD6335C;
     return BaseballMemoData(
@@ -565,12 +645,73 @@ class BaseballMemoData {
       lineupPositions: parsedPositions.length >= 10
           ? parsedPositions.take(10).toList()
           : const BaseballMemoData().lineupPositions,
+      awayLineup: parsedAwayLineup.length >= 10
+          ? parsedAwayLineup.take(10).toList()
+          : const BaseballMemoData().awayLineup,
+      awayLineupPositions: parsedAwayPositions.length >= 10
+          ? parsedAwayPositions.take(10).toList()
+          : const BaseballMemoData().awayLineupPositions,
+      rating: parsedRating,
       memoText: json['memoText']?.toString() ?? '',
       paperColorValue: (json['paperColorValue'] as num?)?.toInt() ?? 0xFFFFF5F7,
       accentColorValue: accentVal,
       teamAccentColorValue:
           (json['teamAccentColorValue'] as num?)?.toInt() ?? accentVal,
       teamLabel: json['teamLabel']?.toString() ?? '',
+      font: font,
+    );
+  }
+}
+
+/// 손가락 낙서 / 형광펜 브러시 스트로크 모델
+class DakkuStroke {
+  final List<Offset> points;
+  final int colorValue;
+  final double strokeWidth;
+  final bool isHighlighter;
+
+  const DakkuStroke({
+    required this.points,
+    required this.colorValue,
+    required this.strokeWidth,
+    this.isHighlighter = true,
+  });
+
+  Color get color => Color(colorValue);
+
+  DakkuStroke copyWith({
+    List<Offset>? points,
+    int? colorValue,
+    double? strokeWidth,
+    bool? isHighlighter,
+  }) {
+    return DakkuStroke(
+      points: points ?? this.points,
+      colorValue: colorValue ?? this.colorValue,
+      strokeWidth: strokeWidth ?? this.strokeWidth,
+      isHighlighter: isHighlighter ?? this.isHighlighter,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'points': points.map((p) => {'x': p.dx, 'y': p.dy}).toList(),
+    'colorValue': colorValue,
+    'strokeWidth': strokeWidth,
+    'isHighlighter': isHighlighter,
+  };
+
+  factory DakkuStroke.fromJson(Map<String, dynamic> json) {
+    final rawPts = json['points'] as List? ?? const [];
+    final pts = rawPts.whereType<Map>().map((m) {
+      final dx = (m['x'] as num?)?.toDouble() ?? 0;
+      final dy = (m['y'] as num?)?.toDouble() ?? 0;
+      return Offset(dx, dy);
+    }).toList();
+    return DakkuStroke(
+      points: pts,
+      colorValue: (json['colorValue'] as num?)?.toInt() ?? 0xFFFDE047,
+      strokeWidth: (json['strokeWidth'] as num?)?.toDouble() ?? 14.0,
+      isHighlighter: json['isHighlighter'] as bool? ?? true,
     );
   }
 }

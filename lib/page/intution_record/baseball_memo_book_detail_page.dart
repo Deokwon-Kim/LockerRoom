@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lockerroom/model/baseball_memo_book_model.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
+import 'package:lockerroom/page/intution_record/baseball_memo_book_create_page.dart';
 import 'package:lockerroom/page/intution_record/baseball_memo_studio_page.dart';
 import 'package:lockerroom/page/intution_record/widgets/baseball_memo_sheet_widget.dart';
 import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dart';
@@ -88,6 +89,7 @@ class _BaseballMemoBookDetailPageState
       id: 'page_${DateTime.now().millisecondsSinceEpoch}',
       memoData: result.memoData,
       dakkuLayers: result.layers,
+      strokes: result.strokes,
       updatedAt: DateTime.now(),
     );
     final updatedPages = [..._book.pages, newPage];
@@ -114,6 +116,7 @@ class _BaseballMemoBookDetailPageState
         builder: (_) => BaseballMemoStudioPage(
           initialMemoData: page.memoData,
           initialLayers: page.dakkuLayers,
+          initialStrokes: page.strokes,
           returnResultOnSave: true,
         ),
       ),
@@ -124,6 +127,7 @@ class _BaseballMemoBookDetailPageState
     updatedPages[_currentIndex] = page.copyWith(
       memoData: result.memoData,
       dakkuLayers: result.layers,
+      strokes: result.strokes,
       updatedAt: DateTime.now(),
     );
     await _persistBook(
@@ -198,6 +202,24 @@ class _BaseballMemoBookDetailPageState
     );
   }
 
+  Future<void> _editBookMeta() async {
+    final updated = await Navigator.push<BaseballMemoBook>(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => BaseballMemoBookCreatePage(initialBook: _book),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    await _persistBook(updated);
+    if (!mounted) return;
+    toastification.show(
+      context: context,
+      type: ToastificationType.success,
+      title: const Text('다이어리 표지·정보를 수정했어요!'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final teamColor =
@@ -224,6 +246,11 @@ class _BaseballMemoBookDetailPageState
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
           ),
           actions: [
+            IconButton(
+              tooltip: '표지 · 이름 수정',
+              onPressed: _editBookMeta,
+              icon: const Icon(Icons.edit_outlined, size: 20),
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: ElevatedButton.icon(
@@ -342,58 +369,72 @@ class _BaseballMemoBookDetailPageState
   }
 
   Widget _buildEmptyState(Color teamColor) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                color: teamColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
+    final team = context.read<TeamProvider>().selectedTeam;
+    final now = DateTime.now();
+    final today =
+        '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
+    final previewData = BaseballMemoData(
+      type: _book.defaultMemoType,
+      date: today,
+      stadium: team?.stadium ?? '잠실야구장',
+      awayTeam: '원정',
+      homeTeam: team?.symplename ?? (_book.teamName.isEmpty ? '홈' : _book.teamName),
+      paperColorValue: _book.defaultPaperColorValue,
+      accentColorValue: _book.defaultAccentColorValue,
+      teamAccentColorValue: team?.color.toARGB32() ?? _book.teamColorValue,
+      teamLabel: team?.symplename ?? _book.teamName,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: GestureDetector(
+                onTap: _addNewPage,
+                child: AspectRatio(
+                  aspectRatio: 0.86,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: IgnorePointer(
+                      child: BaseballMemoSheetWidget(data: previewData),
+                    ),
+                  ),
+                ),
               ),
-              child: Icon(Icons.note_alt_outlined, color: teamColor, size: 32),
             ),
-            const SizedBox(height: 14),
-            const Text(
-              '아직 채워진 페이지가 없어요',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '오늘 직관한 경기 스코어와 라인업을\n이 다이어리의 첫 장으로 기록해보세요!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey.shade600,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 18),
-            ElevatedButton.icon(
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
               onPressed: _addNewPage,
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(Icons.edit_note_rounded, size: 20),
               label: const Text(
-                '첫 직관 다이어리 추가하기',
-                style: TextStyle(fontWeight: FontWeight.w800),
+                '이 속지로 작성 · 꾸미기',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: teamColor,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
