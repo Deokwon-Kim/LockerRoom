@@ -13,6 +13,7 @@ import 'package:lockerroom/model/schedule_model.dart';
 // import 'package:lockerroom/model/stadium_weather_model.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/page/feed/feed_detail_page.dart';
+import 'package:lockerroom/page/feed/feed_page.dart';
 import 'package:lockerroom/page/home/quiz_ranking_dashboard_.dart';
 import 'package:lockerroom/page/intution_record/all_users_intution_record_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart';
@@ -20,6 +21,7 @@ import 'package:lockerroom/page/intution_record/ticker_camera_scan_page.dart';
 import 'package:lockerroom/provider/ticket_scan_provider.dart';
 import 'package:lockerroom/services/feature_announcement_service.dart';
 import 'package:lockerroom/utils/media_utils.dart';
+import 'package:lockerroom/widgets/daily_routine_card_widget.dart';
 import 'package:lockerroom/widgets/feature_announcement_dialog.dart';
 import 'package:lockerroom/widgets/network_video_player.dart';
 import 'package:lockerroom/widgets/team_news_section.dart';
@@ -332,6 +334,17 @@ class _HomePageState extends State<HomePage> {
                             _buildMatchCard(context, selectedTeam),
                             const SizedBox(height: 14),
 
+                            // 1-1) 오늘의 ILU 1분 루틴 카드
+                            DailyRoutineCardWidget(
+                              onOpenFeed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const FeedPage(),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+
                             // 2) 야잘알 퀴즈 & 명예의 전당 슬라이드 배너
                             QuizRankingDashboard(selectedTeam: selectedTeam),
                             const SizedBox(height: 14),
@@ -352,7 +365,8 @@ class _HomePageState extends State<HomePage> {
                             _buildMeetupSection(context, selectedTeam),
                             const SizedBox(height: 22),
 
-                            // 6) 구단 공식 유튜브 섹션
+                            // 6) 구단 공식 유튜브 섹션 (임시 비활성화)
+                            /*
                             GestureDetector(
                               onTap: () {
                                 launchUrl(
@@ -448,6 +462,7 @@ class _HomePageState extends State<HomePage> {
                                 );
                               },
                             ),
+                            */
                           ],
                         ),
                       ),
@@ -2646,13 +2661,23 @@ class _HomePageState extends State<HomePage> {
                 // 상단 헤더 (타이틀 + 승리요정 칭호 뱃지 + 리포트 보기)
                 Row(
                   children: [
-                    Text(
-                      '나의 직관 리포트',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: context.textPrimary,
+                    TextButton(
+                      child: Text(
+                        '나의 직관 리포트',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: context.textPrimary,
+                        ),
                       ),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => AllUsersIntutionRecordPage(),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(width: 8),
                     Container(

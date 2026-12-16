@@ -527,6 +527,7 @@ class TeamProvider with ChangeNotifier {
 
   Future<void> setTeam(String team) async {
     _team = team;
+    _selectedTeam = findTeamByName(team);
     notifyListeners();
   }
 }

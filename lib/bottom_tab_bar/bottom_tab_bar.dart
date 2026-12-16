@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/feed/feed_page.dart';
+import 'package:lockerroom/page/home/home_at_a_glance_page.dart';
 import 'package:lockerroom/page/home/home_page.dart';
 import 'package:lockerroom/page/meetup/meetup_page.dart';
 import 'package:lockerroom/page/myPage/mypage.dart';
@@ -128,7 +129,8 @@ class _BottomTabBarState extends State<BottomTabBar> {
     final teamProvider = Provider.of<TeamProvider>(context, listen: false);
     final pages = [
       Consumer<TeamProvider>(
-        builder: (context, teamProvider, _) => HomePage(
+        builder: (context, teamProvider, _) => HomeAtAGlancePage(
+          // 기존 홈으로 되돌리려면 HomePage(...) 로 교체
           teamModel:
               teamProvider.selectedTeam ?? teamProvider.getTeam('team')[0],
           onTabTab: (i) => setState(() => _selectedIndex = i),
