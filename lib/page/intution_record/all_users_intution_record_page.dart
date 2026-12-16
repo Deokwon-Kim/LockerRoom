@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/attendance_model.dart';
@@ -79,11 +80,12 @@ class _AllUsersIntutionRecordPageState
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
+            final user = FirebaseAuth.instance.currentUser;
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(20.0),
                 child: Text(
-                  '데이터를 불러오는 중 오류가 발생했습니다.\n\n(최초 실행 시 디버그 콘솔창의 링크를 클릭해 Firebase 인덱스를 생성해주세요!)\n\n에러 내용:\n${snapshot.error}',
+                  '데이터를 불러오는 중 오류가 발생했습니다.\n\n현재 로그인 계정: ${user?.email ?? "이메일 없음"} (${user?.uid ?? "비로그인"})\n\n에러 내용:\n${snapshot.error}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.redAccent),
                 ),

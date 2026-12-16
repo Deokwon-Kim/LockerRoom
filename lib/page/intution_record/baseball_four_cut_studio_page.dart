@@ -13,6 +13,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dart';
+import 'package:lockerroom/page/intution_record/widgets/game_schedule_picker_sheet.dart';
 import 'package:lockerroom/page/intution_record/widgets/jersey_back_stage_layer.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
@@ -840,6 +841,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   double _customBgTintOpacity = 0.55;
   _CustomCutBorder _customCutBorder = _CustomCutBorder.white;
   List<_CustomPhotoPreset> _savedCustomPresets = [];
+  String? _opponentName;
+  String? _dateText;
+  String? _myScore;
+  String? _oppScore;
 
   static const List<String> _stickers = [
     '',
@@ -873,6 +878,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       parameters: {'from_upload': widget.returnFileOnConfirm ? 1 : 0},
     );
     _selectedTeam = widget.initialTeam;
+    _opponentName = widget.opponentName;
+    _dateText = widget.dateText;
+    _myScore = widget.myScore;
+    _oppScore = widget.oppScore;
     if (widget.initialLayout != null) _layout = widget.initialLayout!;
     if (widget.initialDesign != null) _design = widget.initialDesign!;
     if (widget.initialTheme != null) _theme = widget.initialTheme!;
@@ -1433,26 +1442,57 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     }
   }
 
+  Future<void> _pickScheduleForFourCut(Color accentColor) async {
+    final activeTeam =
+        _selectedTeam ?? context.read<TeamProvider>().selectedTeam;
+    final picked = await showGameSchedulePickerSheet(
+      context,
+      accentColor: accentColor,
+      subtitle: '네컷 프레임에 들어갈 경기를 골라주세요',
+      overrideTeam: activeTeam,
+    );
+
+    if (picked != null && mounted) {
+      final dt = picked.dateTimeKst;
+      final myTeamName = activeTeam?.symplename ?? '';
+      final isHome =
+          myTeamName.isNotEmpty && picked.homeTeam.contains(myTeamName);
+      final opp = isHome ? picked.awayTeam : picked.homeTeam;
+      final hasScore = picked.status == 'FINAL';
+      setState(() {
+        _dateText =
+            '${dt.year}.${dt.month.toString().padLeft(2, '0')}.${dt.day.toString().padLeft(2, '0')}';
+        _opponentName = opp;
+        _myScore = hasScore
+            ? '${isHome ? picked.homeScore : picked.awayScore}'
+            : '';
+        _oppScore = hasScore
+            ? '${isHome ? picked.awayScore : picked.homeScore}'
+            : '';
+      });
+    }
+  }
+
   String _buildMetaLine() {
     final teamName = _selectedTeam?.symplename ?? '삼성';
-    final opp = (widget.opponentName?.trim().isNotEmpty ?? false)
-        ? widget.opponentName!.trim()
+    final opp = (_opponentName?.trim().isNotEmpty ?? false)
+        ? _opponentName!.trim()
         : '상대팀';
-    final myS = (widget.myScore?.trim().isNotEmpty ?? false)
-        ? widget.myScore!.trim()
+    final myS = (_myScore?.trim().isNotEmpty ?? false)
+        ? _myScore!.trim()
         : '6';
-    final oppS = (widget.oppScore?.trim().isNotEmpty ?? false)
-        ? widget.oppScore!.trim()
+    final oppS = (_oppScore?.trim().isNotEmpty ?? false)
+        ? _oppScore!.trim()
         : '1';
-    final date = (widget.dateText?.trim().isNotEmpty ?? false)
-        ? widget.dateText!.trim()
+    final date = (_dateText?.trim().isNotEmpty ?? false)
+        ? _dateText!.trim()
         : '2026.11.01';
     return '$teamName $myS : $oppS $opp · $date';
   }
 
   String _buildResultBadge() {
-    final my = int.tryParse(widget.myScore?.trim() ?? '');
-    final opp = int.tryParse(widget.oppScore?.trim() ?? '');
+    final my = int.tryParse(_myScore?.trim() ?? '');
+    final opp = int.tryParse(_oppScore?.trim() ?? '');
     if (my != null && opp != null) {
       if (my > opp) return 'WIN';
       if (my < opp) return 'LOSE';
@@ -1495,6 +1535,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
+        titleSpacing: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded, size: 22),
           onPressed: () => Navigator.pop(context),
@@ -1502,15 +1543,19 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              '직관 네컷 스튜디오',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
+            const Flexible(
+              child: Text(
+                '직관 네컷 스튜디오',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
               ),
             ),
-            const SizedBox(width: 7),
+            const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
@@ -1538,6 +1583,20 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: '경기 일정 불러오기',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            onPressed: _isExporting
+                ? null
+                : () => _pickScheduleForFourCut(accentColor),
+            icon: const Icon(
+              Icons.calendar_month_outlined,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
           IconButton(
             tooltip: '외부 공유',
             onPressed: _isExporting ? null : _handleExternalShare,
@@ -5031,7 +5090,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                       ),
                       if (!isStrip)
                         Text(
-                          widget.dateText ?? '2026.11.01',
+                          _dateText ?? '2026.11.01',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
