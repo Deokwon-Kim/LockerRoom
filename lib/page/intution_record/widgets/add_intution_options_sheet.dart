@@ -12,10 +12,11 @@ import 'package:provider/provider.dart';
 /// 직관 기록 추가 옵션 바텀시트 (스마트 티켓 스캔 / 직접 입력하기)
 void showAddIntutionOptionsSheet(BuildContext context) {
   final teamColor = context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+  final readableTeam = context.readableColor(teamColor);
 
   showModalBottomSheet(
     context: context,
-    backgroundColor: WHITE,
+    backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -31,17 +32,17 @@ void showAddIntutionOptionsSheet(BuildContext context) {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: GRAYSCALE_LABEL_300,
+                  color: sheetContext.borderColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 '직관 기록 추가',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: BLACK,
+                  color: sheetContext.textPrimary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -51,25 +52,33 @@ void showAddIntutionOptionsSheet(BuildContext context) {
                 leading: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: teamColor.withValues(alpha: 0.1),
+                    color: teamColor.withValues(
+                      alpha: sheetContext.isDarkMode ? 0.24 : 0.1,
+                    ),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.document_scanner_outlined,
-                    color: teamColor,
+                    color: readableTeam,
                   ),
                 ),
-                title: const Text(
+                title: Text(
                   '스마트 티켓 스캔',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: sheetContext.textPrimary,
+                  ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   '티켓 사진으로 날짜, 경기, 좌석, 가격 자동 입력',
-                  style: TextStyle(fontSize: 12, color: GRAYSCALE_LABEL_600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: sheetContext.textSecondary,
+                  ),
                 ),
-                trailing: const Icon(
+                trailing: Icon(
                   Icons.chevron_right,
-                  color: GRAYSCALE_LABEL_400,
+                  color: sheetContext.textMuted,
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -94,23 +103,32 @@ void showAddIntutionOptionsSheet(BuildContext context) {
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: const BoxDecoration(
-                    color: GRAYSCALE_LABEL_200,
+                  decoration: BoxDecoration(
+                    color: sheetContext.surfaceAltColor,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.edit_note_outlined, color: BLACK),
+                  child: Icon(
+                    Icons.edit_note_outlined,
+                    color: sheetContext.textPrimary,
+                  ),
                 ),
-                title: const Text(
+                title: Text(
                   '직접 입력하기',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: sheetContext.textPrimary,
+                  ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   '경기 일정과 직관 내용을 직접 입력',
-                  style: TextStyle(fontSize: 12, color: GRAYSCALE_LABEL_600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: sheetContext.textSecondary,
+                  ),
                 ),
-                trailing: const Icon(
+                trailing: Icon(
                   Icons.chevron_right,
-                  color: GRAYSCALE_LABEL_400,
+                  color: sheetContext.textMuted,
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -129,23 +147,36 @@ void showAddIntutionOptionsSheet(BuildContext context) {
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFEFCE8),
+                  decoration: BoxDecoration(
+                    color: sheetContext.isDarkMode
+                        ? const Color(0xFF78350F).withValues(alpha: 0.35)
+                        : const Color(0xFFFEFCE8),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.note_alt_outlined, color: BLACK),
+                  child: Icon(
+                    Icons.note_alt_outlined,
+                    color: sheetContext.isDarkMode
+                        ? const Color(0xFFFCD34D)
+                        : BLACK,
+                  ),
                 ),
-                title: const Text(
+                title: Text(
                   '야구 다이어리',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: sheetContext.textPrimary,
+                  ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   '다이아몬드 북 · 스코어보드 · 선발 라인업 · 직관 일기',
-                  style: TextStyle(fontSize: 12, color: GRAYSCALE_LABEL_600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: sheetContext.textSecondary,
+                  ),
                 ),
-                trailing: const Icon(
+                trailing: Icon(
                   Icons.chevron_right,
-                  color: GRAYSCALE_LABEL_400,
+                  color: sheetContext.textMuted,
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -164,23 +195,36 @@ void showAddIntutionOptionsSheet(BuildContext context) {
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF3E8FF),
+                  decoration: BoxDecoration(
+                    color: sheetContext.isDarkMode
+                        ? const Color(0xFF581C87).withValues(alpha: 0.35)
+                        : const Color(0xFFF3E8FF),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.photo_filter_outlined, color: BLACK),
+                  child: Icon(
+                    Icons.photo_filter_outlined,
+                    color: sheetContext.isDarkMode
+                        ? const Color(0xFFD8B4FE)
+                        : BLACK,
+                  ),
                 ),
-                title: const Text(
+                title: Text(
                   '야구 네컷 만들기',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: sheetContext.textPrimary,
+                  ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   '구단 네컷 프레임 + 어록·푸드 스티커',
-                  style: TextStyle(fontSize: 12, color: GRAYSCALE_LABEL_600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: sheetContext.textSecondary,
+                  ),
                 ),
-                trailing: const Icon(
+                trailing: Icon(
                   Icons.chevron_right,
-                  color: GRAYSCALE_LABEL_400,
+                  color: sheetContext.textMuted,
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);

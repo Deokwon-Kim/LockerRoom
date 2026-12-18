@@ -7,6 +7,7 @@ import 'package:lockerroom/page/intution_record/widgets/baseball_memo_sheet_widg
 import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/baseball_memo_book_service.dart';
+import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
@@ -98,6 +99,11 @@ class _BaseballMemoBookDetailPageState
       updatedAt: DateTime.now(),
     );
     await _persistBook(updated);
+    DevAnalyticsService.instance.logUsage(
+      category: 'diary_sheet',
+      key: result.memoData.type.name,
+      label: result.memoData.type.label,
+    );
     setState(() {
       _isGridMode = false;
       _currentIndex = updatedPages.length - 1;

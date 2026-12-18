@@ -467,6 +467,7 @@ class BaseballMemoData {
   final List<String> awayLineup; // length 10: 1..9 + SP
   final List<String> awayLineupPositions; // length 10
   final int rating; // 1..5 stars
+  final String? photoUrl;
   final String memoText;
   final int paperColorValue;
   final int accentColorValue;
@@ -503,6 +504,7 @@ class BaseballMemoData {
     this.awayLineup = const ['', '', '', '', '', '', '', '', '', ''],
     this.awayLineupPositions = const ['', '', '', '', '', '', '', '', '', 'P'],
     this.rating = 5,
+    this.photoUrl,
     this.memoText = '',
     this.paperColorValue = 0xFFFFF5F7,
     this.accentColorValue = 0xFFD6335C,
@@ -533,6 +535,8 @@ class BaseballMemoData {
     List<String>? awayLineup,
     List<String>? awayLineupPositions,
     int? rating,
+    String? photoUrl,
+    bool clearPhoto = false,
     String? memoText,
     int? paperColorValue,
     int? accentColorValue,
@@ -555,6 +559,7 @@ class BaseballMemoData {
       awayLineup: awayLineup ?? this.awayLineup,
       awayLineupPositions: awayLineupPositions ?? this.awayLineupPositions,
       rating: rating ?? this.rating,
+      photoUrl: clearPhoto ? null : (photoUrl ?? this.photoUrl),
       memoText: memoText ?? this.memoText,
       paperColorValue: paperColorValue ?? this.paperColorValue,
       accentColorValue: accentColorValue ?? this.accentColorValue,
@@ -579,6 +584,7 @@ class BaseballMemoData {
     'awayLineup': awayLineup,
     'awayLineupPositions': awayLineupPositions,
     'rating': rating,
+    'photoUrl': photoUrl,
     'memoText': memoText,
     'paperColorValue': paperColorValue,
     'accentColorValue': accentColorValue,
@@ -652,6 +658,7 @@ class BaseballMemoData {
           ? parsedAwayPositions.take(10).toList()
           : const BaseballMemoData().awayLineupPositions,
       rating: parsedRating,
+      photoUrl: json['photoUrl']?.toString(),
       memoText: json['memoText']?.toString() ?? '',
       paperColorValue: (json['paperColorValue'] as num?)?.toInt() ?? 0xFFFFF5F7,
       accentColorValue: accentVal,

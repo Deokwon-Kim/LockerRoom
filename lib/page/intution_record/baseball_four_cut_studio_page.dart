@@ -12,10 +12,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
 import 'package:lockerroom/model/team_model.dart';
+import 'package:lockerroom/page/intution_record/four_cut_camera_guide_page.dart';
 import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dart';
 import 'package:lockerroom/page/intution_record/widgets/game_schedule_picker_sheet.dart';
 import 'package:lockerroom/page/intution_record/widgets/jersey_back_stage_layer.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:lockerroom/widgets/team_wordmark.dart';
@@ -1230,6 +1232,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       ),
     );
     if (source == null || !mounted) return;
+    if (source == ImageSource.camera) {
+      await _openGuidedCamera(initialIndex: index);
+      return;
+    }
     _showLoadingDialog('사진을 불러오는 중...');
     try {
       final picked = await _picker.pickImage(source: source, imageQuality: 92);
@@ -1242,25 +1248,35 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     }
   }
 
+  Future<void> _openGuidedCamera({required int initialIndex}) async {
+    final accentColor =
+        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final result = await Navigator.push<List<File?>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FourCutCameraGuidePage(
+          layout: _layout,
+          initialPhotos: _photos,
+          initialIndex: initialIndex,
+          accentColor: accentColor,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      for (int i = 0; i < _layout.cutCount && i < result.length; i++) {
+        _photos[i] = result[i];
+      }
+    });
+  }
+
   Future<void> _captureNextEmptySlot() async {
     final emptyIdx = _photos
         .take(_layout.cutCount)
         .toList()
         .indexWhere((f) => f == null);
     final targetIdx = emptyIdx == -1 ? 0 : emptyIdx;
-    _showLoadingDialog('사진을 불러오는 중...');
-    try {
-      final picked = await _picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 92,
-      );
-      if (picked == null || !mounted) return;
-      setState(() {
-        _photos[targetIdx] = File(picked.path);
-      });
-    } finally {
-      _hideLoadingDialog();
-    }
+    await _openGuidedCamera(initialIndex: targetIdx);
   }
 
   Future<void> _pickAllFourPhotos() async {
@@ -1400,6 +1416,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               ? 'attach_to_record'
               : 'save_gallery',
         },
+      );
+      DevAnalyticsService.instance.logUsage(
+        category: 'four_cut',
+        key: '${_layout.name}_${_theme.name}',
+        label: '${_layout.label} · ${_theme.label}',
       );
 
       if (widget.returnFileOnConfirm) {

@@ -232,42 +232,46 @@ class DakkuCanvasOverlay extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Container(
-                      padding: isSelected
-                          ? const EdgeInsets.all(3)
-                          : EdgeInsets.zero,
-                      decoration: isSelected
-                          ? BoxDecoration(
-                              border: Border.all(
-                                color: const Color(0xFFC8102E),
-                                width: 1.4,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                              color: Colors.white.withValues(alpha: 0.18),
-                            )
-                          : null,
-                      child: DakkuStickerItemWidget(layer: layer),
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Container(
+                        padding: isSelected
+                            ? const EdgeInsets.all(3)
+                            : EdgeInsets.zero,
+                        decoration: isSelected
+                            ? BoxDecoration(
+                                border: Border.all(
+                                  color: const Color(0xFFC8102E),
+                                  width: 1.4,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                color: Colors.white.withValues(alpha: 0.18),
+                              )
+                            : null,
+                        child: DakkuStickerItemWidget(layer: layer),
+                      ),
                     ),
                     if (isSelected && onDeleteLayer != null)
                       Positioned(
-                        top: -8,
-                        right: -8,
+                        top: 0,
+                        right: 0,
                         child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           onTap: () => onDeleteLayer!(layer.id),
                           child: Container(
-                            width: 19,
-                            height: 19,
+                            width: 22,
+                            height: 22,
                             decoration: BoxDecoration(
                               color: const Color(0xFF141B2D),
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: Colors.white,
-                                width: 1.4,
+                                width: 1.5,
                               ),
                             ),
                             child: const Icon(
                               Icons.close,
-                              size: 11,
+                              size: 12,
                               color: Colors.white,
                             ),
                           ),
@@ -299,10 +303,10 @@ class DakkuCanvasOverlay extends StatelessWidget {
             }
 
             return Positioned(
-              left: cx - 55,
-              top: cy - 22,
+              left: cx - 65,
+              top: cy - 32,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 110, minHeight: 44),
+                constraints: const BoxConstraints(minWidth: 130, minHeight: 64),
                 child: Align(alignment: Alignment.center, child: child),
               ),
             );

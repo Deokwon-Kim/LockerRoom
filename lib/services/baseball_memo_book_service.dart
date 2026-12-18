@@ -49,6 +49,20 @@ class BaseballMemoBookService {
     return ref.getDownloadURL();
   }
 
+  Future<String?> uploadPagePhoto(String pageId, File imageFile) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) return null;
+    final ref = FirebaseStorage.instance
+        .ref()
+        .child('users')
+        .child(uid)
+        .child('memoBooks')
+        .child('pagePhotos')
+        .child('${pageId}_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    await ref.putFile(imageFile);
+    return ref.getDownloadURL();
+  }
+
   Future<void> deleteBook(String bookId) async {
     final ref = _booksRef();
     if (ref == null) return;

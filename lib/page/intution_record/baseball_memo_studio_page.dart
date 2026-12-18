@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
 import 'package:lockerroom/page/intution_record/widgets/baseball_memo_sheet_widget.dart';
@@ -13,6 +14,7 @@ import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dar
 import 'package:lockerroom/page/intution_record/widgets/game_schedule_picker_sheet.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
+import 'package:lockerroom/services/baseball_memo_book_service.dart';
 import 'package:lockerroom/services/daily_routine_service.dart';
 import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
@@ -85,6 +87,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
   bool _isHighlighter = true;
   int _brushColorValue = 0xFFFDE047;
   bool _transparentExport = false;
+  File? _polaroidPhotoFile;
 
   static const List<({String label, int paper, int accent})> _colorPresets = [
     (label: '베이비 핑크', paper: 0xFFFFF1F7, accent: 0xFFEC4899),
@@ -469,12 +472,29 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
             child: ElevatedButton(
               onPressed: _isExporting
                   ? null
-                  : () {
+                  : () async {
                       if (widget.returnResultOnSave) {
-                        Navigator.pop(
-                          context,
+                        final nav = Navigator.of(context);
+                        var finalMemo = _memoData;
+                        if (_polaroidPhotoFile != null) {
+                          setState(() => _isExporting = true);
+                          try {
+                            final url = await BaseballMemoBookService.instance
+                                .uploadPagePhoto(
+                                  'page_${DateTime.now().millisecondsSinceEpoch}',
+                                  _polaroidPhotoFile!,
+                                );
+                            if (url != null) {
+                              finalMemo = finalMemo.copyWith(photoUrl: url);
+                            }
+                          } finally {
+                            if (mounted) setState(() => _isExporting = false);
+                          }
+                        }
+                        if (!mounted) return;
+                        nav.pop(
                           BaseballMemoStudioResult(
-                            memoData: _memoData,
+                            memoData: finalMemo,
                             layers: _dakkuLayers,
                             strokes: _strokes,
                           ),
@@ -527,23 +547,53 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                             return Stack(
                               clipBehavior: Clip.none,
                               children: [
-                                if (!_transparentExport)
-                                  Positioned.fill(
-                                    child: GestureDetector(
-                                      onTap: () => setState(
-                                        () => _selectedLayerId = null,
-                                      ),
-                                      child: BaseballMemoSheetWidget(
-                                        data: _memoData,
-                                      ),
-                                    ),
-                                  )
-                                else
-                                  Positioned.fill(
-                                    child: BaseballMemoSheetWidget(
+                                Positioned.fill(
+                                  child: () {
+                                    final sheetWidget = BaseballMemoSheetWidget(
                                       data: _memoData,
-                                    ),
-                                  ),
+                                      localPhotoFile: _polaroidPhotoFile,
+                                      onPolaroidTap:
+                                          (_memoData.type ==
+                                                  BaseballMemoType
+                                                      .polaroidTop ||
+                                              _memoData.type ==
+                                                  BaseballMemoType.magazineHero)
+                                          ? _pickPolaroidPhoto
+                                          : null,
+                                      onClearPhoto:
+                                          (_memoData.type ==
+                                                  BaseballMemoType
+                                                      .polaroidTop ||
+                                              _memoData.type ==
+                                                  BaseballMemoType.magazineHero)
+                                          ? () {
+                                              setState(() {
+                                                _polaroidPhotoFile = null;
+                                                _memoData = _memoData.copyWith(
+                                                  clearPhoto: true,
+                                                );
+                                              });
+                                            }
+                                          : null,
+                                      onRatingChanged: (rating) {
+                                        setState(() {
+                                          _memoData = _memoData.copyWith(
+                                            rating: rating,
+                                          );
+                                        });
+                                      },
+                                    );
+                                    if (!_transparentExport) {
+                                      return GestureDetector(
+                                        onTap: () => setState(
+                                          () => _selectedLayerId = null,
+                                        ),
+                                        child: sheetWidget,
+                                      );
+                                    }
+                                    return sheetWidget;
+                                  }(),
+                                ),
                                 if (_dakkuLayers.isNotEmpty)
                                   Positioned.fill(
                                     child: DakkuCanvasOverlay(
@@ -787,6 +837,28 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                             )
                             .toList();
                       }),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _dakkuLayers = _dakkuLayers
+                            .where((l) => l.id != selectedLayer.id)
+                            .toList();
+                        _selectedLayerId = null;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEE2E2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 16,
+                        color: Color(0xFFDC2626),
+                      ),
                     ),
                   ),
                 ],
@@ -1137,41 +1209,68 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                     _selectedLayerId = layer.id;
                   });
                 },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.bgColor,
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: context.borderColor),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        item.emoji != null
-                            ? '${item.emoji} ${item.label}'
-                            : item.label.replaceAll('\n', ' '),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: context.textPrimary,
+                child: item.type == DakkuLayerType.tape
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
                         ),
-                      ),
-                      if (item.stadiumTag != null)
-                        Text(
-                          item.stadiumTag!,
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w800,
-                            color: teamColor,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: context.borderColor),
+                        ),
+                        child: Transform.rotate(
+                          angle: -0.05,
+                          child: DakkuStickerItemWidget(
+                            layer: DakkuLayer(
+                              id: 'preview_${item.id}',
+                              type: DakkuLayerType.tape,
+                              presetId: item.id,
+                              nx: 0.5,
+                              ny: 0.5,
+                              zIndex: 0,
+                              isPro: item.isPro,
+                            ),
                           ),
                         ),
-                    ],
-                  ),
-                ),
+                      )
+                    : Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.bgColor,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(color: context.borderColor),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              item.emoji != null
+                                  ? '${item.emoji} ${item.label}'
+                                  : item.label.replaceAll('\n', ' '),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: context.textPrimary,
+                              ),
+                            ),
+                            if (item.stadiumTag != null)
+                              Text(
+                                item.stadiumTag!,
+                                style: TextStyle(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: teamColor,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
               );
             },
           ),
@@ -1230,6 +1329,15 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                 teamColor: teamColor,
                 onTap: () => _openQuickMetaSheet(teamColor),
               ),
+              if (_memoData.type == BaseballMemoType.dualLineup) ...[
+                const SizedBox(width: 6),
+                _writeQuickBtn(
+                  icon: Icons.star_rounded,
+                  label: '별점 ${_memoData.rating}/5',
+                  teamColor: teamColor,
+                  onTap: () => _openQuickRatingSheet(teamColor),
+                ),
+              ],
             ],
           ),
         ),
@@ -1311,6 +1419,132 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _pickPolaroidPhoto() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1080,
+      imageQuality: 85,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _polaroidPhotoFile = File(picked.path);
+    });
+  }
+
+  Future<void> _openQuickRatingSheet(Color teamColor) async {
+    var selected = _memoData.rating;
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      '오늘 경기 별점',
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                      ),
+                      child: Text(
+                        '$selected / 5',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFFB45309),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (idx) {
+                    final score = idx + 1;
+                    final filled = score <= selected;
+                    return GestureDetector(
+                      onTap: () => setModalState(() => selected = score),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(
+                          filled
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          size: 40,
+                          color: filled
+                              ? const Color(0xFFF59E0B)
+                              : const Color(0xFFCBD5E1),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 18),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, selected),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: teamColor,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    '별점 적용하기',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _memoData = _memoData.copyWith(rating: picked);
+      });
+    }
   }
 
   Future<void> _openQuickMetaSheet(Color teamColor) async {

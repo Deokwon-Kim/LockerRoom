@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,11 +9,19 @@ import 'package:provider/provider.dart';
 class BaseballMemoSheetWidget extends StatelessWidget {
   final BaseballMemoData data;
   final bool compact;
+  final ValueChanged<int>? onRatingChanged;
+  final File? localPhotoFile;
+  final VoidCallback? onPolaroidTap;
+  final VoidCallback? onClearPhoto;
 
   const BaseballMemoSheetWidget({
     super.key,
     required this.data,
     this.compact = false,
+    this.onRatingChanged,
+    this.localPhotoFile,
+    this.onPolaroidTap,
+    this.onClearPhoto,
   });
 
   @override
@@ -1097,45 +1106,163 @@ class BaseballMemoSheetWidget extends StatelessWidget {
             ),
             if (row < 2) SizedBox(height: compact ? 2.5 : 3.5),
           ],
-          SizedBox(height: compact ? 4 : 7),
-          Expanded(
-            child: Container(
-              padding: EdgeInsets.all(compact ? 4 : 9),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'GAME NOTE · 오늘의 직관 일기',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          SizedBox(height: compact ? 2.5 : 3.5),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 5 : 8,
+              vertical: compact ? 2 : 3.5,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: accent.withValues(alpha: 0.28)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 0.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(3.5),
+                  ),
+                  child: Text(
+                    '선발 P',
                     style: TextStyle(
-                      fontSize: compact ? 6.0 : fs,
+                      fontSize: fs - 1.8,
                       fontWeight: FontWeight.w900,
-                      color: accent,
+                      color: Colors.white,
                     ),
                   ),
-                  SizedBox(height: compact ? 1 : 4),
-                  Expanded(
-                    child: Text(
-                      _diaryBodyText,
-                      maxLines: compact ? 1 : null,
-                      overflow: TextOverflow.ellipsis,
-                      style: data.font.applyTo(
-                        TextStyle(
-                          fontSize: compact ? 6.0 : fs,
-                          height: 1.3,
-                          color: const Color(0xFF334155),
-                        ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    data.lineup.length > 9 && data.lineup[9].trim().isNotEmpty
+                        ? data.lineup[9].trim()
+                        : '선발 투수',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: data.font.applyTo(
+                      TextStyle(
+                        fontSize: fs - 0.8,
+                        fontWeight: FontWeight.w800,
+                        color:
+                            data.lineup.length > 9 &&
+                                data.lineup[9].trim().isNotEmpty
+                            ? const Color(0xFF1E293B)
+                            : const Color(0xFF94A3B8),
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: compact ? 4 : 7),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 58,
+                  child: Container(
+                    padding: EdgeInsets.all(compact ? 3 : 9),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'GAME NOTE · 오늘의 직관 일기',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: compact ? 5.5 : fs,
+                            fontWeight: FontWeight.w900,
+                            color: accent,
+                          ),
+                        ),
+                        SizedBox(height: compact ? 0.5 : 4),
+                        Expanded(
+                          child: Text(
+                            _diaryBodyText,
+                            maxLines: compact ? 1 : null,
+                            overflow: TextOverflow.ellipsis,
+                            style: data.font.applyTo(
+                              TextStyle(
+                                fontSize: compact ? 5.5 : fs,
+                                height: compact ? 1.1 : 1.3,
+                                color: const Color(0xFF334155),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(width: compact ? 4 : 7),
+                Expanded(
+                  flex: 42,
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(
+                      compact ? 2.5 : 5,
+                      compact ? 2.5 : 5,
+                      compact ? 2.5 : 5,
+                      compact ? 4 : 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onPolaroidTap,
+                            child: Container(
+                              width: double.infinity,
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: _buildPolaroidPhotoSlot(accent, fs),
+                            ),
+                          ),
+                        ),
+                        if (!compact) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            data.date,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: fs - 1.5,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1270,47 +1397,190 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Column(
-                    children: List.generate(9, (i) {
-                      final a = i < data.awayInnings.length
-                          ? data.awayInnings[i]
-                          : '';
-                      final h = i < data.homeInnings.length
-                          ? data.homeInnings[i]
-                          : '';
-                      return Container(
-                        padding: const EdgeInsets.symmetric(vertical: 1),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(
-                              color: Color(0xFFCBD5E1),
-                              width: 0.5,
+                  Expanded(
+                    child: Container(
+                      margin: EdgeInsets.symmetric(vertical: compact ? 4 : 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compact ? 4 : 6,
+                              vertical: compact ? 2 : 3.5,
+                            ),
+                            color: accent.withValues(alpha: 0.12),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  flex: 12,
+                                  child: Text(
+                                    'INN',
+                                    style: TextStyle(
+                                      fontSize: fs - 1.8,
+                                      fontWeight: FontWeight.w900,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  flex: 11,
+                                  child: Text(
+                                    data.awayTeam,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: fs - 1.8,
+                                      fontWeight: FontWeight.w900,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  flex: 11,
+                                  child: Text(
+                                    data.homeTeam,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: fs - 1.8,
+                                      fontWeight: FontWeight.w900,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '${i + 1}회',
-                              style: TextStyle(
-                                fontSize: fs - 1.5,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF64748B),
+                          for (int i = 0; i < 9; i++)
+                            Expanded(
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: compact ? 4 : 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: i.isOdd
+                                      ? const Color(0xFFF8FAFC)
+                                      : Colors.white,
+                                  border: const Border(
+                                    top: BorderSide(
+                                      color: Color(0xFFF1F5F9),
+                                      width: 0.7,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 12,
+                                      child: Text(
+                                        '${i + 1}회',
+                                        style: TextStyle(
+                                          fontSize: fs - 1.6,
+                                          fontWeight: FontWeight.w800,
+                                          color: const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 11,
+                                      child: Text(
+                                        i < data.awayInnings.length &&
+                                                data.awayInnings[i].isNotEmpty
+                                            ? data.awayInnings[i]
+                                            : '-',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: fs - 1.3,
+                                          fontWeight: FontWeight.w800,
+                                          color: const Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 11,
+                                      child: Text(
+                                        i < data.homeInnings.length &&
+                                                data.homeInnings[i].isNotEmpty
+                                            ? data.homeInnings[i]
+                                            : '-',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: fs - 1.3,
+                                          fontWeight: FontWeight.w800,
+                                          color: const Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                            Text(
-                              '${a.isEmpty ? '-' : a}:${h.isEmpty ? '-' : h}',
-                              style: TextStyle(
-                                fontSize: fs - 1.2,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF0F172A),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compact ? 4 : 6,
+                              vertical: compact ? 2 : 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.08),
+                              border: Border(
+                                top: BorderSide(
+                                  color: accent.withValues(alpha: 0.22),
+                                  width: 0.8,
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      );
-                    }),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  flex: 12,
+                                  child: Text(
+                                    'R',
+                                    style: TextStyle(
+                                      fontSize: fs - 1.4,
+                                      fontWeight: FontWeight.w900,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  flex: 11,
+                                  child: Text(
+                                    data.awayScore?.toString() ?? '-',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: fs - 1.2,
+                                      fontWeight: FontWeight.w900,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  flex: 11,
+                                  child: Text(
+                                    data.homeScore?.toString() ?? '-',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: fs - 1.2,
+                                      fontWeight: FontWeight.w900,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   Container(
                     height: compact ? 8 : 11,
@@ -1420,11 +1690,12 @@ class BaseballMemoSheetWidget extends StatelessWidget {
   }
 
   Widget _compactLineupText(int idx, double fs) {
-    final prefix = idx == 9 ? 'P' : '${idx + 1}';
-    final pos = idx < data.lineupPositions.length
-        ? data.lineupPositions[idx]
+    final isPitcher = idx == 9;
+    final prefix = isPitcher ? 'P' : '${idx + 1}';
+    final pos = (!isPitcher && idx < data.lineupPositions.length)
+        ? data.lineupPositions[idx].trim()
         : '';
-    final name = idx < data.lineup.length ? data.lineup[idx] : '';
+    final name = idx < data.lineup.length ? data.lineup[idx].trim() : '';
     return Text(
       '$prefix.${pos.isNotEmpty ? ' $pos' : ''} ${name.isEmpty ? '-' : name}',
       maxLines: 1,
@@ -1484,18 +1755,17 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                     child: Column(
                       children: [
                         Expanded(
-                          child: Container(
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: accent.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Center(
-                              child: Icon(
-                                Icons.photo_camera_outlined,
-                                size: compact ? 18 : 24,
-                                color: accent,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onPolaroidTap,
+                            child: Container(
+                              width: double.infinity,
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(4),
                               ),
+                              child: _buildPolaroidPhotoSlot(accent, fs),
                             ),
                           ),
                         ),
@@ -1516,57 +1786,78 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                 ),
                 SizedBox(width: compact ? 6 : 8),
                 Expanded(
-                  flex: 55,
+                  flex: 58,
                   child: Container(
-                    padding: EdgeInsets.all(compact ? 6 : 9),
+                    padding: EdgeInsets.all(compact ? 5 : 8),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                data.stadium,
-                                style: TextStyle(
-                                  fontSize: fs - 1.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: accent,
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
                                 ),
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  data.stadium,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: fs - 1.7,
+                                    fontWeight: FontWeight.w800,
+                                    color: accent,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${data.awayTeam} $_scoreDisplay ${data.homeTeam}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: fs - 0.6,
+                                fontWeight: FontWeight.w900,
+                                color: accent,
                               ),
                             ),
                           ],
                         ),
-                        Text(
-                          '${data.awayTeam} $_scoreDisplay ${data.homeTeam}',
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: fs + 2.5,
-                            fontWeight: FontWeight.w900,
-                            color: accent,
-                          ),
-                        ),
-                        Text(
-                          'P. ${data.lineup.length > 9 && data.lineup[9].isNotEmpty ? data.lineup[9] : '선발투수'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: fs - 1,
-                            color: const Color(0xFF64748B),
+                        SizedBox(height: compact ? 3 : 5),
+                        const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                        SizedBox(height: compact ? 3 : 5),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              for (int r = 0; r < 5; r++)
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: _compactLineupText(r, fs - 0.3),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: _compactLineupText(
+                                          r + 5,
+                                          fs - 0.3,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],
@@ -1577,47 +1868,20 @@ class BaseballMemoSheetWidget extends StatelessWidget {
             ),
           ),
           SizedBox(height: compact ? 5 : 7),
-          Container(
+          SizedBox(
+            height: compact ? 42 : 56,
             width: double.infinity,
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 5 : 7,
-              vertical: compact ? 4 : 5,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Wrap(
-              spacing: 4,
-              runSpacing: 3,
-              children: List.generate(5, (i) {
-                final pos = data.lineupPositions[i];
-                final name = data.lineup[i];
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '${i + 1}${pos.isNotEmpty ? ' $pos' : ''} ${name.isEmpty ? '-' : name}',
-                    style: TextStyle(
-                      fontSize: fs - 1.3,
-                      fontWeight: FontWeight.w800,
-                      color: accent,
-                    ),
-                  ),
-                );
-              }),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: _bentoFullScoreTable(accent: accent, fs: fs),
             ),
           ),
           SizedBox(height: compact ? 5 : 7),
           Expanded(
-            flex: 38,
+            flex: 34,
             child: Container(
               width: double.infinity,
               padding: EdgeInsets.all(compact ? 6 : 9),
@@ -1657,6 +1921,81 @@ class BaseballMemoSheetWidget extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildPolaroidPhotoSlot(Color accent, double fs) {
+    final placeholder = Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.photo_camera_outlined,
+              size: compact ? 14 : 24,
+              color: accent,
+            ),
+            if (onPolaroidTap != null && !compact) ...[
+              const SizedBox(height: 4),
+              Text(
+                '탭해서 사진 넣기',
+                style: TextStyle(
+                  fontSize: fs - 0.8,
+                  fontWeight: FontWeight.w800,
+                  color: accent,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    final hasLocal = localPhotoFile != null;
+    final url = data.photoUrl?.trim() ?? '';
+    final hasRemote = url.isNotEmpty;
+    if (!hasLocal && !hasRemote) return placeholder;
+
+    final image = hasLocal
+        ? Image.file(localPhotoFile!, fit: BoxFit.cover)
+        : Image.network(
+            url,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => placeholder,
+          );
+
+    if (onClearPhoto == null || compact) {
+      return SizedBox.expand(child: image);
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        image,
+        Positioned(
+          top: 4,
+          right: 4,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onClearPhoto,
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.78),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 1.2),
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 12,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1758,35 +2097,38 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: const Color(0xFFF9A8D4)),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'FINAL SCORE',
-                          style: TextStyle(
-                            fontSize: fs - 1.5,
-                            fontWeight: FontWeight.w900,
-                            color: accent,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'FINAL SCORE',
+                            style: TextStyle(
+                              fontSize: fs - 1.5,
+                              fontWeight: FontWeight.w900,
+                              color: accent,
+                            ),
                           ),
-                        ),
-                        Text(
-                          _scoreDisplay,
-                          style: TextStyle(
-                            fontSize: compact ? 13 : 16,
-                            fontWeight: FontWeight.w900,
-                            color: const Color(0xFF0F172A),
+                          Text(
+                            _scoreDisplay,
+                            style: TextStyle(
+                              fontSize: compact ? 13 : 16,
+                              fontWeight: FontWeight.w900,
+                              color: const Color(0xFF0F172A),
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${data.awayTeam} vs ${data.homeTeam}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: fs - 1.5,
-                            color: const Color(0xFF64748B),
+                          Text(
+                            '${data.awayTeam} vs ${data.homeTeam}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: fs - 1.5,
+                              color: const Color(0xFF64748B),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -1797,14 +2139,28 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFF9A8D4)),
+                      border: Border.all(
+                        color: accent.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        for (int i = 0; i < 4; i++) _compactLineupText(i, fs),
-                        _compactLineupText(9, fs),
+                        for (int r = 0; r < 5; r++)
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _compactLineupText(r, fs - 0.3),
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: _compactLineupText(r + 5, fs - 0.3),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -1943,7 +2299,7 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                 Expanded(
                   flex: 58,
                   child: Container(
-                    padding: EdgeInsets.all(compact ? 6 : 8),
+                    padding: EdgeInsets.all(compact ? 4 : 8),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(11),
@@ -1954,21 +2310,25 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                       children: [
                         Text(
                           '직관 일기',
+                          maxLines: 1,
                           style: TextStyle(
-                            fontSize: fs,
+                            fontSize: compact ? fs - 1.0 : fs,
                             fontWeight: FontWeight.w900,
                             color: accent,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        SizedBox(height: compact ? 1 : 3),
                         Expanded(
                           child: Text(
                             _diaryBodyText,
-                            overflow: TextOverflow.fade,
+                            maxLines: compact ? 1 : null,
+                            overflow: compact
+                                ? TextOverflow.ellipsis
+                                : TextOverflow.fade,
                             style: data.font.applyTo(
                               TextStyle(
-                                fontSize: fs,
-                                height: 1.4,
+                                fontSize: compact ? fs - 1.0 : fs,
+                                height: compact ? 1.15 : 1.4,
                                 color: const Color(0xFF334155),
                               ),
                             ),
@@ -2007,88 +2367,100 @@ class BaseballMemoSheetWidget extends StatelessWidget {
             flex: 42,
             child: Row(
               children: [
-                // 좌상: 매치 & 빅스코어
+                // 좌상: 매치 & 빅스코어 (34%)
                 Expanded(
+                  flex: 34,
                   child: Container(
-                    padding: EdgeInsets.all(compact ? 6 : 8),
+                    padding: EdgeInsets.all(compact ? 5 : 8),
                     decoration: BoxDecoration(
                       color: accent,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${data.date}\n${data.stadium}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: fs - 1.2,
-                            color: Colors.white70,
-                            fontWeight: FontWeight.w700,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${data.date}\n${data.stadium}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: fs - 1.2,
+                              color: Colors.white70,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        Text(
-                          _scoreDisplay,
-                          style: TextStyle(
-                            fontSize: compact ? 15 : 18,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
+                          Text(
+                            _scoreDisplay,
+                            style: TextStyle(
+                              fontSize: compact ? 14 : 17,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${data.awayTeam} vs ${data.homeTeam}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: fs - 0.5,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                          Text(
+                            '${data.awayTeam} vs ${data.homeTeam}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: fs - 0.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
                 SizedBox(width: compact ? 5 : 7),
-                // 우상: 이닝 요약
+                // 우상: 이닝 요약 (66%, 1~9회 + R 한 줄 스코어보드)
                 Expanded(
+                  flex: 66,
                   child: Container(
-                    padding: EdgeInsets.all(compact ? 6 : 8),
+                    padding: EdgeInsets.all(compact ? 5 : 8),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'INNING SCORE',
-                          style: TextStyle(
-                            fontSize: fs - 0.8,
-                            fontWeight: FontWeight.w900,
-                            color: accent,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'INNING SCORE',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: fs - 0.8,
+                                  fontWeight: FontWeight.w900,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
+                            if (!compact)
+                              Text(
+                                '1-9 INN',
+                                style: TextStyle(
+                                  fontSize: fs - 2.0,
+                                  fontWeight: FontWeight.w800,
+                                  color: const Color(0xFF94A3B8),
+                                ),
+                              ),
+                          ],
                         ),
-                        Text(
-                          '${data.awayTeam} ${data.awayInnings.map((e) => e.isEmpty ? '-' : e).join(' ')}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: fs - 1.2,
-                            color: const Color(0xFF334155),
-                          ),
-                        ),
-                        Text(
-                          '${data.homeTeam} ${data.homeInnings.map((e) => e.isEmpty ? '-' : e).join(' ')}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: fs - 1.2,
-                            color: const Color(0xFF334155),
+                        SizedBox(height: compact ? 4 : 8),
+                        Expanded(
+                          child: _bentoFullScoreTable(
+                            accent: accent,
+                            fs: fs,
                           ),
                         ),
                       ],
@@ -2124,8 +2496,18 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                             color: accent,
                           ),
                         ),
-                        for (int i = 0; i < 6; i++) _compactLineupText(i, fs),
-                        _compactLineupText(9, fs),
+                        const SizedBox(height: 2),
+                        for (int i = 0; i < 10; i++)
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: _compactLineupText(i, fs - 0.2),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -2177,12 +2559,112 @@ class BaseballMemoSheetWidget extends StatelessWidget {
     );
   }
 
+  Widget _bentoFullScoreTable({
+    required Color accent,
+    required double fs,
+  }) {
+    final headers = ['T', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'R'];
+    final awayValues = [
+      data.awayTeam,
+      for (int i = 0; i < 9; i++)
+        data.awayInnings[i].isEmpty ? '-' : data.awayInnings[i],
+      data.awayScore?.toString() ?? '-',
+    ];
+    final homeValues = [
+      data.homeTeam,
+      for (int i = 0; i < 9; i++)
+        data.homeInnings[i].isEmpty ? '-' : data.homeInnings[i],
+      data.homeScore?.toString() ?? '-',
+    ];
+
+    Widget cell(
+      String text, {
+      bool isHeader = false,
+      bool isTeam = false,
+      bool isTotal = false,
+    }) {
+      return Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 0.5),
+            child: Text(
+              text,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: fs - 1.5,
+                fontWeight: (isHeader || isTeam || isTotal)
+                    ? FontWeight.w900
+                    : FontWeight.w700,
+                color: (isHeader || isTotal)
+                    ? accent
+                    : const Color(0xFF1E293B),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget row(
+      List<String> values, {
+      bool isHeader = false,
+      Color? bg,
+    }) {
+      return Expanded(
+        child: Container(
+          decoration: BoxDecoration(
+            color: bg,
+            border: isHeader
+                ? null
+                : const Border(
+                    top: BorderSide(color: Color(0xFFF1F5F9), width: 0.8),
+                  ),
+          ),
+          child: Row(
+            children: [
+              for (int i = 0; i < values.length; i++)
+                Expanded(
+                  flex: i == 0 ? 18 : (i == 10 ? 12 : 9),
+                  child: cell(
+                    values[i],
+                    isHeader: isHeader,
+                    isTeam: !isHeader && i == 0,
+                    isTotal: !isHeader && i == 10,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          row(
+            headers,
+            isHeader: true,
+            bg: accent.withValues(alpha: 0.10),
+          ),
+          row(awayValues),
+          row(homeValues),
+        ],
+      ),
+    );
+  }
+
   /// 7. 양팀 라인업: 상단 스코어보드 + 홈/원정 라인업 2단 + 하단 리뷰
   Widget _buildDualLineupMemo() {
     final accent = data.accentColor;
     final paper = data.paperColor;
     final fs = compact ? 6.4 : 7.8;
-    final stars = '★' * data.rating + '☆' * (5 - data.rating);
 
     Widget buildTeamLineupCard({
       required String badge,
@@ -2415,13 +2897,43 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(color: const Color(0xFFFDE68A)),
                 ),
-                child: Text(
-                  stars,
-                  style: TextStyle(
-                    fontSize: fs - 0.6,
-                    fontWeight: FontWeight.w900,
-                    color: const Color(0xFFF59E0B),
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (int s = 1; s <= 5; s++)
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onRatingChanged != null
+                            ? () => onRatingChanged!(s)
+                            : null,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: compact ? 0.3 : 0.8,
+                          ),
+                          child: Text(
+                            s <= data.rating ? '★' : '☆',
+                            style: TextStyle(
+                              fontSize: fs - 0.5,
+                              fontWeight: FontWeight.w900,
+                              color: s <= data.rating
+                                  ? const Color(0xFFF59E0B)
+                                  : const Color(0xFFD97706).withValues(
+                                      alpha: 0.38,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    SizedBox(width: compact ? 3 : 4),
+                    Text(
+                      '${data.rating}/5',
+                      style: TextStyle(
+                        fontSize: fs - 1.0,
+                        fontWeight: FontWeight.w900,
+                        color: const Color(0xFFB45309),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -2507,7 +3019,7 @@ class BaseballMemoSheetWidget extends StatelessWidget {
           Expanded(
             flex: 24,
             child: Container(
-              padding: EdgeInsets.all(compact ? 5 : 8),
+              padding: EdgeInsets.all(compact ? 3 : 8),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(11),
@@ -2518,21 +3030,26 @@ class BaseballMemoSheetWidget extends StatelessWidget {
                 children: [
                   Text(
                     'Review · 오늘의 직관 일기',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: fs,
+                      fontSize: compact ? fs - 0.8 : fs,
                       fontWeight: FontWeight.w900,
                       color: accent,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: compact ? 0.5 : 2),
                   Expanded(
                     child: Text(
                       _diaryBodyText,
-                      overflow: TextOverflow.fade,
+                      maxLines: compact ? 1 : null,
+                      overflow: compact
+                          ? TextOverflow.ellipsis
+                          : TextOverflow.fade,
                       style: data.font.applyTo(
                         TextStyle(
-                          fontSize: fs,
-                          height: 1.38,
+                          fontSize: compact ? fs - 0.8 : fs,
+                          height: compact ? 1.1 : 1.38,
                           color: const Color(0xFF334155),
                         ),
                       ),

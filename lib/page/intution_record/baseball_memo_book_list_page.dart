@@ -9,6 +9,7 @@ import 'package:lockerroom/page/intution_record/baseball_memo_book_detail_page.d
 import 'package:lockerroom/page/intution_record/widgets/baseball_memo_book_cover_widget.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/baseball_memo_book_service.dart';
+import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:provider/provider.dart';
 
 class BaseballMemoBookListPage extends StatefulWidget {
@@ -117,6 +118,11 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
 
     if (created == null || !mounted) return;
     await BaseballMemoBookService.instance.saveBook(created);
+    DevAnalyticsService.instance.logUsage(
+      category: 'diary_cover',
+      key: created.coverStyle.name,
+      label: created.coverStyle.label,
+    );
     setState(() => _books.insert(0, created));
   }
 
@@ -132,15 +138,23 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
     final decided = totalWins + totalLosses;
     final winRate = decided > 0 ? ((totalWins / decided) * 100).round() : 0;
 
+    final pageBg = context.isDarkMode ? context.bgColor : const Color(0xFFF9FAFC);
+    final readableTeam = context.readableColor(teamColor);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFC),
+      backgroundColor: pageBg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF9FAFC),
+        backgroundColor: pageBg,
+        foregroundColor: context.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           '내 야구 다이어리',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+            color: context.textPrimary,
+          ),
         ),
         actions: [
           Padding(
@@ -266,10 +280,12 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                               onTap: _showCreateBookSheet,
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.7),
+                                  color: context.isDarkMode
+                                      ? context.cardColor.withValues(alpha: 0.7)
+                                      : Colors.white.withValues(alpha: 0.7),
                                   borderRadius: BorderRadius.circular(18),
                                   border: Border.all(
-                                    color: const Color(0xFFCBD5E1),
+                                    color: context.borderColor,
                                     width: 1.5,
                                   ),
                                 ),
@@ -281,22 +297,24 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                                       height: 40,
                                       decoration: BoxDecoration(
                                         color: teamColor.withValues(
-                                          alpha: 0.12,
+                                          alpha: context.isDarkMode
+                                              ? 0.24
+                                              : 0.12,
                                         ),
                                         shape: BoxShape.circle,
                                       ),
                                       child: Icon(
                                         Icons.add_rounded,
-                                        color: teamColor,
+                                        color: readableTeam,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
-                                    const Text(
+                                    Text(
                                       '새 다이어리 만들기',
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF64748B),
+                                        color: context.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -312,18 +330,22 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                             child: Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: context.cardColor,
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                  color: const Color(0xFFE2E8F0),
+                                  color: context.borderColor,
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.04),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
+                                boxShadow: context.isDarkMode
+                                    ? null
+                                    : [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.04,
+                                          ),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -339,9 +361,10 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                                     book.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w800,
+                                      color: context.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -351,9 +374,9 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                                     children: [
                                       Text(
                                         '${book.pages.length}장 기록',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: Color(0xFF64748B),
+                                          color: context.textSecondary,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -364,7 +387,9 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                                         ),
                                         decoration: BoxDecoration(
                                           color: teamColor.withValues(
-                                            alpha: 0.1,
+                                            alpha: context.isDarkMode
+                                                ? 0.24
+                                                : 0.1,
                                           ),
                                           borderRadius: BorderRadius.circular(
                                             999,
@@ -375,7 +400,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
                                           style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w800,
-                                            color: teamColor,
+                                            color: readableTeam,
                                           ),
                                         ),
                                       ),

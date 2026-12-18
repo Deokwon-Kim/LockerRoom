@@ -25,13 +25,27 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
     final baseBg = book.coverTheme.resolveBackground(book.teamColor);
     final ink = book.coverTheme.inkColor;
     final style = book.coverStyle;
-    final accent = book.teamColor;
+    final Color accent = book.coverTheme == BaseballMemoCoverTheme.teamMatte
+        ? book.teamColor
+        : (ink.computeLuminance() < 0.5 &&
+                  book.coverTheme != BaseballMemoCoverTheme.cream
+              ? ink
+              : baseBg);
 
     final Color bg = switch (style) {
       BaseballMemoCoverStyle.classicDiamond => baseBg,
-      BaseballMemoCoverStyle.varsityPatch => const Color(0xFFFAF7F2),
-      BaseballMemoCoverStyle.polaroidWindow => const Color(0xFFFFFDF9),
-      BaseballMemoCoverStyle.editorialMag => const Color(0xFFFAF8F5),
+      BaseballMemoCoverStyle.varsityPatch =>
+        book.coverTheme == BaseballMemoCoverTheme.teamMatte
+            ? const Color(0xFFFAF7F2)
+            : Color.lerp(const Color(0xFFFAF7F2), baseBg, 0.26)!,
+      BaseballMemoCoverStyle.polaroidWindow =>
+        book.coverTheme == BaseballMemoCoverTheme.teamMatte
+            ? const Color(0xFFFFFDF9)
+            : Color.lerp(const Color(0xFFFFFDF9), baseBg, 0.30)!,
+      BaseballMemoCoverStyle.editorialMag =>
+        book.coverTheme == BaseballMemoCoverTheme.teamMatte
+            ? const Color(0xFFFAF8F5)
+            : Color.lerp(const Color(0xFFFAF8F5), baseBg, 0.26)!,
       BaseballMemoCoverStyle.ticketStub => baseBg,
       BaseballMemoCoverStyle.softGingham => Colors.white,
       BaseballMemoCoverStyle.baseballPattern => baseBg,
@@ -87,7 +101,15 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
                   Positioned.fill(
                     child: CustomPaint(
                       painter: _GinghamCoverPainter(
-                        color: accent.withValues(alpha: 0.10),
+                        color:
+                            (baseBg.computeLuminance() > 0.85
+                                    ? accent
+                                    : baseBg)
+                                .withValues(
+                                  alpha: baseBg.computeLuminance() > 0.5
+                                      ? 0.45
+                                      : 0.14,
+                                ),
                       ),
                     ),
                   ),
@@ -298,7 +320,7 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
                   Text(
                     'VOL.${book.createdAt.year}',
                     style: TextStyle(
-                      fontSize: compact ? 6.5 : 8,
+                      fontSize: compact ? 7.5 : 9.5,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF64748B),
                     ),
@@ -306,7 +328,7 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
                   Text(
                     'ILU',
                     style: TextStyle(
-                      fontSize: compact ? 6.5 : 8,
+                      fontSize: compact ? 7.5 : 9.5,
                       fontWeight: FontWeight.w900,
                       color: const Color(0xFF0F172A),
                     ),
@@ -317,14 +339,18 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'THE\nGAME\nDAY.',
-                  style: TextStyle(
-                    fontSize: compact ? 13 : 17,
-                    fontWeight: FontWeight.w900,
-                    height: 1.05,
-                    letterSpacing: -0.4,
-                    color: const Color(0xFF0F172A),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'THE\nGAME\nDAY.',
+                    style: TextStyle(
+                      fontSize: compact ? 20 : 28,
+                      fontWeight: FontWeight.w900,
+                      height: 1.02,
+                      letterSpacing: -0.6,
+                      color: const Color(0xFF0F172A),
+                    ),
                   ),
                 ),
               ),
@@ -347,7 +373,7 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: compact ? 7 : 8.5,
+                        fontSize: compact ? 8.5 : 10.5,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                       ),

@@ -12,6 +12,7 @@ import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.da
 import 'package:lockerroom/page/intution_record/intution_record_list_page.dart';
 import 'package:lockerroom/widgets/stadium_receipt_card.dart';
 import 'package:lockerroom/widgets/team_wordmark.dart';
+import 'package:lockerroom/services/dev_analytics_service.dart';
 
 class IntutionRecordUploadPage extends StatefulWidget {
   final ScannedTicketData? initialScanData;
@@ -99,6 +100,7 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
       lastDate: DateTime(2027),
       builder: (context, child) {
         final base = Theme.of(context);
+        final pickerAccent = context.readableColor(BUTTON);
         return Localizations.override(
           context: context,
           locale: const Locale('ko', 'KR'),
@@ -106,16 +108,16 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
           child: Theme(
             data: base.copyWith(
               datePickerTheme: DatePickerThemeData(
-                backgroundColor: BACKGROUND_COLOR,
-                headerBackgroundColor: BACKGROUND_COLOR,
+                backgroundColor: context.cardColor,
+                headerBackgroundColor: context.cardColor,
               ),
               colorScheme: base.colorScheme.copyWith(
-                primary: BUTTON,
-                surface: BACKGROUND_COLOR,
-                onSurface: Colors.black,
+                primary: pickerAccent,
+                surface: context.cardColor,
+                onSurface: context.textPrimary,
               ),
               textButtonTheme: TextButtonThemeData(
-                style: TextButton.styleFrom(foregroundColor: BUTTON),
+                style: TextButton.styleFrom(foregroundColor: pickerAccent),
               ),
             ),
             child: child!,
@@ -163,34 +165,54 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
         builder: (context, intutionProvider, child) {
           if (intutionProvider.isLoding) {
             return Scaffold(
-              backgroundColor: BACKGROUND_COLOR,
-              appBar: AppBar(title: Text('직관 기록'), scrolledUnderElevation: 0),
-              body: Center(child: CircularProgressIndicator(color: BUTTON)),
+              backgroundColor: context.bgColor,
+              appBar: AppBar(
+                title: const Text('직관 기록'),
+                backgroundColor: context.bgColor,
+                foregroundColor: context.textPrimary,
+                scrolledUnderElevation: 0,
+              ),
+              body: Center(
+                child: CircularProgressIndicator(
+                  color: context.readableColor(BUTTON),
+                ),
+              ),
             );
           }
 
           if (intutionProvider.myTeamSymple == null) {
             return Scaffold(
-              backgroundColor: BACKGROUND_COLOR,
-              appBar: AppBar(title: Text('직관 기록'), scrolledUnderElevation: 0),
-              body: Center(child: Text('응원팀이 설정되어 있지 않습니다.')),
+              backgroundColor: context.bgColor,
+              appBar: AppBar(
+                title: const Text('직관 기록'),
+                backgroundColor: context.bgColor,
+                foregroundColor: context.textPrimary,
+                scrolledUnderElevation: 0,
+              ),
+              body: Center(
+                child: Text(
+                  '응원팀이 설정되어 있지 않습니다.',
+                  style: TextStyle(color: context.textSecondary),
+                ),
+              ),
             );
           }
 
           if (intutionProvider.todayGame == null) {
             return Scaffold(
-              backgroundColor: BACKGROUND_COLOR,
+              backgroundColor: context.bgColor,
               appBar: AppBar(
-                title: const Text(
+                title: Text(
                   '직관 기록 추가',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: GRAYSCALE_LABEL_950,
+                    color: context.textPrimary,
                   ),
                 ),
                 centerTitle: true,
-                backgroundColor: BACKGROUND_COLOR,
+                backgroundColor: context.bgColor,
+                foregroundColor: context.textPrimary,
                 elevation: 0,
                 scrolledUnderElevation: 0,
               ),
@@ -213,32 +235,32 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                         vertical: 36,
                       ),
                       decoration: BoxDecoration(
-                        color: WHITE,
+                        color: context.cardColor,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: GRAYSCALE_LABEL_200),
+                        border: Border.all(color: context.borderColor),
                       ),
-                      child: const Column(
+                      child: Column(
                         children: [
                           Icon(
                             Icons.sports_baseball_outlined,
                             size: 40,
-                            color: GRAYSCALE_LABEL_400,
+                            color: context.textMuted,
                           ),
-                          SizedBox(height: 12),
+                          const SizedBox(height: 12),
                           Text(
                             '선택한 날짜에는 경기가 없어요',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: GRAYSCALE_LABEL_800,
+                              color: context.textPrimary,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
                             '다른 날짜를 선택해 직관 기록을 남겨보세요',
                             style: TextStyle(
                               fontSize: 13,
-                              color: GRAYSCALE_LABEL_500,
+                              color: context.textSecondary,
                             ),
                           ),
                         ],
@@ -325,6 +347,19 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                   'team': capturedTeam,
                                 },
                               );
+                              final isScan = widget.initialScanData != null;
+                              DevAnalyticsService.instance.logUsage(
+                                category: 'intuition_source',
+                                key: isScan ? 'ticket_scan' : 'manual',
+                                label: isScan ? '티켓 OCR 스캔' : '직접 입력 등록',
+                              );
+                              if (capturedStadium.trim().isNotEmpty) {
+                                DevAnalyticsService.instance.logUsage(
+                                  category: 'intuition_stadium',
+                                  key: capturedStadium,
+                                  label: capturedStadium,
+                                );
+                              }
                             }
 
                             if (!mounted) return;
