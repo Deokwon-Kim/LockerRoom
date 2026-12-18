@@ -1,6 +1,9 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/model/four_cut_item.dart';
 import 'package:lockerroom/model/schedule_model.dart';
+import 'package:lockerroom/provider/four_cut_archive_provider.dart';
 import 'package:lockerroom/provider/intution_record_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:provider/provider.dart';
@@ -16,10 +19,12 @@ import 'package:lockerroom/services/dev_analytics_service.dart';
 
 class IntutionRecordUploadPage extends StatefulWidget {
   final ScannedTicketData? initialScanData;
+  final FourCutItem? initialFourCutItem;
   final bool navigateToListOnSave;
   const IntutionRecordUploadPage({
     super.key,
     this.initialScanData,
+    this.initialFourCutItem,
     this.navigateToListOnSave = false,
   });
 
@@ -48,7 +53,13 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
       screenName: '직관기록_등록',
       screenClass: 'IntutionRecordUploadPage',
     );
-    selectedDate = widget.initialScanData?.gameDate ?? DateTime.now();
+    selectedDate =
+        widget.initialScanData?.gameDate ??
+        _parseFlexibleDate(widget.initialFourCutItem?.gameDate) ??
+        DateTime.now();
+    if (widget.initialFourCutItem != null) {
+      _useFourCutMode = true;
+    }
     _hintBounceController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 700),
@@ -92,12 +103,205 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
     super.dispose();
   }
 
+  DateTime? _parseFlexibleDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final norm = raw.trim().replaceAll('.', '-').replaceAll('/', '-');
+    final parts = norm.split('-');
+    if (parts.length != 3) return null;
+    final y = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    final d = int.tryParse(parts[2]);
+    if (y == null || m == null || d == null) return null;
+    return DateTime(y, m, d);
+  }
+
+  Future<void> _openFourCutStudioForUpload({
+    required IntutionRecordProvider intutionProvider,
+    required TeamProvider teamProvider,
+    required String myTeamSymple,
+    required String opponentSymple,
+    required String stadium,
+  }) async {
+    final date = selectedDate ?? DateTime.now();
+    final dateStr =
+        '${date.year}.${date.month.toString().padLeft(2, '0')}.${date.day.toString().padLeft(2, '0')}';
+    final cfg = intutionProvider.fourCutConfig;
+    final result = await Navigator.push<FourCutStudioResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BaseballFourCutStudioPage(
+          initialTeam: teamProvider.findTeamByName(myTeamSymple),
+          opponentName: opponentSymple,
+          stadium: stadium,
+          dateText: dateStr,
+          myScore: intutionProvider.myScoreController.text,
+          oppScore: intutionProvider.oppScoreContreller.text,
+          returnFileOnConfirm: true,
+          initialCutPhotos: intutionProvider.fourCutPhotos,
+          initialLayout: FourCutLayout.values
+              .where((e) => e.name == cfg?['layout'])
+              .firstOrNull,
+          initialTheme: FourCutTheme.values
+              .where((e) => e.name == cfg?['theme'])
+              .firstOrNull,
+          initialWordmarkMode: WordmarkMode.values
+              .where((e) => e.name == cfg?['wordmarkMode'])
+              .firstOrNull,
+          initialSticker: cfg?['sticker'] as String?,
+          initialComment: cfg?['comment'] as String?,
+          initialConfig: cfg,
+        ),
+      ),
+    );
+    if (result != null && mounted) {
+      intutionProvider.setImages([result.compositeFile]);
+      intutionProvider.setIsFourCut(true);
+      intutionProvider.setFourCutData(
+        cutPhotos: result.cutPhotos,
+        config: result.toConfigMap(),
+      );
+      setState(() => _currentImageIndex = 0);
+    }
+  }
+
+  Future<void> _pickFourCutFromArchiveSheet(
+    IntutionRecordProvider intutionProvider,
+  ) async {
+    final archiveItems = context.read<FourCutArchiveProvider>().items;
+    if (archiveItems.isEmpty) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.info,
+        title: const Text('네컷 저장 뷰가 비어 있어요'),
+        description: const Text('먼저 스튜디오에서 나만의 야구네컷을 저장해 보세요.'),
+      );
+      return;
+    }
+
+    final picked = await showModalBottomSheet<FourCutItem>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.68,
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDDE2EC),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 14, 20, 10),
+                  child: Row(
+                    children: [
+                      Text(
+                        '네컷 저장 뷰에서 불러오기',
+                        style: TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0E1528),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 0.72,
+                        ),
+                    itemCount: archiveItems.length,
+                    itemBuilder: (_, idx) {
+                      final item = archiveItems[idx];
+                      return GestureDetector(
+                        onTap: () => Navigator.pop(ctx, item),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF9FAFC),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: const Color(0xFFE6EAF2),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Center(
+                                    child: CachedNetworkImage(
+                                      imageUrl: item.compositeUrl,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                item.displayTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF0E1528),
+                                ),
+                              ),
+                              Text(
+                                '${item.gameDate} · ${item.layoutDisplayLabel}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (picked != null && mounted) {
+      intutionProvider.setLinkedFourCutItem(picked);
+      setState(() {
+        _useFourCutMode = true;
+        _currentImageIndex = 0;
+      });
+    }
+  }
+
   Future<void> _selectedDate(IntutionRecordProvider provider) async {
     final DateTime? pickedDate = await showDatePicker(
       context: context,
       initialDate: selectedDate ?? DateTime.now(),
       firstDate: DateTime(2010),
-      lastDate: DateTime(2027),
+      lastDate: DateTime(2030, 12, 31),
       builder: (context, child) {
         final base = Theme.of(context);
         final pickerAccent = context.readableColor(BUTTON);
@@ -157,6 +361,19 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
               ticketImageFile: data.ticketImageFile,
               context: context,
             );
+          });
+        }
+        if (widget.initialFourCutItem != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            final item = widget.initialFourCutItem!;
+            provider.setLinkedFourCutItem(item);
+            final parsedDate = _parseFlexibleDate(item.gameDate);
+            if (parsedDate != null && context.mounted) {
+              await provider.loadGamesByDate(parsedDate, context: context);
+              if (context.mounted) {
+                await provider.loadByDate(context, parsedDate);
+              }
+            }
           });
         }
         return provider;
@@ -786,74 +1003,24 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                               child: GestureDetector(
                                 onTap: () async {
                                   setState(() => _useFourCutMode = true);
-                                  final date = selectedDate ?? DateTime.now();
-                                  final dateStr =
-                                      '${date.year}.${date.month.toString().padLeft(2, '0')}.${date.day.toString().padLeft(2, '0')}';
-                                  final cfg = intutionProvider.fourCutConfig;
-                                  final result =
-                                      await Navigator.push<FourCutStudioResult>(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              BaseballFourCutStudioPage(
-                                                initialTeam: teamProvider
-                                                    .findTeamByName(
-                                                      myTeamSymple,
-                                                    ),
-                                                opponentName: opponentSymple,
-                                                stadium: g.stadium,
-                                                dateText: dateStr,
-                                                myScore: intutionProvider
-                                                    .myScoreController
-                                                    .text,
-                                                oppScore: intutionProvider
-                                                    .oppScoreContreller
-                                                    .text,
-                                                returnFileOnConfirm: true,
-                                                initialCutPhotos:
-                                                    intutionProvider
-                                                        .fourCutPhotos,
-                                                initialLayout: FourCutLayout
-                                                    .values
-                                                    .where(
-                                                      (e) =>
-                                                          e.name ==
-                                                          cfg?['layout'],
-                                                    )
-                                                    .firstOrNull,
-                                                initialTheme: FourCutTheme
-                                                    .values
-                                                    .where(
-                                                      (e) =>
-                                                          e.name ==
-                                                          cfg?['theme'],
-                                                    )
-                                                    .firstOrNull,
-                                                initialWordmarkMode:
-                                                    WordmarkMode.values
-                                                        .where(
-                                                          (e) =>
-                                                              e.name ==
-                                                              cfg?['wordmarkMode'],
-                                                        )
-                                                        .firstOrNull,
-                                                initialSticker:
-                                                    cfg?['sticker'] as String?,
-                                                initialComment:
-                                                    cfg?['comment'] as String?,
-                                              ),
-                                        ),
-                                      );
-                                  if (result != null && mounted) {
-                                    intutionProvider.setImages([
-                                      result.compositeFile,
-                                    ]);
-                                    intutionProvider.setIsFourCut(true);
-                                    intutionProvider.setFourCutData(
-                                      cutPhotos: result.cutPhotos,
-                                      config: result.toConfigMap(),
+                                  final hasArchive = context
+                                      .read<FourCutArchiveProvider>()
+                                      .items
+                                      .isNotEmpty;
+                                  final hasAttached =
+                                      intutionProvider.image.isNotEmpty ||
+                                      (intutionProvider
+                                              .linkedFourCutCompositeUrl
+                                              ?.isNotEmpty ??
+                                          false);
+                                  if (!hasArchive && !hasAttached) {
+                                    await _openFourCutStudioForUpload(
+                                      intutionProvider: intutionProvider,
+                                      teamProvider: teamProvider,
+                                      myTeamSymple: myTeamSymple,
+                                      opponentSymple: opponentSymple,
+                                      stadium: g.stadium,
                                     );
-                                    setState(() => _currentImageIndex = 0);
                                   }
                                 },
                                 child: Container(
@@ -912,88 +1079,47 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                     ),
                                   ),
                                   const SizedBox(height: 12),
+                                ] else if (intutionProvider
+                                        .linkedFourCutCompositeUrl !=
+                                    null &&
+                                    intutionProvider
+                                        .linkedFourCutCompositeUrl!
+                                        .isNotEmpty) ...[
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxHeight: 340,
+                                      ),
+                                      child: CachedNetworkImage(
+                                        imageUrl: intutionProvider
+                                            .linkedFourCutCompositeUrl!,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    '네컷 저장 뷰에서 불러온 사진이 연결되어 있어요',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF6EE7B7),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
                                 ],
                                 SizedBox(
                                   width: double.infinity,
                                   child: OutlinedButton.icon(
-                                    onPressed: () async {
-                                      final date =
-                                          selectedDate ?? DateTime.now();
-                                      final dateStr =
-                                          '${date.year}.${date.month.toString().padLeft(2, '0')}.${date.day.toString().padLeft(2, '0')}';
-                                      final cfg =
-                                          intutionProvider.fourCutConfig;
-                                      final result =
-                                          await Navigator.push<
-                                            FourCutStudioResult
-                                          >(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  BaseballFourCutStudioPage(
-                                                    initialTeam: teamProvider
-                                                        .findTeamByName(
-                                                          myTeamSymple,
-                                                        ),
-                                                    opponentName:
-                                                        opponentSymple,
-                                                    stadium: g.stadium,
-                                                    dateText: dateStr,
-                                                    myScore: intutionProvider
-                                                        .myScoreController
-                                                        .text,
-                                                    oppScore: intutionProvider
-                                                        .oppScoreContreller
-                                                        .text,
-                                                    returnFileOnConfirm: true,
-                                                    initialCutPhotos:
-                                                        intutionProvider
-                                                            .fourCutPhotos,
-                                                    initialLayout: FourCutLayout
-                                                        .values
-                                                        .where(
-                                                          (e) =>
-                                                              e.name ==
-                                                              cfg?['layout'],
-                                                        )
-                                                        .firstOrNull,
-                                                    initialTheme: FourCutTheme
-                                                        .values
-                                                        .where(
-                                                          (e) =>
-                                                              e.name ==
-                                                              cfg?['theme'],
-                                                        )
-                                                        .firstOrNull,
-                                                    initialWordmarkMode:
-                                                        WordmarkMode.values
-                                                            .where(
-                                                              (e) =>
-                                                                  e.name ==
-                                                                  cfg?['wordmarkMode'],
-                                                            )
-                                                            .firstOrNull,
-                                                    initialSticker:
-                                                        cfg?['sticker']
-                                                            as String?,
-                                                    initialComment:
-                                                        cfg?['comment']
-                                                            as String?,
-                                                  ),
-                                            ),
-                                          );
-                                      if (result != null && mounted) {
-                                        intutionProvider.setImages([
-                                          result.compositeFile,
-                                        ]);
-                                        intutionProvider.setIsFourCut(true);
-                                        intutionProvider.setFourCutData(
-                                          cutPhotos: result.cutPhotos,
-                                          config: result.toConfigMap(),
-                                        );
-                                        setState(() => _currentImageIndex = 0);
-                                      }
-                                    },
+                                    onPressed: () =>
+                                        _openFourCutStudioForUpload(
+                                          intutionProvider: intutionProvider,
+                                          teamProvider: teamProvider,
+                                          myTeamSymple: myTeamSymple,
+                                          opponentSymple: opponentSymple,
+                                          stadium: g.stadium,
+                                        ),
                                     icon: const Icon(
                                       Icons.auto_awesome_outlined,
                                       size: 17,
@@ -1001,7 +1127,7 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                     label: Text(
                                       intutionProvider.image.isNotEmpty
                                           ? '🎞️ 네컷 스튜디오에서 다시 만들기'
-                                          : '🎞️ 네컷 스튜디오 열기',
+                                          : '🎞️ 네컷 스튜디오에서 새로 만들기',
                                     ),
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: WHITE,
@@ -1017,9 +1143,38 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                     ),
                                   ),
                                 ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _pickFourCutFromArchiveSheet(
+                                          intutionProvider,
+                                        ),
+                                    icon: const Icon(
+                                      Icons.photo_library_outlined,
+                                      size: 17,
+                                    ),
+                                    label: const Text('🎞️ 네컷 저장 뷰에서 불러오기'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF93C5FD),
+                                      side: BorderSide(
+                                        color: const Color(
+                                          0xFF93C5FD,
+                                        ).withValues(alpha: 0.36),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 11,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                                 const SizedBox(height: 6),
                                 const Text(
-                                  '네컷 기록은 네컷 스튜디오에서만 사진을 수정할 수 있어요',
+                                  '저장 뷰에 만들어 둔 네컷을 불러오거나 바로 새로 찍을 수 있어요',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: Colors.white60,

@@ -7,6 +7,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lockerroom/model/attendance_model.dart';
+import 'package:lockerroom/model/four_cut_item.dart';
 import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/model/seat_view_model.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
@@ -30,8 +31,11 @@ class IntutionRecordProvider extends ChangeNotifier {
   bool _shareSeatView = true;
   bool _shareToFeed = false;
   bool _isFourCut = false;
-  List<File?> _fourCutPhotos = [null, null, null, null];
+  List<File?> _fourCutPhotos = [null, null, null, null, null, null];
   Map<String, dynamic>? _fourCutConfig;
+  String? _linkedFourCutId;
+  String? _linkedFourCutCompositeUrl;
+  List<String> _linkedFourCutSourceUrls = const [];
 
   List<String> get foodItems => List.unmodifiable(_foodItems);
   Map<String, int> get foodPrices => Map.unmodifiable(_foodPrices);
@@ -42,6 +46,8 @@ class IntutionRecordProvider extends ChangeNotifier {
   bool get isFourCut => _isFourCut;
   List<File?> get fourCutPhotos => List<File?>.unmodifiable(_fourCutPhotos);
   Map<String, dynamic>? get fourCutConfig => _fourCutConfig;
+  String? get linkedFourCutId => _linkedFourCutId;
+  String? get linkedFourCutCompositeUrl => _linkedFourCutCompositeUrl;
 
   void setShareSeatView(bool value) {
     _shareSeatView = value;
@@ -63,16 +69,38 @@ class IntutionRecordProvider extends ChangeNotifier {
     Map<String, dynamic>? config,
   }) {
     _fourCutPhotos = List<File?>.generate(
-      4,
+      6,
       (i) => i < cutPhotos.length ? cutPhotos[i] : null,
     );
     _fourCutConfig = config;
+    _linkedFourCutId = null;
+    _linkedFourCutCompositeUrl = null;
+    _linkedFourCutSourceUrls = const [];
+    notifyListeners();
+  }
+
+  /// 독립 네컷 저장 뷰([FourCutItem])에서 불러와 직관기록에 연결
+  void setLinkedFourCutItem(FourCutItem item) {
+    _isFourCut = true;
+    _images = [];
+    _fourCutPhotos = [null, null, null, null, null, null];
+    _fourCutConfig = Map<String, dynamic>.from(item.config);
+    _linkedFourCutId = item.id;
+    _linkedFourCutCompositeUrl = item.compositeUrl;
+    _linkedFourCutSourceUrls = List<String>.from(item.sourceUrls);
+    notifyListeners();
+  }
+
+  void clearLinkedFourCut() {
+    _linkedFourCutId = null;
+    _linkedFourCutCompositeUrl = null;
+    _linkedFourCutSourceUrls = const [];
     notifyListeners();
   }
 
   Future<List<String>> _uploadFourCutSources(String uid) async {
-    final urls = <String>['', '', '', ''];
-    for (int i = 0; i < 4 && i < _fourCutPhotos.length; i++) {
+    final urls = List<String>.filled(6, '');
+    for (int i = 0; i < 6 && i < _fourCutPhotos.length; i++) {
       final f = _fourCutPhotos[i];
       if (f == null) continue;
       try {
@@ -672,7 +700,16 @@ class IntutionRecordProvider extends ChangeNotifier {
         }
       }
 
-      _saveProgress = _images.isNotEmpty ? 90 : 50;
+      final hasRemoteLinkedFourCut =
+          _isFourCut &&
+          _linkedFourCutCompositeUrl != null &&
+          _linkedFourCutCompositeUrl!.isNotEmpty &&
+          imageUrls.isEmpty;
+      if (hasRemoteLinkedFourCut) {
+        imageUrls.add(_linkedFourCutCompositeUrl!);
+      }
+
+      _saveProgress = imageUrls.isNotEmpty ? 90 : 50;
       notifyListeners();
 
       // 모델 생성 및 저장
@@ -682,7 +719,7 @@ class IntutionRecordProvider extends ChangeNotifier {
 
       final fourCutUrls = _isFourCut && _fourCutPhotos.any((f) => f != null)
           ? await _uploadFourCutSources(user.uid)
-          : const <String>[];
+          : (_isFourCut ? _linkedFourCutSourceUrls : const <String>[]);
 
       final attendance = AttendanceModel(
         gameId: g.gameId,
@@ -722,6 +759,7 @@ class IntutionRecordProvider extends ChangeNotifier {
         isFourCut: _isFourCut,
         fourCutSourceUrls: fourCutUrls,
         fourCutConfig: _isFourCut ? _fourCutConfig : null,
+        linkedFourCutId: _isFourCut ? _linkedFourCutId : null,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );
@@ -732,6 +770,22 @@ class IntutionRecordProvider extends ChangeNotifier {
           .collection('attendances')
           .doc(g.gameId)
           .set(attendance.toMap(), SetOptions(merge: true));
+
+      if (_isFourCut && _linkedFourCutId != null && _linkedFourCutId!.isNotEmpty) {
+        try {
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .collection('four_cuts')
+              .doc(_linkedFourCutId)
+              .update({
+                'linkedAttendanceId': g.gameId,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+        } catch (e) {
+          print('네컷 보관함 연결 업데이트 실패: $e');
+        }
+      }
 
       // 좌석 시야 게시판 공유 토글이 켜져 있고 좌석·사진이 있으면 공용 seat_views에도 등록
       if (_shareSeatView &&
@@ -923,8 +977,11 @@ class IntutionRecordProvider extends ChangeNotifier {
     _selectedImage = null;
     _shouldDeleteImage = false;
     _isFourCut = false;
-    _fourCutPhotos = [null, null, null, null];
+    _fourCutPhotos = [null, null, null, null, null, null];
     _fourCutConfig = null;
+    _linkedFourCutId = null;
+    _linkedFourCutCompositeUrl = null;
+    _linkedFourCutSourceUrls = const [];
     notifyListeners();
   }
 
@@ -1120,11 +1177,14 @@ class IntutionRecordProvider extends ChangeNotifier {
         return false;
       }
 
-      // 이미지들이 있으면 Storage에서 삭제 (네컷 원본 컷 포함)
+      // 이미지들이 있으면 Storage에서 삭제 (단, 독립 네컷 저장 뷰로 연결된 URL은 보존)
+      final hasLinkedFourCut =
+          attendance.linkedFourCutId != null &&
+          attendance.linkedFourCutId!.isNotEmpty;
       final urlsToDelete = <String>{
         ...attendance.imageUrls,
         ...attendance.fourCutSourceUrls,
-      }.where((u) => u.trim().isNotEmpty);
+      }.where((u) => u.trim().isNotEmpty && (!hasLinkedFourCut || !u.contains('four_cuts')));
       for (final imageUrl in urlsToDelete) {
         try {
           await FirebaseStorage.instance.refFromURL(imageUrl).delete();
@@ -1133,6 +1193,20 @@ class IntutionRecordProvider extends ChangeNotifier {
           print('이미지 삭제 실패 $imageUrl: $e');
           // 이미지 삭제 실패해도 Firestore 문서 삭제는 계속 진행
         }
+      }
+
+      if (hasLinkedFourCut) {
+        try {
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .collection('four_cuts')
+              .doc(attendance.linkedFourCutId!)
+              .update({
+                'linkedAttendanceId': FieldValue.delete(),
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+        } catch (_) {}
       }
 
       // 피드에 공유된 직관 인증 글 자동 삭제

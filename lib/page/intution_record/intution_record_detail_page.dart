@@ -791,6 +791,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
                               .firstOrNull,
                           initialSticker: cfg?['sticker'] as String?,
                           initialComment: cfg?['comment'] as String?,
+                          initialConfig: cfg,
                         ),
                       ),
                     );
@@ -2500,6 +2501,8 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
                                                               initialComment:
                                                                   cfg?['comment']
                                                                       as String?,
+                                                              initialConfig:
+                                                                  cfg,
                                                             ),
                                                       ),
                                                     );

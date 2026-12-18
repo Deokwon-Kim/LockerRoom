@@ -29,6 +29,7 @@ class AttendanceModel {
   final bool isFourCut;
   final List<String> fourCutSourceUrls;
   final Map<String, dynamic>? fourCutConfig;
+  final String? linkedFourCutId;
   final int commentsCount;
 
   AttendanceModel({
@@ -60,6 +61,7 @@ class AttendanceModel {
     this.isFourCut = false,
     this.fourCutSourceUrls = const [],
     this.fourCutConfig,
+    this.linkedFourCutId,
     this.commentsCount = 0,
   });
 
@@ -163,6 +165,7 @@ class AttendanceModel {
       fourCutConfig: data['fourCutConfig'] is Map
           ? Map<String, dynamic>.from(data['fourCutConfig'] as Map)
           : null,
+      linkedFourCutId: data['linkedFourCutId'] as String?,
       commentsCount: data['commentsCount'] is int
           ? data['commentsCount'] as int
           : int.tryParse('${data['commentsCount']}') ?? 0,
@@ -245,6 +248,8 @@ class AttendanceModel {
       'isFourCut': isFourCut,
       if (fourCutSourceUrls.isNotEmpty) 'fourCutSourceUrls': fourCutSourceUrls,
       if (fourCutConfig != null) 'fourCutConfig': fourCutConfig,
+      if (linkedFourCutId != null && linkedFourCutId!.isNotEmpty)
+        'linkedFourCutId': linkedFourCutId,
       'commentsCount': commentsCount,
     };
   }
@@ -279,6 +284,7 @@ class AttendanceModel {
     bool? isFourCut,
     List<String>? fourCutSourceUrls,
     Map<String, dynamic>? fourCutConfig,
+    String? linkedFourCutId,
     int? commentsCount,
   }) {
     return AttendanceModel(
@@ -310,6 +316,7 @@ class AttendanceModel {
       isFourCut: isFourCut ?? this.isFourCut,
       fourCutSourceUrls: fourCutSourceUrls ?? this.fourCutSourceUrls,
       fourCutConfig: fourCutConfig ?? this.fourCutConfig,
+      linkedFourCutId: linkedFourCutId ?? this.linkedFourCutId,
       commentsCount: commentsCount ?? this.commentsCount,
     );
   }

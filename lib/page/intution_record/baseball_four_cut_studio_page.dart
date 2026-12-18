@@ -4,18 +4,24 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
 import 'package:lockerroom/model/team_model.dart';
+import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
 import 'package:lockerroom/page/intution_record/four_cut_camera_guide_page.dart';
+import 'package:lockerroom/page/intution_record/widgets/binder_cover_artwork.dart';
 import 'package:lockerroom/page/intution_record/widgets/dakku_sticker_widget.dart';
+import 'package:lockerroom/page/intution_record/widgets/four_cut_photo_editor_widgets.dart';
 import 'package:lockerroom/page/intution_record/widgets/game_schedule_picker_sheet.dart';
 import 'package:lockerroom/page/intution_record/widgets/jersey_back_stage_layer.dart';
+import 'package:lockerroom/provider/four_cut_archive_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
@@ -70,6 +76,8 @@ enum FourCutLayout {
   }
 }
 
+enum FourCutTier { free, adFree, pro }
+
 enum FourCutFrameDesign {
   classic('기본 클린'),
   yaalmot('야알못 팩폭'),
@@ -87,6 +95,28 @@ enum FourCutFrameDesign {
   springCherry('개막 벚꽃'),
   summerWater('서머 워터'),
   autumnPostseason('가을야구'),
+  winter('겨울 눈꽃'),
+  christmas('크리스마스'),
+  christmasSanta('산타 에디션'),
+  openingDay('개막전'),
+  allStar('올스타전'),
+  championship('우승·한국시리즈'),
+  rainyDay('우천취소'),
+  extraInnings('연장전·더블헤더'),
+  biasBirthday('최애 생일카페'),
+  bestieTwin('직관 메이트'),
+  awayTrip('원정 보딩패스'),
+  foodieSnack('야구장 먹방'),
+  luckyCharm('승요 부적'),
+  coquetteRibbon('발레코어 리본'),
+  retroFilm('레트로 필름'),
+  newspaperHero('신문 호외'),
+  cherryPicnic('체리 피크닉'),
+  starryFireworks('별밤 불꽃놀이'),
+  y2kHologram('Y2K 홀로그램'),
+  sweetValentine('발렌타인'),
+  spookyHalloween('할로윈 나이트'),
+  newYearCamp('새해·캠프'),
   splitRival('타팀 반반'),
   loserCare('패요 위로'),
   signaturePosition('포지션 시그니처'),
@@ -106,6 +136,73 @@ enum FourCutFrameDesign {
   bool get isStadium =>
       this == stadiumGlass || this == stadiumCrisp || this == stadiumHybrid;
 
+  bool get isEventCollection =>
+      this == openingDay ||
+      this == allStar ||
+      this == championship ||
+      this == rainyDay ||
+      this == extraInnings;
+
+  bool get isFanCollection =>
+      this == biasBirthday ||
+      this == bestieTwin ||
+      this == awayTrip ||
+      this == foodieSnack ||
+      this == luckyCharm;
+
+  bool get isAestheticCollection =>
+      this == coquetteRibbon ||
+      this == retroFilm ||
+      this == newspaperHero ||
+      this == cherryPicnic ||
+      this == starryFireworks ||
+      this == y2kHologram;
+
+  bool get isHolidayCollection =>
+      this == sweetValentine || this == spookyHalloween || this == newYearCamp;
+
+  FourCutTier get tier {
+    switch (this) {
+      case FourCutFrameDesign.diehard:
+      case FourCutFrameDesign.receipt:
+      case FourCutFrameDesign.signaturePosition:
+      case FourCutFrameDesign.customJersey:
+      case FourCutFrameDesign.customPhoto:
+      case FourCutFrameDesign.championship:
+      case FourCutFrameDesign.biasBirthday:
+      case FourCutFrameDesign.awayTrip:
+      case FourCutFrameDesign.coquetteRibbon:
+      case FourCutFrameDesign.retroFilm:
+      case FourCutFrameDesign.newspaperHero:
+      case FourCutFrameDesign.starryFireworks:
+      case FourCutFrameDesign.y2kHologram:
+        return FourCutTier.pro;
+      case FourCutFrameDesign.stadiumHybrid:
+      case FourCutFrameDesign.washiDiary:
+      case FourCutFrameDesign.nightLights:
+      case FourCutFrameDesign.christmas:
+      case FourCutFrameDesign.christmasSanta:
+      case FourCutFrameDesign.splitRival:
+      case FourCutFrameDesign.allStar:
+      case FourCutFrameDesign.extraInnings:
+      case FourCutFrameDesign.bestieTwin:
+      case FourCutFrameDesign.cherryPicnic:
+      case FourCutFrameDesign.sweetValentine:
+      case FourCutFrameDesign.spookyHalloween:
+        return FourCutTier.adFree;
+      default:
+        return FourCutTier.free;
+    }
+  }
+
+  bool get isSpecialCollectionTheme =>
+      isEventCollection ||
+      isFanCollection ||
+      isAestheticCollection ||
+      isHolidayCollection;
+
+  _SpecialFrameStyle? get _specialSpec => _specialCollectionSpecs[this];
+
   bool get isSpecialTheme =>
       this == toploader ||
       this == washiDiary ||
@@ -114,6 +211,10 @@ enum FourCutFrameDesign {
       this == springCherry ||
       this == summerWater ||
       this == autumnPostseason ||
+      this == winter ||
+      this == christmas ||
+      this == christmasSanta ||
+      isSpecialCollectionTheme ||
       this == splitRival ||
       this == loserCare ||
       this == signaturePosition ||
@@ -121,6 +222,7 @@ enum FourCutFrameDesign {
       this == customPhoto;
 
   bool get supportsBaseTone =>
+      !isSpecialCollectionTheme &&
       this != splitRival &&
       this != springCherry &&
       this != summerWater &&
@@ -129,11 +231,73 @@ enum FourCutFrameDesign {
       this != customPhoto;
 
   String get category {
+    if (isEventCollection) return 'event';
+    if (isFanCollection) return 'fan';
+    if (isAestheticCollection) return 'aesthetic';
+    if (isHolidayCollection) return 'holiday';
     if (isMeme) return 'meme';
     if (isStadium) return 'stadium';
     if (isSpecialTheme) return 'special';
     return 'basic';
   }
+
+  String? get seasonalDefaultCaption => switch (this) {
+    FourCutFrameDesign.springCherry => 'Spring Opening',
+    FourCutFrameDesign.summerWater => 'Summer Ocean',
+    FourCutFrameDesign.autumnPostseason => 'Autumn Classic',
+    FourCutFrameDesign.winter => 'Winter Stove',
+    FourCutFrameDesign.christmas => 'Merry Baseball',
+    FourCutFrameDesign.christmasSanta => 'Ho Ho Baseball',
+    FourCutFrameDesign.openingDay => 'First Pitch',
+    FourCutFrameDesign.allStar => 'All-Star Night',
+    FourCutFrameDesign.championship => 'Road to Victory',
+    FourCutFrameDesign.rainyDay => 'Rainy Ballpark',
+    FourCutFrameDesign.extraInnings => 'Extra Innings',
+    FourCutFrameDesign.biasBirthday => 'Happy Bias Day',
+    FourCutFrameDesign.bestieTwin => 'Baseball Besties',
+    FourCutFrameDesign.awayTrip => 'Away Ballpark',
+    FourCutFrameDesign.foodieSnack => 'Ballpark Picnic',
+    FourCutFrameDesign.luckyCharm => 'Victory Fairy',
+    FourCutFrameDesign.coquetteRibbon => 'Ribbon Diary',
+    FourCutFrameDesign.retroFilm => "'26 11 01  ILU-400",
+    FourCutFrameDesign.newspaperHero => "TODAY'S HERO",
+    FourCutFrameDesign.cherryPicnic => 'Cherry Picnic',
+    FourCutFrameDesign.starryFireworks => 'Starry Innings',
+    FourCutFrameDesign.y2kHologram => '2000s Archive',
+    FourCutFrameDesign.sweetValentine => 'Sweet Baseball',
+    FourCutFrameDesign.spookyHalloween => 'Spooky Night',
+    FourCutFrameDesign.newYearCamp => 'Hello 2027',
+    _ => null,
+  };
+
+  String? get seasonalSubCaption => switch (this) {
+    FourCutFrameDesign.springCherry => 'SPRING · 봄날의 직관',
+    FourCutFrameDesign.summerWater => 'SUMMER · 여름 야구',
+    FourCutFrameDesign.autumnPostseason => 'AUTUMN · 가을야구',
+    FourCutFrameDesign.winter => 'WINTER · 겨울 기록',
+    FourCutFrameDesign.christmas => 'HOLIDAY · 2026',
+    FourCutFrameDesign.christmasSanta => 'SANTA EDITION · 2026',
+    FourCutFrameDesign.openingDay => 'OPENING DAY · 2027',
+    FourCutFrameDesign.allStar => 'FESTIVAL · SUMMER',
+    FourCutFrameDesign.championship => 'CHAMPIONSHIP · V',
+    FourCutFrameDesign.rainyDay => 'RAIN DELAY · STAY COZY',
+    FourCutFrameDesign.extraInnings => 'UNTIL THE LAST OUT',
+    FourCutFrameDesign.biasBirthday => 'FOR MY FAVORITE PLAYER',
+    FourCutFrameDesign.bestieTwin => 'TOGETHER AT STADIUM',
+    FourCutFrameDesign.awayTrip => 'BOARDING PASS · EXPEDITION',
+    FourCutFrameDesign.foodieSnack => 'SNACK & CHEER TIME',
+    FourCutFrameDesign.luckyCharm => 'LUCKY CHARM · WINNING',
+    FourCutFrameDesign.coquetteRibbon => 'COQUETTE · SOFT MOMENT',
+    FourCutFrameDesign.retroFilm => '35MM FILM ARCHIVE',
+    FourCutFrameDesign.newspaperHero => 'VOL. 2027 · SPECIAL EDITION',
+    FourCutFrameDesign.cherryPicnic => 'SUNNY DAY OUTFIELD',
+    FourCutFrameDesign.starryFireworks => 'FIREWORKS NIGHT · 2027',
+    FourCutFrameDesign.y2kHologram => 'Y2K HOLOGRAM CLUB',
+    FourCutFrameDesign.sweetValentine => 'VALENTINE · LOVE',
+    FourCutFrameDesign.spookyHalloween => 'HALLOWEEN · TRICK OR HIT',
+    FourCutFrameDesign.newYearCamp => 'SPRING CAMP · NEW START',
+    _ => null,
+  };
 
   String get description {
     switch (this) {
@@ -169,6 +333,50 @@ enum FourCutFrameDesign {
         return '아이스 블루 + 시원한 여름 직관';
       case FourCutFrameDesign.autumnPostseason:
         return '웜 골드·단풍 틴트 + 가을야구';
+      case FourCutFrameDesign.winter:
+        return '아이스 블루 + 눈꽃 결정 프레임';
+      case FourCutFrameDesign.christmas:
+        return '포레스트 그린 + 홀리·벨·캔디·트리';
+      case FourCutFrameDesign.christmasSanta:
+        return '산타 레드 + 캔디케인·루돌프·선물';
+      case FourCutFrameDesign.openingDay:
+        return '아이보리 골드 포일 + 티켓 스텁 포인트';
+      case FourCutFrameDesign.allStar:
+        return '네온 인디고 + 별빛 페스티벌 감성';
+      case FourCutFrameDesign.championship:
+        return '블랙 & 샴페인 골드 + 월계관 트로피';
+      case FourCutFrameDesign.rainyDay:
+        return '투명 하늘빛 + 우산·물방울 무드';
+      case FourCutFrameDesign.extraInnings:
+        return '야간 전광판 도트 헤더 + 시계 무드';
+      case FourCutFrameDesign.biasBirthday:
+        return '버터 크림 & 핑크 리본 + 생카 감성';
+      case FourCutFrameDesign.bestieTwin:
+        return '라일락 파스텔 + 클로버·트윈 무드';
+      case FourCutFrameDesign.awayTrip:
+        return '절취선 + 바코드 + 여행 스탬프 감성';
+      case FourCutFrameDesign.foodieSnack:
+        return '버터 옐로우 + 치맥·크림새우 다꾸';
+      case FourCutFrameDesign.luckyCharm:
+        return '민트 그린 + 네잎클로버 행운 무드';
+      case FourCutFrameDesign.coquetteRibbon:
+        return '블러시 핑크 + 상단 레이스 + 실크 리본';
+      case FourCutFrameDesign.retroFilm:
+        return '35mm 필름 스프로킷 + 오렌지 타임스탬프';
+      case FourCutFrameDesign.newspaperHero:
+        return 'THE ILU DAILY 1면 헤드라인 감성';
+      case FourCutFrameDesign.cherryPicnic:
+        return '레드 깅엄 체크 + 체리·데이지 잔디석 무드';
+      case FourCutFrameDesign.starryFireworks:
+        return '딥 네이비 밤하늘 + 금빛 불꽃·별빛';
+      case FourCutFrameDesign.y2kHologram:
+        return '실버 오로라 그라데이션 + 픽셀 별 감성';
+      case FourCutFrameDesign.sweetValentine:
+        return '로즈 버건디 + 초콜릿 하트 캔디';
+      case FourCutFrameDesign.spookyHalloween:
+        return '딥 바이올렛 + 펌킨·고스트 포인트';
+      case FourCutFrameDesign.newYearCamp:
+        return '선라이즈 피치 + 2027 새 시즌 출발';
       case FourCutFrameDesign.splitRival:
         return '내 팀 × 상대 팀 컬러 반반 분할';
       case FourCutFrameDesign.loserCare:
@@ -216,6 +424,50 @@ enum FourCutFrameDesign {
         return '여름';
       case FourCutFrameDesign.autumnPostseason:
         return '가을';
+      case FourCutFrameDesign.winter:
+        return '겨울';
+      case FourCutFrameDesign.christmas:
+        return '트리';
+      case FourCutFrameDesign.christmasSanta:
+        return '산타';
+      case FourCutFrameDesign.openingDay:
+        return '개막';
+      case FourCutFrameDesign.allStar:
+        return '올스타';
+      case FourCutFrameDesign.championship:
+        return '우승';
+      case FourCutFrameDesign.rainyDay:
+        return '레인';
+      case FourCutFrameDesign.extraInnings:
+        return '연장';
+      case FourCutFrameDesign.biasBirthday:
+        return '생카';
+      case FourCutFrameDesign.bestieTwin:
+        return '우정';
+      case FourCutFrameDesign.awayTrip:
+        return '원정';
+      case FourCutFrameDesign.foodieSnack:
+        return '먹방';
+      case FourCutFrameDesign.luckyCharm:
+        return '행운';
+      case FourCutFrameDesign.coquetteRibbon:
+        return '리본';
+      case FourCutFrameDesign.retroFilm:
+        return '필름';
+      case FourCutFrameDesign.newspaperHero:
+        return '호외';
+      case FourCutFrameDesign.cherryPicnic:
+        return '피크닉';
+      case FourCutFrameDesign.starryFireworks:
+        return '불꽃';
+      case FourCutFrameDesign.y2kHologram:
+        return 'Y2K';
+      case FourCutFrameDesign.sweetValentine:
+        return '스위트';
+      case FourCutFrameDesign.spookyHalloween:
+        return '할로윈';
+      case FourCutFrameDesign.newYearCamp:
+        return '2027';
       case FourCutFrameDesign.splitRival:
         return '2인직관';
       case FourCutFrameDesign.loserCare:
@@ -229,6 +481,447 @@ enum FourCutFrameDesign {
     }
   }
 }
+
+enum _InnerBorderStyle { none, solid, dashed, dotted }
+
+enum _SpecialFramePattern {
+  none,
+  gingham,
+  film,
+  newspaper,
+  lace,
+  boarding,
+  scoreboard,
+  fireworks,
+}
+
+class _SpecialDecoItem {
+  final String emoji;
+  final FourCutVectorDecoType? vectorType;
+  final double? top;
+  final double? bottom;
+  final double? left;
+  final double? right;
+  final Alignment? align;
+  final double fontSize;
+  final Color? color;
+
+  const _SpecialDecoItem(
+    this.emoji, {
+    this.vectorType,
+    this.top,
+    this.bottom,
+    this.left,
+    this.right,
+    this.align,
+    this.fontSize = 13,
+    this.color,
+  });
+}
+
+class _SpecialFrameStyle {
+  final List<Color> bgColors;
+  final Color? outerBorderColor;
+  final double outerBorderWidth;
+  final Color innerBorderColor;
+  final double innerBorderWidth;
+  final _InnerBorderStyle innerBorderStyle;
+  final Color slotBorderColor;
+  final double slotBorderWidth;
+  final Color emptySlotColor;
+  final Color fgColor;
+  final Color? subColor;
+  final bool isDark;
+  final double radius;
+  final double innerRadius;
+  final _SpecialFramePattern pattern;
+  final List<_SpecialDecoItem> decos;
+
+  const _SpecialFrameStyle({
+    required this.bgColors,
+    this.outerBorderColor,
+    this.outerBorderWidth = 1.0,
+    required this.innerBorderColor,
+    this.innerBorderWidth = 1.2,
+    this.innerBorderStyle = _InnerBorderStyle.solid,
+    required this.slotBorderColor,
+    this.slotBorderWidth = 1.3,
+    this.emptySlotColor = const Color(0xEBFFFFFF),
+    required this.fgColor,
+    this.subColor,
+    this.isDark = false,
+    this.radius = 13,
+    this.innerRadius = 8,
+    this.pattern = _SpecialFramePattern.none,
+    this.decos = const [],
+  });
+}
+
+const Map<FourCutFrameDesign, _SpecialFrameStyle> _specialCollectionSpecs = {
+  FourCutFrameDesign.openingDay: _SpecialFrameStyle(
+    bgColors: [Color(0xFFFFFDF7), Color(0xFFF5EFE2)],
+    outerBorderColor: Color(0xFFE7DCC6),
+    innerBorderColor: Color(0x73B4863E),
+    slotBorderColor: Color(0xFFD4AF37),
+    emptySlotColor: Color(0xFFFFFFFF),
+    fgColor: Color(0xFF131D36),
+    decos: [
+      _SpecialDecoItem('🎟️', top: 6, left: 8),
+      _SpecialDecoItem('✨', top: 7, right: 9),
+      _SpecialDecoItem('⚾', bottom: 22, left: 8),
+      _SpecialDecoItem('🎉', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.allStar: _SpecialFrameStyle(
+    bgColors: [Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF4C1D95)],
+    innerBorderColor: Color(0x8CF472B6),
+    innerBorderWidth: 1.0,
+    slotBorderColor: Color(0xFF67E8F9),
+    emptySlotColor: Color(0xEBFFFFFF),
+    fgColor: Color(0xFFFDF4FF),
+    isDark: true,
+    decos: [
+      _SpecialDecoItem('🌟', top: 6, left: 8),
+      _SpecialDecoItem('🎆', top: 6, right: 8),
+      _SpecialDecoItem('⚡', align: Alignment(-0.99, -0.06), fontSize: 11),
+      _SpecialDecoItem('🪩', bottom: 22, left: 8),
+      _SpecialDecoItem('✨', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.championship: _SpecialFrameStyle(
+    bgColors: [Color(0xFF111827), Color(0xFF1F2937)],
+    innerBorderColor: Color(0xADF6DFAF),
+    innerBorderWidth: 1.4,
+    slotBorderColor: Color(0xFFEAB308),
+    emptySlotColor: Color(0xEDFFFBEB),
+    fgColor: Color(0xFFF6DFAF),
+    isDark: true,
+    decos: [
+      _SpecialDecoItem('✨', top: 7, left: 9),
+      _SpecialDecoItem('👑', top: 6, right: 9),
+      _SpecialDecoItem('🏆', bottom: 22, left: 8),
+      _SpecialDecoItem('🥂', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.rainyDay: _SpecialFrameStyle(
+    bgColors: [Color(0xFFE0F2FE), Color(0xFFBAE6FD), Color(0xFFDBEAFE)],
+    outerBorderColor: Color(0xFF93C5FD),
+    innerBorderColor: Color(0x733B82F6),
+    innerBorderStyle: _InnerBorderStyle.dashed,
+    slotBorderColor: Color(0xFFFFFFFF),
+    emptySlotColor: Color(0xDBFFFFFF),
+    fgColor: Color(0xFF1E3A8A),
+    decos: [
+      _SpecialDecoItem('🌧️', top: 6, left: 8),
+      _SpecialDecoItem('💧', top: 7, right: 9),
+      _SpecialDecoItem('🫧', align: Alignment(0.99, 0.04), fontSize: 11),
+      _SpecialDecoItem('☂️', bottom: 22, left: 8),
+      _SpecialDecoItem('🌈', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.extraInnings: _SpecialFrameStyle(
+    bgColors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+    innerBorderColor: Color(0x7338BDF8),
+    innerBorderWidth: 1.0,
+    slotBorderColor: Color(0xFF38BDF8),
+    emptySlotColor: Color(0xEBF8FAFC),
+    fgColor: Color(0xFFE2E8F0),
+    isDark: true,
+    pattern: _SpecialFramePattern.scoreboard,
+    decos: [
+      _SpecialDecoItem('🌙', top: 6, left: 8),
+      _SpecialDecoItem('⏱️', bottom: 22, left: 8),
+      _SpecialDecoItem('🔥', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.biasBirthday: _SpecialFrameStyle(
+    bgColors: [Color(0xFFFFFDF0), Color(0xFFFEF3C7), Color(0xFFFCE7F3)],
+    outerBorderColor: Color(0xFFFBCFE8),
+    innerBorderColor: Color(0x73EC4899),
+    innerBorderWidth: 1.3,
+    innerBorderStyle: _InnerBorderStyle.dashed,
+    slotBorderColor: Color(0xFFF472B6),
+    emptySlotColor: Color(0xFFFFFFFF),
+    fgColor: Color(0xFF9D174D),
+    decos: [
+      _SpecialDecoItem('🎀', top: 6, left: 8),
+      _SpecialDecoItem('💖', top: 7, right: 9),
+      _SpecialDecoItem('🕯️', align: Alignment(-0.99, 0.0), fontSize: 11),
+      _SpecialDecoItem('🎂', bottom: 22, left: 8),
+      _SpecialDecoItem('🍓', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.bestieTwin: _SpecialFrameStyle(
+    bgColors: [Color(0xFFF5F3FF), Color(0xFFEDE9FE), Color(0xFFFCE7F3)],
+    outerBorderColor: Color(0xFFDDD6FE),
+    innerBorderColor: Color(0x5C8B5CF6),
+    slotBorderColor: Color(0xFFC4B5FD),
+    emptySlotColor: Color(0xFFFFFFFF),
+    fgColor: Color(0xFF5B21B6),
+    decos: [
+      _SpecialDecoItem('💜', top: 6, left: 8),
+      _SpecialDecoItem('🍀', top: 6, right: 8),
+      _SpecialDecoItem('🫧', align: Alignment(0.99, 0.08), fontSize: 11),
+      _SpecialDecoItem('👯‍♀️', bottom: 22, left: 8),
+      _SpecialDecoItem('🫶', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.awayTrip: _SpecialFrameStyle(
+    bgColors: [Color(0xFFF8FAFC), Color(0xFFECFDF5)],
+    outerBorderColor: Color(0xFFA7F3D0),
+    outerBorderWidth: 1.2,
+    innerBorderColor: Color(0x8010B981),
+    innerBorderStyle: _InnerBorderStyle.dashed,
+    slotBorderColor: Color(0xFF6EE7B7),
+    emptySlotColor: Color(0xFFFFFFFF),
+    fgColor: Color(0xFF065F46),
+    pattern: _SpecialFramePattern.boarding,
+    decos: [
+      _SpecialDecoItem('✈️', top: 6, left: 8),
+      _SpecialDecoItem('📍', top: 6, right: 9),
+      _SpecialDecoItem('🧳', bottom: 32, left: 8),
+      _SpecialDecoItem('🎫', bottom: 32, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.foodieSnack: _SpecialFrameStyle(
+    bgColors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
+    outerBorderColor: Color(0xFFFCD34D),
+    outerBorderWidth: 1.2,
+    innerBorderColor: Color(0x73D97706),
+    innerBorderWidth: 1.3,
+    innerBorderStyle: _InnerBorderStyle.dashed,
+    slotBorderColor: Color(0xFFF59E0B),
+    emptySlotColor: Color(0xFFFFFFFF),
+    fgColor: Color(0xFF92400E),
+    decos: [
+      _SpecialDecoItem('🍺', top: 6, left: 8),
+      _SpecialDecoItem('🍤', top: 6, right: 8),
+      _SpecialDecoItem('🍦', align: Alignment(-0.99, -0.04), fontSize: 11),
+      _SpecialDecoItem('🍗', bottom: 22, left: 8),
+      _SpecialDecoItem('🥨', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.luckyCharm: _SpecialFrameStyle(
+    bgColors: [Color(0xFFECFDF5), Color(0xFFD1FAE5)],
+    outerBorderColor: Color(0xFF6EE7B7),
+    outerBorderWidth: 1.2,
+    innerBorderColor: Color(0x61059669),
+    slotBorderColor: Color(0xFF34D399),
+    emptySlotColor: Color(0xEBFFFFFF),
+    fgColor: Color(0xFF064E3B),
+    decos: [
+      _SpecialDecoItem(
+        '🍀',
+        vectorType: FourCutVectorDecoType.fourLeafClover,
+        top: 6,
+        left: 8,
+        fontSize: 18,
+      ),
+      _SpecialDecoItem(
+        '✨',
+        vectorType: FourCutVectorDecoType.sparkleStar,
+        top: 7,
+        right: 9,
+        fontSize: 16,
+      ),
+      _SpecialDecoItem('🌈', bottom: 22, left: 8),
+      _SpecialDecoItem(
+        '🍀',
+        vectorType: FourCutVectorDecoType.fourLeafClover,
+        bottom: 22,
+        right: 8,
+        fontSize: 17,
+      ),
+    ],
+  ),
+  FourCutFrameDesign.coquetteRibbon: _SpecialFrameStyle(
+    bgColors: [Color(0xFFFFF5F8), Color(0xFFFFE4EE)],
+    outerBorderColor: Color(0xFFF9A8D4),
+    outerBorderWidth: 1.5,
+    innerBorderColor: Color(0xA6EC4899),
+    innerBorderWidth: 1.6,
+    innerBorderStyle: _InnerBorderStyle.dotted,
+    slotBorderColor: Color(0xFFF472B6),
+    emptySlotColor: Color(0xFFFFFFFF),
+    fgColor: Color(0xFF9D174D),
+    pattern: _SpecialFramePattern.lace,
+    decos: [
+      _SpecialDecoItem(
+        '🎀',
+        vectorType: FourCutVectorDecoType.ribbonBow,
+        top: 5,
+        left: 8,
+        fontSize: 20,
+      ),
+      _SpecialDecoItem(
+        '🤍',
+        vectorType: FourCutVectorDecoType.pearlDot,
+        top: 6,
+        right: 8,
+        fontSize: 15,
+      ),
+      _SpecialDecoItem('🩷', align: Alignment(-0.99, -0.08), fontSize: 11),
+      _SpecialDecoItem('🦢', bottom: 22, left: 8),
+      _SpecialDecoItem(
+        '🎀',
+        vectorType: FourCutVectorDecoType.ribbonBow,
+        bottom: 22,
+        right: 8,
+        fontSize: 19,
+      ),
+    ],
+  ),
+  FourCutFrameDesign.retroFilm: _SpecialFrameStyle(
+    bgColors: [Color(0xFF18181B), Color(0xFF18181B)],
+    innerBorderColor: Color(0x00000000),
+    innerBorderStyle: _InnerBorderStyle.none,
+    slotBorderColor: Color(0xFF3F3F46),
+    slotBorderWidth: 1.0,
+    emptySlotColor: Color(0xFFF4F4F5),
+    fgColor: Color(0xFFFB923C),
+    subColor: Color(0xFFA1A1AA),
+    isDark: true,
+    pattern: _SpecialFramePattern.film,
+    decos: [_SpecialDecoItem('🎞️', bottom: 18, left: 18, fontSize: 12)],
+  ),
+  FourCutFrameDesign.newspaperHero: _SpecialFrameStyle(
+    bgColors: [Color(0xFFF4EFE6), Color(0xFFF4EFE6)],
+    outerBorderColor: Color(0xFFD6CEC0),
+    innerBorderColor: Color(0xFF44403C),
+    slotBorderColor: Color(0xFF44403C),
+    slotBorderWidth: 1.0,
+    emptySlotColor: Color(0xFFFAF8F5),
+    fgColor: Color(0xFF1C1917),
+    radius: 4,
+    innerRadius: 2,
+    pattern: _SpecialFramePattern.newspaper,
+    decos: [_SpecialDecoItem('✒️', bottom: 22, right: 10, fontSize: 12)],
+  ),
+  FourCutFrameDesign.cherryPicnic: _SpecialFrameStyle(
+    bgColors: [Color(0xFFFFF1F2), Color(0xFFFFF1F2)],
+    outerBorderColor: Color(0xFFFDA4AF),
+    outerBorderWidth: 1.2,
+    innerBorderColor: Color(0xD9FFFFFF),
+    innerBorderWidth: 1.5,
+    slotBorderColor: Color(0xFFFB7185),
+    emptySlotColor: Color(0xFFFFFFFF),
+    fgColor: Color(0xFF9F1239),
+    pattern: _SpecialFramePattern.gingham,
+    decos: [
+      _SpecialDecoItem(
+        '🍒',
+        vectorType: FourCutVectorDecoType.cherryPair,
+        top: 6,
+        left: 8,
+        fontSize: 18,
+      ),
+      _SpecialDecoItem(
+        '🌼',
+        vectorType: FourCutVectorDecoType.daisyFlower,
+        top: 6,
+        right: 8,
+        fontSize: 17,
+      ),
+      _SpecialDecoItem('🍓', align: Alignment(0.99, 0.04), fontSize: 11),
+      _SpecialDecoItem('🧺', bottom: 22, left: 8),
+      _SpecialDecoItem(
+        '🍒',
+        vectorType: FourCutVectorDecoType.cherryPair,
+        bottom: 22,
+        right: 8,
+        fontSize: 18,
+      ),
+    ],
+  ),
+  FourCutFrameDesign.starryFireworks: _SpecialFrameStyle(
+    bgColors: [Color(0xFF0B1120), Color(0xFF172554)],
+    innerBorderColor: Color(0x59FDE047),
+    innerBorderWidth: 1.0,
+    slotBorderColor: Color(0xB8FDE047),
+    emptySlotColor: Color(0xE6FFFFFF),
+    fgColor: Color(0xFFFEF08A),
+    isDark: true,
+    pattern: _SpecialFramePattern.fireworks,
+    decos: [
+      _SpecialDecoItem('🎆', top: 5, left: 7),
+      _SpecialDecoItem('✨', top: 7, right: 9),
+      _SpecialDecoItem('⭐', align: Alignment(-0.99, -0.10), fontSize: 11),
+      _SpecialDecoItem('🎇', bottom: 22, left: 8),
+      _SpecialDecoItem('🌙', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.y2kHologram: _SpecialFrameStyle(
+    bgColors: [
+      Color(0xFFE0E7FF),
+      Color(0xFFFCE7F3),
+      Color(0xFFCFFAFE),
+      Color(0xFFF3E8FF),
+    ],
+    outerBorderColor: Color(0xFFFFFFFF),
+    outerBorderWidth: 1.5,
+    innerBorderColor: Color(0xE0FFFFFF),
+    slotBorderColor: Color(0xFF818CF8),
+    emptySlotColor: Color(0xE0FFFFFF),
+    fgColor: Color(0xFF312E81),
+    decos: [
+      _SpecialDecoItem('💿', top: 6, left: 8),
+      _SpecialDecoItem('🦋', top: 6, right: 8),
+      _SpecialDecoItem(
+        '✦',
+        align: Alignment(-0.99, 0.0),
+        fontSize: 12,
+        color: Color(0xFF4F46E5),
+      ),
+      _SpecialDecoItem('🪽', bottom: 22, left: 8),
+      _SpecialDecoItem('📱', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.sweetValentine: _SpecialFrameStyle(
+    bgColors: [Color(0xFF881337), Color(0xFFBE123C), Color(0xFFE11D48)],
+    innerBorderColor: Color(0xA6FECDD3),
+    innerBorderStyle: _InnerBorderStyle.dashed,
+    slotBorderColor: Color(0xFFFECDD3),
+    emptySlotColor: Color(0xFFFFF5F7),
+    fgColor: Color(0xFFFFF1F2),
+    isDark: true,
+    decos: [
+      _SpecialDecoItem('💝', top: 6, left: 8),
+      _SpecialDecoItem('🌹', top: 6, right: 8),
+      _SpecialDecoItem('🍫', bottom: 22, left: 8),
+      _SpecialDecoItem('💌', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.spookyHalloween: _SpecialFrameStyle(
+    bgColors: [Color(0xFF2E1065), Color(0xFF4C1D95), Color(0xFF1E1B4B)],
+    innerBorderColor: Color(0x8CFB923C),
+    innerBorderStyle: _InnerBorderStyle.dashed,
+    slotBorderColor: Color(0xFFFB923C),
+    emptySlotColor: Color(0xFFFAF5FF),
+    fgColor: Color(0xFFFDBA74),
+    isDark: true,
+    decos: [
+      _SpecialDecoItem('🦇', top: 6, left: 8),
+      _SpecialDecoItem('👻', top: 6, right: 8),
+      _SpecialDecoItem('🕸️', align: Alignment(0.99, -0.04), fontSize: 11),
+      _SpecialDecoItem('🎃', bottom: 22, left: 8),
+      _SpecialDecoItem('🍬', bottom: 22, right: 8),
+    ],
+  ),
+  FourCutFrameDesign.newYearCamp: _SpecialFrameStyle(
+    bgColors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5), Color(0xFFFCE7F3)],
+    outerBorderColor: Color(0xFFFDBA74),
+    innerBorderColor: Color(0x59EA580C),
+    slotBorderColor: Color(0xFFFB923C),
+    emptySlotColor: Color(0xFFFFFFFF),
+    fgColor: Color(0xFF9A3412),
+    decos: [
+      _SpecialDecoItem('🌅', top: 6, left: 8),
+      _SpecialDecoItem('🌴', top: 6, right: 8),
+      _SpecialDecoItem('✈️', bottom: 22, left: 8),
+      _SpecialDecoItem('🧧', bottom: 22, right: 8),
+    ],
+  ),
+};
 
 enum FourCutTheme {
   team('구단 컬러'),
@@ -742,6 +1435,7 @@ class FourCutStudioResult {
   final WordmarkMode wordmarkMode;
   final String sticker;
   final String comment;
+  final Map<String, dynamic>? extraConfig;
 
   const FourCutStudioResult({
     required this.compositeFile,
@@ -752,9 +1446,11 @@ class FourCutStudioResult {
     required this.wordmarkMode,
     required this.sticker,
     required this.comment,
+    this.extraConfig,
   });
 
   Map<String, dynamic> toConfigMap() => {
+    ...?extraConfig,
     'layout': layout.name,
     'design': design.name,
     'theme': theme.name,
@@ -781,6 +1477,9 @@ class BaseballFourCutStudioPage extends StatefulWidget {
   final WordmarkMode? initialWordmarkMode;
   final String? initialSticker;
   final String? initialComment;
+  final String? editingFourCutId;
+  final Map<String, dynamic>? initialConfig;
+  final bool popWithSavedId;
 
   const BaseballFourCutStudioPage({
     super.key,
@@ -800,6 +1499,9 @@ class BaseballFourCutStudioPage extends StatefulWidget {
     this.initialWordmarkMode,
     this.initialSticker,
     this.initialComment,
+    this.editingFourCutId,
+    this.initialConfig,
+    this.popWithSavedId = false,
   });
 
   @override
@@ -815,6 +1517,16 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   late final TextEditingController _jerseyNumCtrl;
 
   final List<File?> _photos = List<File?>.filled(6, null);
+  final List<FourCutSlotEdit> _slotEdits = List<FourCutSlotEdit>.generate(
+    6,
+    (_) => const FourCutSlotEdit(),
+  );
+  FourCutColorFilter _globalFilter = FourCutColorFilter.original;
+  double _globalFilterIntensity = 1.0;
+  bool _applyFilterSingleCut = false;
+  int _selectedCutIndex = 0;
+  bool _swapMode = false;
+  int? _swapFirstIndex;
   final List<bool> _loadingSlots = List<bool>.filled(6, false);
   _PositionCharacter _positionChar = _PositionCharacter.pitcher;
   _JerseyTopperMode _jerseyTopperMode = _JerseyTopperMode.both;
@@ -885,7 +1597,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     _myScore = widget.myScore;
     _oppScore = widget.oppScore;
     if (widget.initialLayout != null) _layout = widget.initialLayout!;
-    if (widget.initialDesign != null) _design = widget.initialDesign!;
+    if (widget.initialDesign != null) {
+      _design = widget.initialDesign!;
+    }
     if (widget.initialTheme != null) _theme = widget.initialTheme!;
     if (widget.initialWordmarkMode != null) {
       _wordmarkMode = widget.initialWordmarkMode!;
@@ -904,9 +1618,12 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     );
     _jerseyNameCtrl = TextEditingController(text: initSpec.defName);
     _jerseyNumCtrl = TextEditingController(text: initSpec.defNum);
-    _commentController = TextEditingController(
-      text: widget.initialComment ?? '가을야구 직관 완승 💙',
-    );
+    final defaultCaption =
+        widget.initialComment ??
+        widget.initialDesign?.seasonalDefaultCaption ??
+        '가을야구 직관 완승 💙';
+    _commentController = TextEditingController(text: defaultCaption);
+    _restoreExtraConfig(widget.initialConfig);
     _loadCustomPhotoPresets();
     if (widget.initialCutPhotos != null) {
       for (int i = 0; i < 6 && i < widget.initialCutPhotos!.length; i++) {
@@ -991,7 +1708,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     });
     try {
       final dir = await getTemporaryDirectory();
-      for (int i = 0; i < 4 && i < urls.length; i++) {
+      for (int i = 0; i < 6 && i < urls.length; i++) {
         if (_photos[i] != null) continue;
         final url = urls[i].trim();
         if (url.isEmpty) continue;
@@ -1191,13 +1908,15 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   Future<void> _pickSinglePhoto(int index) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: context.cardColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        decoration: BoxDecoration(
+          color: sheetCtx.cardColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
+        child: SafeArea(
+          top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1205,25 +1924,38 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: context.borderColor,
+                  color: sheetCtx.borderColor,
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              const SizedBox(height: 14),
-              ListTile(
-                leading: const Icon(Icons.camera_alt_outlined),
-                title: const Text(
-                  '카메라로 직접 촬영',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '0${index + 1}번 컷 사진 넣기',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(sheetCtx),
+                    child: const Text('닫기'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _buildCutSheetAction(
+                icon: Icons.camera_alt_outlined,
+                label: '카메라로 직접 촬영 (가이드라인)',
+                highlight: true,
                 onTap: () => Navigator.pop(sheetCtx, ImageSource.camera),
               ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text(
-                  '앨범에서 사진 선택',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
+              const SizedBox(height: 8),
+              _buildCutSheetAction(
+                icon: Icons.photo_library_outlined,
+                label: '앨범에서 사진 선택',
                 onTap: () => Navigator.pop(sheetCtx, ImageSource.gallery),
               ),
             ],
@@ -1242,10 +1974,211 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       if (picked == null || !mounted) return;
       setState(() {
         _photos[index] = File(picked.path);
+        _slotEdits[index] = const FourCutSlotEdit();
+        _selectedCutIndex = index;
       });
     } finally {
       _hideLoadingDialog();
     }
+  }
+
+  double _resolveCutAspectRatio(int index) {
+    return switch (_layout) {
+      FourCutLayout.strip1x3 => 1.25,
+      FourCutLayout.strip => 1.55,
+      FourCutLayout.grid => 0.84,
+      FourCutLayout.grid2x3 => 1.05,
+      FourCutLayout.landscape2x2 => 1.45,
+      FourCutLayout.landscape1plus3 => index == 0 ? 0.72 : 1.45,
+    };
+  }
+
+  Future<void> _openCropScreen(int initialIndex) async {
+    final accentColor =
+        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final updated = await Navigator.push<List<FourCutSlotEdit>>(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => FourCutCropPage(
+          photos: _photos,
+          initialEdits: _slotEdits,
+          initialIndex: initialIndex,
+          cutCount: _layout.cutCount,
+          aspectRatioResolver: _resolveCutAspectRatio,
+          globalFilter: _globalFilter,
+          globalIntensity: _globalFilterIntensity,
+          accentColor: accentColor,
+        ),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    setState(() {
+      for (int i = 0; i < _slotEdits.length && i < updated.length; i++) {
+        _slotEdits[i] = updated[i];
+      }
+    });
+  }
+
+  void _swapCutSlots(int a, int b) {
+    setState(() {
+      final tmpFile = _photos[a];
+      _photos[a] = _photos[b];
+      _photos[b] = tmpFile;
+      final tmpEdit = _slotEdits[a];
+      _slotEdits[a] = _slotEdits[b];
+      _slotEdits[b] = tmpEdit;
+      _selectedCutIndex = b;
+      _swapFirstIndex = null;
+    });
+    toastification.show(
+      context: context,
+      type: ToastificationType.info,
+      alignment: Alignment.topCenter,
+      autoCloseDuration: const Duration(seconds: 2),
+      title: Text('0${a + 1}번 ↔ 0${b + 1}번 컷 순서를 바꿨어요'),
+    );
+  }
+
+  Future<void> _showCutActionSheet(int index) async {
+    setState(() => _selectedCutIndex = index);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: ctx.cardColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: ctx.borderColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '0${index + 1}번 컷 편집',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('닫기'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _buildCutSheetAction(
+                icon: Icons.crop_rounded,
+                label: '구도 맞추기 (확대 · 위치 이동)',
+                highlight: true,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openCropScreen(index);
+                },
+              ),
+              const SizedBox(height: 7),
+              _buildCutSheetAction(
+                icon: Icons.swap_horiz_rounded,
+                label: '다른 컷과 순서 맞바꾸기',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _swapMode = true;
+                    _swapFirstIndex = index;
+                  });
+                },
+              ),
+              const SizedBox(height: 7),
+              _buildCutSheetAction(
+                icon: Icons.photo_library_outlined,
+                label: '다른 사진으로 교체',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickSinglePhoto(index);
+                },
+              ),
+              const SizedBox(height: 7),
+              _buildCutSheetAction(
+                icon: Icons.delete_outline_rounded,
+                label: '이 컷 사진 비우기',
+                destructive: true,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _photos[index] = null;
+                    _slotEdits[index] = const FourCutSlotEdit();
+                  });
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCutSheetAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool highlight = false,
+    bool destructive = false,
+  }) {
+    final fg = destructive
+        ? const Color(0xFFDC2626)
+        : highlight
+        ? const Color(0xFF9D174D)
+        : context.textPrimary;
+    return Material(
+      color: highlight ? const Color(0xFFFDF2F8) : context.bgColor,
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: highlight ? const Color(0xFFF9A8D4) : context.borderColor,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 19, color: fg),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: fg,
+                  ),
+                ),
+              ),
+              if (!destructive)
+                Icon(Icons.chevron_right_rounded, size: 18, color: fg),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openGuidedCamera({required int initialIndex}) async {
@@ -1266,6 +2199,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     setState(() {
       for (int i = 0; i < _layout.cutCount && i < result.length; i++) {
         _photos[i] = result[i];
+        _slotEdits[i] = const FourCutSlotEdit();
       }
     });
   }
@@ -1288,6 +2222,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         for (int i = 0; i < _layout.cutCount; i++) {
           if (i < picked.length) {
             _photos[i] = File(picked[i].path);
+            _slotEdits[i] = const FourCutSlotEdit();
           }
         }
       });
@@ -1300,17 +2235,102 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     setState(() {
       for (int i = 0; i < _photos.length; i++) {
         _photos[i] = null;
+        _slotEdits[i] = const FourCutSlotEdit();
       }
+      _swapMode = false;
+      _swapFirstIndex = null;
     });
   }
 
-  Future<File?> _renderFourCutToFile() async {
+  void _restoreExtraConfig(Map<String, dynamic>? cfg) {
+    if (cfg == null || cfg.isEmpty) return;
+    final gfName = cfg['globalFilter']?.toString();
+    if (gfName != null) {
+      final matched = FourCutColorFilter.values
+          .where((e) => e.name == gfName)
+          .firstOrNull;
+      if (matched != null) _globalFilter = matched;
+    }
+    final gfInt = (cfg['globalFilterIntensity'] as num?)?.toDouble();
+    if (gfInt != null) _globalFilterIntensity = gfInt.clamp(0.0, 1.0);
+
+    final rawSlots = cfg['slotEdits'];
+    if (rawSlots is List) {
+      for (int i = 0; i < 6 && i < rawSlots.length; i++) {
+        final item = rawSlots[i];
+        if (item is Map) {
+          _slotEdits[i] = FourCutSlotEdit.fromJson(
+            Map<String, dynamic>.from(item),
+          );
+        }
+      }
+    }
+
+    final rawDakku = cfg['dakkuLayers'];
+    if (rawDakku is List) {
+      _dakkuLayers = rawDakku
+          .whereType<Map>()
+          .map((m) => DakkuLayer.fromJson(Map<String, dynamic>.from(m)))
+          .toList();
+    }
+
+    final jName = cfg['jerseyName']?.toString();
+    if (jName != null && jName.isNotEmpty) _jerseyNameCtrl.text = jName;
+    final jNum = cfg['jerseyNum']?.toString();
+    if (jNum != null && jNum.isNotEmpty) _jerseyNumCtrl.text = jNum;
+
+    if ((_myScore == null || _myScore!.isEmpty) && cfg['myScore'] != null) {
+      _myScore = cfg['myScore']?.toString();
+    }
+    if ((_oppScore == null || _oppScore!.isEmpty) &&
+        cfg['oppScore'] != null) {
+      _oppScore = cfg['oppScore']?.toString();
+    }
+
+    final posName = cfg['positionChar']?.toString();
+    if (posName != null) {
+      final matched = _PositionCharacter.values
+          .where((e) => e.name == posName)
+          .firstOrNull;
+      if (matched != null) _positionChar = matched;
+    }
+    final topperName = cfg['jerseyTopperMode']?.toString();
+    if (topperName != null) {
+      final matched = _JerseyTopperMode.values
+          .where((e) => e.name == topperName)
+          .firstOrNull;
+      if (matched != null) _jerseyTopperMode = matched;
+    }
+  }
+
+  Map<String, dynamic> _buildFullConfigMap() => {
+    'layout': _layout.name,
+    'design': _design.name,
+    'theme': _theme.name,
+    'wordmarkMode': _wordmarkMode.name,
+    'sticker': _selectedSticker,
+    'comment': _commentController.text,
+    'globalFilter': _globalFilter.name,
+    'globalFilterIntensity': _globalFilterIntensity,
+    'slotEdits': _slotEdits.map((e) => e.toJson()).toList(),
+    'dakkuLayers': _dakkuLayers.map((e) => e.toJson()).toList(),
+    'jerseyName': _jerseyNameCtrl.text,
+    'jerseyNum': _jerseyNumCtrl.text,
+    'positionChar': _positionChar.name,
+    'jerseyTopperMode': _jerseyTopperMode.name,
+    if (_myScore != null && _myScore!.isNotEmpty) 'myScore': _myScore,
+    if (_oppScore != null && _oppScore!.isNotEmpty) 'oppScore': _oppScore,
+  };
+
+  Future<({File file, double aspectRatio})?> _renderFourCutWithSize() async {
+    await WidgetsBinding.instance.endOfFrame;
     final boundary =
         _captureKey.currentContext?.findRenderObject()
             as RenderRepaintBoundary?;
     if (boundary == null) return null;
 
     final image = await boundary.toImage(pixelRatio: 3.0);
+    final aspectRatio = image.height > 0 ? image.width / image.height : 0.67;
     final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
     if (byteData == null) return null;
 
@@ -1319,53 +2339,49 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       '${dir.path}/ilu_fourcut_${DateTime.now().millisecondsSinceEpoch}.png',
     );
     await file.writeAsBytes(byteData.buffer.asUint8List());
-    return file;
+    return (file: file, aspectRatio: aspectRatio);
   }
 
-  Future<void> _saveFourCutToPhotobook() async {
+  Future<File?> _renderFourCutToFile() async {
+    final rendered = await _renderFourCutWithSize();
+    return rendered?.file;
+  }
+
+  /// 기기 사진첩(갤러리) 저장 — 앱 내 저장 뷰와 완전히 분리된 별도 내보내기 액션
+  Future<void> _handleSeparateGalleryExport() async {
     if (_isExporting) return;
-    final tbProvider = context.read<TicketBookProvider>();
-    if (!tbProvider.canAddPhoto) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.info,
-        title: const Text('무료 포토북 저장 한도에 도달했습니다'),
-        description: const Text('ILU PRO로 무제한 포토북 저장이 가능합니다.'),
-      );
-      return;
-    }
     setState(() {
       _selectedDakkuLayerId = null;
       _isExporting = true;
     });
-    await Future.delayed(const Duration(milliseconds: 50));
-    File? file;
     try {
-      file = await _renderFourCutToFile();
+      final file = await _renderFourCutToFile();
+      if (file == null || !mounted) return;
+      await Gal.putImage(file.path);
+      if (!mounted) return;
+      FirebaseAnalytics.instance.logEvent(
+        name: 'intuition_four_cut_gallery_export',
+        parameters: {'layout': _layout.name, 'theme': _theme.name},
+      );
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        alignment: Alignment.bottomCenter,
+        autoCloseDuration: const Duration(seconds: 2),
+        title: const Text('기기 사진첩에 별도로 저장되었어요!'),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        alignment: Alignment.bottomCenter,
+        autoCloseDuration: const Duration(seconds: 2),
+        title: const Text('사진첩 저장에 실패했습니다. 권한을 확인해 주세요.'),
+      );
     } finally {
       if (mounted) setState(() => _isExporting = false);
     }
-    if (file == null || !mounted) return;
-
-    final now = DateTime.now();
-    final dateStr =
-        '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
-    final ok = await tbProvider.addTicket(
-      imageFile: file,
-      date: dateStr,
-      bookType: 'photo',
-      slotIndex: tbProvider.nextEmptyPhotoSlotIndex,
-      memo: _commentController.text.trim().isNotEmpty
-          ? _commentController.text.trim()
-          : '야구 네컷 직관 기록',
-    );
-    if (!mounted) return;
-    toastification.show(
-      context: context,
-      type: ok ? ToastificationType.success : ToastificationType.error,
-      title: Text(ok ? '포토북에 야구 네컷을 담았어요!' : '포토북 저장에 실패했습니다'),
-      autoCloseDuration: const Duration(seconds: 2),
-    );
   }
 
   Future<void> _handleExternalShare() async {
@@ -1397,12 +2413,134 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     );
   }
 
+  Future<String?> _askOverwriteOrSaveNew() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDDE2EC),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                '수정된 네컷을 어떻게 저장할까요?',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0E1528),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, 'overwrite'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0E1528),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  '기존 네컷 덮어쓰기',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () => Navigator.pop(ctx, 'new'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF0E1528),
+                  side: const BorderSide(color: Color(0xFFDDE3EE)),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  '새 네컷으로 따로 저장',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return choice;
+  }
+
   Future<void> _handleConfirm() async {
     if (_isExporting) return;
-    setState(() => _isExporting = true);
+    final archiveProvider = context.read<FourCutArchiveProvider>();
+    final tbProvider = context.read<TicketBookProvider>();
+
+    String? targetExistingId = widget.editingFourCutId;
+    if (!widget.returnFileOnConfirm &&
+        targetExistingId != null &&
+        targetExistingId.isNotEmpty) {
+      final choice = await _askOverwriteOrSaveNew();
+      if (choice == null || !mounted) return;
+      if (choice == 'new') targetExistingId = null;
+    }
+
+    if (!widget.returnFileOnConfirm) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.info,
+          alignment: Alignment.bottomCenter,
+          autoCloseDuration: const Duration(seconds: 3),
+          title: const Text('네컷 보관함 저장은 로그인 후 이용 가능해요'),
+          description: const Text('우측 상단 ⬇ 버튼으로 사진첩에는 바로 저장할 수 있어요.'),
+        );
+        return;
+      }
+      if (!archiveProvider.canSaveMore(
+        isPro: tbProvider.isPro,
+        overwritingId: targetExistingId,
+      )) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.info,
+          alignment: Alignment.bottomCenter,
+          autoCloseDuration: const Duration(seconds: 3),
+          title: const Text(
+            '무료 네컷 보관함 한도(${FourCutArchiveProvider.freeFourCutLimit}장)에 도달했어요',
+          ),
+          description: const Text('기존 네컷을 정리하거나 ⬇ 버튼으로 사진첩에 저장해 보세요.'),
+        );
+        return;
+      }
+    }
+
+    setState(() {
+      _selectedDakkuLayerId = null;
+      _isExporting = true;
+    });
     try {
-      final file = await _renderFourCutToFile();
-      if (file == null || !mounted) return;
+      final rendered = await _renderFourCutWithSize();
+      if (rendered == null || !mounted) return;
+      final file = rendered.file;
+      final fullConfig = _buildFullConfigMap();
 
       FirebaseAnalytics.instance.logEvent(
         name: 'intuition_four_cut_create',
@@ -1414,7 +2552,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           'team': _selectedTeam?.symplename ?? 'none',
           'mode': widget.returnFileOnConfirm
               ? 'attach_to_record'
-              : 'save_gallery',
+              : 'save_to_archive',
         },
       );
       DevAnalyticsService.instance.logUsage(
@@ -1435,20 +2573,65 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
             wordmarkMode: _wordmarkMode,
             sticker: _selectedSticker,
             comment: _commentController.text,
+            extraConfig: fullConfig,
           ),
         );
         return;
       }
 
-      await Gal.putImage(file.path);
-      if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('직관 네컷이 갤러리에 저장되었어요!'),
+      // 단독 모드 [저장하기]: 기기 갤러리에 저장하지 않고 앱 내 별도 저장 뷰에만 보관
+      final now = DateTime.now();
+      final fallbackDate =
+          '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
+      final dateStr = (_dateText != null && _dateText!.trim().isNotEmpty)
+          ? _dateText!.trim()
+          : fallbackDate;
+
+      final saved = await archiveProvider.saveFourCut(
+        existingId: targetExistingId,
+        compositeFile: file,
+        cutPhotos: List<File?>.from(_photos),
+        layout: _layout.name,
+        aspectRatio: rendered.aspectRatio,
+        design: _design.name,
+        theme: _theme.name,
+        config: fullConfig,
+        teamName: _selectedTeam?.symplename ?? '',
+        opponentName: _opponentName ?? '',
+        stadium: widget.stadium ?? '',
+        gameDate: dateStr,
       );
+
+      if (!mounted) return;
+      if (saved == null) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.error,
+          alignment: Alignment.bottomCenter,
+          title: const Text('네컷 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.'),
+        );
+        return;
+      }
+
+      if (targetExistingId != null && targetExistingId.isNotEmpty) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.success,
+          alignment: Alignment.bottomCenter,
+          autoCloseDuration: const Duration(seconds: 2),
+          title: const Text('네컷 저장 뷰에 수정 내용이 반영되었어요!'),
+        );
+        Navigator.pop(context);
+      } else if (widget.popWithSavedId) {
+        Navigator.pop(context, saved.id);
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => FourCutArchivePage(highlightItemId: saved.id),
+          ),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       toastification.show(
@@ -1459,7 +2642,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         title: const Text('네컷 이미지 생성에 실패했습니다.'),
       );
     } finally {
-      if (mounted) setState(() => _isExporting = false);
+      if (mounted && _isExporting) {
+        setState(() => _isExporting = false);
+      }
     }
   }
 
@@ -1494,21 +2679,39 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     }
   }
 
+  String _todayDateLabel() {
+    final now = DateTime.now();
+    return '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
+  }
+
+  bool get _hasLinkedMatchInfo {
+    final hasOpp = _opponentName?.trim().isNotEmpty ?? false;
+    final hasScore =
+        (_myScore?.trim().isNotEmpty ?? false) &&
+        (_oppScore?.trim().isNotEmpty ?? false);
+    return hasOpp || hasScore;
+  }
+
   String _buildMetaLine() {
-    final teamName = _selectedTeam?.symplename ?? '삼성';
-    final opp = (_opponentName?.trim().isNotEmpty ?? false)
-        ? _opponentName!.trim()
-        : '상대팀';
-    final myS = (_myScore?.trim().isNotEmpty ?? false)
-        ? _myScore!.trim()
-        : '6';
-    final oppS = (_oppScore?.trim().isNotEmpty ?? false)
-        ? _oppScore!.trim()
-        : '1';
+    if (!_hasLinkedMatchInfo) return '';
+    final teamName = _selectedTeam?.symplename ?? '내 팀';
+    final opp = _opponentName?.trim() ?? '';
+    final my = int.tryParse(_myScore?.trim() ?? '');
+    final oppS = int.tryParse(_oppScore?.trim() ?? '');
     final date = (_dateText?.trim().isNotEmpty ?? false)
         ? _dateText!.trim()
-        : '2026.11.01';
-    return '$teamName $myS : $oppS $opp · $date';
+        : _todayDateLabel();
+
+    if (my != null && oppS != null && opp.isNotEmpty) {
+      return '$teamName $my : $oppS $opp · $date';
+    }
+    if (my != null && oppS != null) {
+      return '$teamName $my : $oppS · $date';
+    }
+    if (opp.isNotEmpty) {
+      return '$teamName vs $opp · $date';
+    }
+    return date;
   }
 
   String _buildResultBadge() {
@@ -1519,7 +2722,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       if (my < opp) return 'LOSE';
       return 'DRAW';
     }
-    return 'WIN';
+    return '';
   }
 
   @override
@@ -1619,16 +2822,19 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
             ),
           ),
           IconButton(
-            tooltip: '외부 공유',
-            onPressed: _isExporting ? null : _handleExternalShare,
+            tooltip: '기기 갤러리에 별도 저장',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            onPressed: _isExporting ? null : _handleSeparateGalleryExport,
             icon: const Icon(
-              Icons.ios_share_rounded,
+              Icons.download_rounded,
               color: Colors.white,
               size: 20,
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 12, left: 4),
             child: TextButton(
               onPressed: _isExporting ? null : _handleConfirm,
               style: TextButton.styleFrom(
@@ -1734,43 +2940,107 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                     ),
                   ),
                 ),
+                if (_swapMode)
+                  Positioned(
+                    top: 10,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accentColor.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Text(
+                          _swapFirstIndex == null
+                              ? '🔀 순서 바꾸기 · 첫 번째 컷을 탭하세요'
+                              : '🔀 0${_swapFirstIndex! + 1}번 선택됨 · 바꿀 컷을 탭하세요',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 // 하단 플로팅 사진 액션 바
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 10,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildStageActionPill(
-                        icon: Icons.camera_alt_outlined,
-                        label: '바로 촬영',
-                        onTap: _captureNextEmptySlot,
-                        accentColor: accentColor,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildStageActionPill(
-                        icon: Icons.photo_library_outlined,
-                        label: '사진 ${_layout.cutCount}장 한 번에',
-                        onTap: _pickAllFourPhotos,
-                        accentColor: accentColor,
-                      ),
-                      if (_filledPhotoCount > 0) ...[
-                        const SizedBox(width: 8),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
                         _buildStageActionPill(
-                          icon: Icons.auto_stories_outlined,
-                          label: '포토북 담기',
-                          onTap: _saveFourCutToPhotobook,
+                          icon: Icons.camera_alt_outlined,
+                          label: '바로 촬영',
+                          onTap: _captureNextEmptySlot,
                           accentColor: accentColor,
                         ),
                         const SizedBox(width: 8),
                         _buildStageActionPill(
-                          icon: Icons.refresh_rounded,
-                          label: '비우기',
-                          onTap: _clearAllPhotos,
+                          icon: Icons.photo_library_outlined,
+                          label: '사진 ${_layout.cutCount}장 한 번에',
+                          onTap: _pickAllFourPhotos,
+                          accentColor: accentColor,
                         ),
+                        if (!widget.returnFileOnConfirm) ...[
+                          const SizedBox(width: 8),
+                          _buildStageActionPill(
+                            icon: Icons.collections_bookmark_outlined,
+                            label: '보관함',
+                            onTap: () {
+                              if (widget.popWithSavedId) {
+                                Navigator.pop(context);
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const FourCutArchivePage(),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                        if (_filledPhotoCount > 0) ...[
+                          const SizedBox(width: 8),
+                          _buildStageActionPill(
+                            icon: Icons.swap_horiz_rounded,
+                            label: _swapMode ? '순서 변경 중' : '순서 바꾸기',
+                            isActive: _swapMode,
+                            onTap: () => setState(() {
+                              _swapMode = !_swapMode;
+                              _swapFirstIndex = null;
+                            }),
+                            accentColor: accentColor,
+                          ),
+                          const SizedBox(width: 8),
+                          _buildStageActionPill(
+                            icon: Icons.ios_share_rounded,
+                            label: '공유하기',
+                            onTap: _handleExternalShare,
+                          ),
+                          const SizedBox(width: 8),
+                          _buildStageActionPill(
+                            icon: Icons.refresh_rounded,
+                            label: '비우기',
+                            onTap: _clearAllPhotos,
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ],
@@ -1794,9 +3064,12 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     required String label,
     required VoidCallback onTap,
     Color? accentColor,
+    bool isActive = false,
   }) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.12),
+      color: isActive
+          ? (accentColor ?? BUTTON)
+          : Colors.white.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -1883,20 +3156,26 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                   ),
                   _buildDockTab(
                     index: 1,
-                    icon: Icons.palette_outlined,
-                    label: '컬러 · 구단',
+                    icon: Icons.auto_fix_high_rounded,
+                    label: '필터',
                     accentColor: accentColor,
                   ),
                   _buildDockTab(
                     index: 2,
-                    icon: Icons.auto_awesome_outlined,
-                    label: '스티커·문구',
+                    icon: Icons.palette_outlined,
+                    label: '컬러·팀',
                     accentColor: accentColor,
                   ),
                   _buildDockTab(
                     index: 3,
+                    icon: Icons.auto_awesome_outlined,
+                    label: '스티커',
+                    accentColor: accentColor,
+                  ),
+                  _buildDockTab(
+                    index: 4,
                     icon: Icons.wallpaper_rounded,
-                    label: '배경 DIY',
+                    label: 'DIY',
                     accentColor: accentColor,
                   ),
                 ],
@@ -1912,6 +3191,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               index: _activeTab,
               children: [
                 _buildLayoutTab(team, accentColor),
+                _buildFilterTab(accentColor),
                 _buildThemeAndTeamTab(team, availableTeams, accentColor),
                 _buildStickerAndCommentTab(accentColor),
                 _buildDiyTab(accentColor),
@@ -1934,7 +3214,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       child: GestureDetector(
         onTap: () => setState(() {
           _activeTab = index;
-          if (index == 3) {
+          if (index == 4) {
             _design = FourCutFrameDesign.customPhoto;
           }
         }),
@@ -1967,6 +3247,247 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterTab(Color accentColor) {
+    final targetIdx = _photos[_selectedCutIndex] != null
+        ? _selectedCutIndex
+        : math.max(
+            0,
+            _photos.take(_layout.cutCount).toList().indexWhere((f) => f != null),
+          );
+    final slotEdit = _slotEdits[targetIdx];
+    final activeFilter = _applyFilterSingleCut
+        ? (slotEdit.customFilter ?? _globalFilter)
+        : _globalFilter;
+    final activeIntensity = _applyFilterSingleCut &&
+            slotEdit.customFilter != null
+        ? (slotEdit.customIntensity ?? 1.0)
+        : _globalFilterIntensity;
+    final previewFile =
+        _photos[targetIdx] ?? _photos.whereType<File>().firstOrNull;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '감성 색감 필터 (6종)',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: context.textPrimary,
+                ),
+              ),
+              Row(
+                children: [
+                  _buildFilterScopeChip(
+                    label: '전체 컷',
+                    selected: !_applyFilterSingleCut,
+                    accentColor: accentColor,
+                    onTap: () => setState(() => _applyFilterSingleCut = false),
+                  ),
+                  const SizedBox(width: 5),
+                  _buildFilterScopeChip(
+                    label: '0${targetIdx + 1}번 컷만',
+                    selected: _applyFilterSingleCut,
+                    accentColor: accentColor,
+                    onTap: () => setState(() => _applyFilterSingleCut = true),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: FourCutColorFilter.values.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, idx) {
+                final f = FourCutColorFilter.values[idx];
+                final isSel = activeFilter == f;
+                final cf = f.buildColorFilter(1.0);
+                Widget thumb = previewFile != null
+                    ? Image.file(previewFile, fit: BoxFit.cover)
+                    : const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFFDBEAFE),
+                              Color(0xFFFCE7F3),
+                              Color(0xFFFEF3C7),
+                            ],
+                          ),
+                        ),
+                      );
+                if (cf != null) {
+                  thumb = ColorFiltered(colorFilter: cf, child: thumb);
+                }
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      if (_applyFilterSingleCut) {
+                        _slotEdits[targetIdx] = _slotEdits[targetIdx].copyWith(
+                          customFilter: f,
+                          customIntensity: activeIntensity,
+                        );
+                      } else {
+                        _globalFilter = f;
+                        for (int i = 0; i < _slotEdits.length; i++) {
+                          _slotEdits[i] = _slotEdits[i].copyWith(
+                            clearCustomFilter: true,
+                          );
+                        }
+                      }
+                    });
+                  },
+                  child: SizedBox(
+                    width: 62,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 60,
+                          height: 52,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: isSel ? accentColor : context.borderColor,
+                              width: isSel ? 2.2 : 1,
+                            ),
+                          ),
+                          child: thumb,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          f.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: isSel ? accentColor : context.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text(
+                '강도',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: context.textSecondary,
+                ),
+              ),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 6,
+                    ),
+                  ),
+                  child: Slider(
+                    value: activeIntensity,
+                    min: 0.0,
+                    max: 1.0,
+                    activeColor: accentColor,
+                    onChanged: (val) {
+                      setState(() {
+                        if (_applyFilterSingleCut) {
+                          _slotEdits[targetIdx] = _slotEdits[targetIdx]
+                              .copyWith(
+                                customFilter: activeFilter,
+                                customIntensity: val,
+                              );
+                        } else {
+                          _globalFilterIntensity = val;
+                        }
+                      });
+                    },
+                  ),
+                ),
+              ),
+              Text(
+                '${(activeIntensity * 100).round()}%',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: context.textPrimary,
+                ),
+              ),
+              if (previewFile != null) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => _openCropScreen(targetIdx),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      '✂️ 0${targetIdx + 1} 구도',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: accentColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterScopeChip({
+    required String label,
+    required bool selected,
+    required Color accentColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+        decoration: BoxDecoration(
+          color: selected ? accentColor : context.bgColor,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: selected ? accentColor : context.borderColor),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            color: selected ? Colors.white : context.textSecondary,
           ),
         ),
       ),
@@ -2045,6 +3566,29 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                     color: accentColor,
                                   ),
                                 ),
+                              ),
+                            ],
+                            if (context
+                                    .watch<TicketBookProvider>()
+                                    .showProBadges &&
+                                (_layout.isPro ||
+                                    _design.tier != FourCutTier.free)) ...[
+                              const SizedBox(width: 5),
+                              _buildTierBadgePill(
+                                (_layout.isPro ||
+                                        _design.tier == FourCutTier.pro)
+                                    ? 'PRO'
+                                    : 'AD FREE',
+                                bgColor:
+                                    (_layout.isPro ||
+                                        _design.tier == FourCutTier.pro)
+                                    ? const Color(0xFF131D36)
+                                    : const Color(0xFFEEF2FF),
+                                textColor:
+                                    (_layout.isPro ||
+                                        _design.tier == FourCutTier.pro)
+                                    ? const Color(0xFFFCD34D)
+                                    : const Color(0xFF4338CA),
                               ),
                             ],
                           ],
@@ -2255,58 +3799,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
 
           const SizedBox(height: 8),
           // 멀티컷 그리드 6종 3×2 고정 그리드 (가로 스크롤 없음)
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-              childAspectRatio: 3.1,
-            ),
-            itemCount: FourCutLayout.values.length,
-            itemBuilder: (_, idx) {
-              final item = FourCutLayout.values[idx];
-              final selected = _layout == item;
-              return GestureDetector(
-                onTap: () => setState(() => _layout = item),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: selected ? accentColor : context.cardColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: selected ? accentColor : context.borderColor,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildGridMiniIcon(
-                        item,
-                        color: selected ? Colors.white : context.textSecondary,
-                      ),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: selected
-                                ? Colors.white
-                                : context.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+          _buildStudioLayoutGrid(
+            accentColor: accentColor,
+            isDiyTab: false,
+            onSelect: (item) => setState(() => _layout = item),
           ),
         ],
       ),
@@ -2321,66 +3817,102 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         children: [
           _buildCustomPhotoControls(accentColor),
           const SizedBox(height: 8),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-              childAspectRatio: 3.1,
-            ),
-            itemCount: FourCutLayout.values.length,
-            itemBuilder: (_, idx) {
-              final item = FourCutLayout.values[idx];
-              final selected = _layout == item;
-              return GestureDetector(
-                onTap: () => setState(() {
-                  _layout = item;
-                  _design = FourCutFrameDesign.customPhoto;
-                }),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? accentColor.withValues(alpha: 0.12)
-                        : context.bgColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: selected ? accentColor : context.borderColor,
-                      width: selected ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildGridMiniIcon(
-                        item,
-                        color: selected ? accentColor : context.textSecondary,
-                      ),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: selected
-                                ? accentColor
-                                : context.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+          _buildStudioLayoutGrid(
+            accentColor: accentColor,
+            isDiyTab: true,
+            onSelect: (item) => setState(() {
+              _layout = item;
+              _design = FourCutFrameDesign.customPhoto;
+            }),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildStudioLayoutGrid({
+    required Color accentColor,
+    required bool isDiyTab,
+    required ValueChanged<FourCutLayout> onSelect,
+  }) {
+    final showProBadges = context.watch<TicketBookProvider>().showProBadges;
+    return GridView.builder(
+      shrinkWrap: true,
+      clipBehavior: Clip.none,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 6,
+        childAspectRatio: 3.1,
+      ),
+      itemCount: FourCutLayout.values.length,
+      itemBuilder: (_, idx) {
+        final item = FourCutLayout.values[idx];
+        final selected = _layout == item;
+        final bgColor = isDiyTab
+            ? (selected ? accentColor.withValues(alpha: 0.12) : context.bgColor)
+            : (selected ? accentColor : context.cardColor);
+        final borderColor = selected ? accentColor : context.borderColor;
+        final fgColor = isDiyTab
+            ? (selected ? accentColor : context.textPrimary)
+            : (selected ? Colors.white : context.textPrimary);
+        final iconColor = isDiyTab
+            ? (selected ? accentColor : context.textSecondary)
+            : (selected ? Colors.white : context.textSecondary);
+
+        return GestureDetector(
+          onTap: () => onSelect(item),
+          child: Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: borderColor,
+                    width: isDiyTab && selected ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildGridMiniIcon(item, color: iconColor),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: isDiyTab || selected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          color: fgColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (showProBadges && item.isPro)
+                Positioned(
+                  top: -5,
+                  right: 4,
+                  child: _buildTierBadgePill(
+                    'PRO',
+                    bgColor: const Color(0xFF131D36),
+                    textColor: const Color(0xFFFCD34D),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -3236,9 +4768,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
 
     const categories = <({String id, String label})>[
       (id: 'all', label: '전체'),
+      (id: 'event', label: '시즌·이벤트'),
+      (id: 'fan', label: '직관 감성'),
+      (id: 'aesthetic', label: '다꾸 무드'),
+      (id: 'holiday', label: '홀리데이'),
       (id: 'meme', label: '야구 밈'),
       (id: 'stadium', label: '구장 뷰'),
-      (id: 'special', label: '다꾸·시즌'),
+      (id: 'special', label: '시즌·기타'),
       (id: 'basic', label: '기본'),
     ];
 
@@ -3256,6 +4792,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           builder: (sheetCtx) {
             return StatefulBuilder(
               builder: (sheetCtx, setSheetState) {
+                final showProBadges =
+                    sheetCtx.watch<TicketBookProvider>().showProBadges;
                 final designs = FourCutFrameDesign.values
                     .where((d) => d != FourCutFrameDesign.customPhoto)
                     .toList();
@@ -3384,6 +4922,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                               const SizedBox(height: 8),
                               GridView.builder(
                                 shrinkWrap: true,
+                                clipBehavior: Clip.none,
                                 physics: const NeverScrollableScrollPhysics(),
                                 gridDelegate:
                                     const SliverGridDelegateWithFixedCrossAxisCount(
@@ -3399,63 +4938,66 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                   return GestureDetector(
                                     onTap: () =>
                                         setSheetState(() => pendingLayout = g),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isSel
-                                            ? profile.softTint
-                                            : const Color(0xFFF8FAFC),
-                                        borderRadius: BorderRadius.circular(11),
-                                        border: Border.all(
-                                          color: isSel
-                                              ? accentColor
-                                              : const Color(0xFFE2E8F0),
-                                          width: isSel ? 1.8 : 1,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          _buildGridMiniIcon(
-                                            g,
-                                            color: isSel
-                                                ? accentColor
-                                                : const Color(0xFF94A3B8),
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
                                           ),
-                                          const SizedBox(width: 6),
-                                          Flexible(
-                                            child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
+                                          decoration: BoxDecoration(
+                                            color: isSel
+                                                ? profile.softTint
+                                                : const Color(0xFFF8FAFC),
+                                            borderRadius:
+                                                BorderRadius.circular(11),
+                                            border: Border.all(
+                                              color: isSel
+                                                  ? accentColor
+                                                  : const Color(0xFFE2E8F0),
+                                              width: isSel ? 1.8 : 1,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              _buildGridMiniIcon(
+                                                g,
+                                                color: isSel
+                                                    ? accentColor
+                                                    : const Color(0xFF94A3B8),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Flexible(
+                                                child: Text(
                                                   g.label,
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: const TextStyle(
-                                                    fontSize: 10.5,
+                                                    fontSize: 11,
                                                     fontWeight: FontWeight.w800,
                                                     color: Color(0xFF111827),
                                                   ),
                                                 ),
-                                                Text(
-                                                  g.subLabel,
-                                                  style: const TextStyle(
-                                                    fontSize: 9,
-                                                    color: Color(0xFF64748B),
-                                                  ),
-                                                ),
-                                              ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (showProBadges && g.isPro)
+                                          Positioned(
+                                            top: -4,
+                                            right: 4,
+                                            child: _buildTierBadgePill(
+                                              'PRO',
+                                              bgColor: const Color(0xFF131D36),
+                                              textColor:
+                                                  const Color(0xFFFCD34D),
                                             ),
                                           ),
-                                        ],
-                                      ),
+                                      ],
                                     ),
                                   );
                                 },
@@ -3502,11 +5044,12 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              Row(
-                                children: categories.map((cat) {
-                                  final isActive = selectedCat == cat.id;
-                                  return Expanded(
-                                    child: Padding(
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: categories.map((cat) {
+                                    final isActive = selectedCat == cat.id;
+                                    return Padding(
                                       padding: EdgeInsets.only(
                                         right: cat.id != 'basic' ? 6 : 0,
                                       ),
@@ -3516,6 +5059,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                         ),
                                         child: Container(
                                           height: 31,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 13,
+                                          ),
                                           alignment: Alignment.center,
                                           decoration: BoxDecoration(
                                             color: isActive
@@ -3532,8 +5078,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                           ),
                                           child: Text(
                                             cat.label,
+                                            maxLines: 1,
+                                            softWrap: false,
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: 11.5,
                                               fontWeight: FontWeight.w700,
                                               color: isActive
                                                   ? Colors.white
@@ -3542,9 +5090,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  );
-                                }).toList(),
+                                    );
+                                  }).toList(),
+                                ),
                               ),
                             ],
                           ),
@@ -3780,6 +5328,25 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                           ),
                                         ),
                                       ),
+                                      if (showProBadges &&
+                                          item.tier != FourCutTier.free)
+                                        Positioned(
+                                          top: 4,
+                                          right: isSelected ? 26 : 4,
+                                          child: _buildTierBadgePill(
+                                            item.tier == FourCutTier.pro
+                                                ? 'PRO'
+                                                : 'AD FREE',
+                                            bgColor:
+                                                item.tier == FourCutTier.pro
+                                                ? const Color(0xFF131D36)
+                                                : const Color(0xFFEEF2FF),
+                                            textColor:
+                                                item.tier == FourCutTier.pro
+                                                ? const Color(0xFFFCD34D)
+                                                : const Color(0xFF4338CA),
+                                          ),
+                                        ),
                                       if (isSelected)
                                         Positioned(
                                           top: 2,
@@ -3858,8 +5425,41 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         _layout = result.layout;
         _design = result.design;
         _opponentTeam = result.oppTeam;
+        final sc = result.design.seasonalDefaultCaption;
+        if (sc != null) {
+          _commentController.text = sc;
+        }
       });
     }
+  }
+
+  Widget _buildTierBadgePill(
+    String label, {
+    required Color bgColor,
+    required Color textColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 3,
+          ),
+        ],
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 7.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.3,
+          color: textColor,
+        ),
+      ),
+    );
   }
 
   void _showFrameZoomDialog(
@@ -4592,7 +6192,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     final isMemeDesign = design.isMeme;
     final isStadiumDesign = design.isStadium;
     final isSpecialDesign = design.isSpecialTheme;
-    final isLightFrame = design == FourCutFrameDesign.customPhoto
+    final specialSpec = design._specialSpec;
+    final isLightFrame = specialSpec != null
+        ? !specialSpec.isDark
+        : design == FourCutFrameDesign.customPhoto
         ? (customBgTint == _CustomPhotoTint.glass ||
               customBgTint == _CustomPhotoTint.cream)
         : !design.supportsBaseTone
@@ -4608,15 +6211,53 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                     _theme == FourCutTheme.cream ||
                     _theme == FourCutTheme.pastel)
               : (design != FourCutFrameDesign.nightLights &&
+                    design != FourCutFrameDesign.christmas &&
+                    design != FourCutFrameDesign.christmasSanta &&
                     _theme != FourCutTheme.dark))
         : (_theme == FourCutTheme.white ||
               _theme == FourCutTheme.cream ||
               _theme == FourCutTheme.pastel);
-    final fgColor = isLightFrame ? const Color(0xFF111827) : Colors.white;
+    final fgColor = specialSpec != null
+        ? specialSpec.fgColor
+        : design == FourCutFrameDesign.christmas
+        ? const Color(0xFFF6DFAF)
+        : (design == FourCutFrameDesign.christmasSanta
+              ? const Color(0xFFFFFBEB)
+              : (isLightFrame ? const Color(0xFF111827) : Colors.white));
     final isStrip = layout.isNarrowStrip;
 
     BoxDecoration frameDecoration;
-    if (isMemeDesign) {
+    if (specialSpec != null) {
+      final shadowList = isThumbnail
+          ? null
+          : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 24,
+                offset: const Offset(0, 12),
+              ),
+            ];
+      frameDecoration = BoxDecoration(
+        color: specialSpec.bgColors.length == 1
+            ? specialSpec.bgColors.first
+            : null,
+        gradient: specialSpec.bgColors.length > 1
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: specialSpec.bgColors,
+              )
+            : null,
+        borderRadius: BorderRadius.circular(specialSpec.radius),
+        border: specialSpec.outerBorderColor != null
+            ? Border.all(
+                color: specialSpec.outerBorderColor!,
+                width: specialSpec.outerBorderWidth,
+              )
+            : null,
+        boxShadow: shadowList,
+      );
+    } else if (isMemeDesign) {
       final isTinted =
           design == FourCutFrameDesign.bias ||
           design == FourCutFrameDesign.diehard;
@@ -4739,6 +6380,40 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
             ),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0xFFFCD34D)),
+            boxShadow: shadowList,
+          );
+          break;
+        case FourCutFrameDesign.winter:
+          frameDecoration = BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFEAF3FA), Color(0xFFC6DCF0)],
+            ),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF93C5FD)),
+            boxShadow: shadowList,
+          );
+          break;
+        case FourCutFrameDesign.christmas:
+          frameDecoration = BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF164431), Color(0xFF0D291D)],
+            ),
+            borderRadius: BorderRadius.circular(13),
+            boxShadow: shadowList,
+          );
+          break;
+        case FourCutFrameDesign.christmasSanta:
+          frameDecoration = BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFB91C1C), Color(0xFF7F1D1D)],
+            ),
+            borderRadius: BorderRadius.circular(13),
             boxShadow: shadowList,
           );
           break;
@@ -5072,7 +6747,18 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                 painter: _GridPaperPainter(tapeColor: teamColor),
               ),
             ),
-          ..._buildSpecialDecoOverlays(design),
+          if (specialSpec?.pattern == _SpecialFramePattern.gingham)
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(painter: _GinghamPatternPainter()),
+              ),
+            ),
+          if (specialSpec?.pattern == _SpecialFramePattern.fireworks)
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(painter: _FireworksGlowPainter()),
+              ),
+            ),
           if (showPhotoismStitches)
             Positioned.fill(
               child: IgnorePointer(
@@ -5082,45 +6768,106 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.all(13),
+            padding: EdgeInsets.fromLTRB(
+              specialSpec?.pattern == _SpecialFramePattern.film ? 19 : 13,
+              (design == FourCutFrameDesign.christmas ||
+                      design == FourCutFrameDesign.christmasSanta ||
+                      specialSpec != null)
+                  ? 16
+                  : 13,
+              specialSpec?.pattern == _SpecialFramePattern.film ? 19 : 13,
+              12,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (showLogoFreeHeader)
-                  _buildLogoFreeHeader(
-                    profile: profile,
-                    oppProfile: oppProfile,
-                    teamKor: team?.symplename ?? '두산',
-                    teamColor: teamColor,
-                    oppColor: oppColor,
-                    isStrip: isStrip,
-                    design: design,
-                  )
-                else
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: TeamWordmark(
-                          team: team,
-                          mode: _wordmarkMode,
-                          textColor: fgColor,
-                          compact: isStrip,
-                        ),
+                if (specialSpec?.pattern == _SpecialFramePattern.scoreboard) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
                       ),
-                      if (!isStrip)
-                        Text(
-                          _dateText ?? '2026.11.01',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: fgColor.withValues(alpha: 0.72),
+                    ),
+                    child: Text(
+                      'EXT · 11TH INNING · LIVE',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.courierPrime(
+                        fontSize: isStrip ? 8.5 : 9.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.4,
+                        color: const Color(0xFF38BDF8),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ] else if (specialSpec?.pattern ==
+                    _SpecialFramePattern.newspaper) ...[
+                  Container(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xFF44403C), width: 1.4),
+                      ),
+                    ),
+                    child: Text(
+                      'THE ILU BASEBALL DAILY',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.playfairDisplay(
+                        fontSize: isStrip ? 9.5 : 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.6,
+                        color: const Color(0xFF1C1917),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ] else if (design != FourCutFrameDesign.christmas &&
+                    design != FourCutFrameDesign.christmasSanta &&
+                    specialSpec == null) ...[
+                  if (showLogoFreeHeader)
+                    _buildLogoFreeHeader(
+                      profile: profile,
+                      oppProfile: oppProfile,
+                      teamKor: team?.symplename ?? '두산',
+                      teamColor: teamColor,
+                      oppColor: oppColor,
+                      isStrip: isStrip,
+                      design: design,
+                    )
+                  else
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: TeamWordmark(
+                            team: team,
+                            mode: _wordmarkMode,
+                            textColor: fgColor,
+                            compact: isStrip,
                           ),
                         ),
-                    ],
-                  ),
-                const SizedBox(height: 9),
+                        if (!isStrip)
+                          Text(
+                            (_dateText?.trim().isNotEmpty ?? false)
+                                ? _dateText!.trim()
+                                : _todayDateLabel(),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: fgColor.withValues(alpha: 0.72),
+                            ),
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: 9),
+                ],
 
                 // 4컷 사진 영역 + 말풍선 밈 오버레이 (컷 경계·가장자리만 사용)
                 _buildMemeOverlayStack(
@@ -5129,6 +6876,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                     fgColor,
                     overrideLayout: layout,
                     overrideDesign: design,
+                    isThumbnail: isThumbnail,
                   ),
                   profile: profile,
                   teamColor: teamColor,
@@ -5224,111 +6972,252 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                         ),
                       ),
                     Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: design.seasonalSubCaption != null
+                          ? CrossAxisAlignment.center
+                          : CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _buildMetaLine(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: fgColor.withValues(alpha: 0.78),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              _buildResultBadge(),
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                                color: fgColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        if (isStrip) ...[
-                          Text(
-                            _commentController.text.trim().isEmpty
-                                ? ' '
-                                : _commentController.text.trim(),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              color: fgColor,
-                            ),
-                          ),
-                          if (_selectedSticker.isNotEmpty) ...[
-                            const SizedBox(height: 5),
-                            _buildStickerPill(),
-                          ],
-                        ] else
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _commentController.text.trim().isEmpty
-                                      ? ' '
-                                      : _commentController.text.trim(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: fgColor,
+                        if (design.seasonalSubCaption != null) ...[
+                          if (specialSpec?.pattern ==
+                              _SpecialFramePattern.boarding)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: SizedBox(
+                                height: 1.5,
+                                width: double.infinity,
+                                child: CustomPaint(
+                                  painter: _DashedHLinePainter(
+                                    color: const Color(
+                                      0xFF10B981,
+                                    ).withValues(alpha: 0.65),
                                   ),
                                 ),
                               ),
-                              if (_selectedSticker.isNotEmpty) ...[
-                                const SizedBox(width: 6),
-                                _buildStickerPill(),
-                              ],
-                            ],
-                          ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.only(top: 6),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              top: BorderSide(
-                                color: fgColor.withValues(alpha: 0.16),
+                            )
+                          else
+                            const SizedBox(height: 2),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isStrip ? 20 : 28,
+                            ),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Builder(
+                                    builder: (context) {
+                                      const legacySeasonalCaptions = <String>{
+                                        'Spring Opening · 봄날의 직관',
+                                        'Summer Ocean · 여름 야구',
+                                        'Autumn Classic · 가을야구',
+                                        'Winter Stove · 겨울 기록',
+                                        'Merry Baseball · HOLIDAY',
+                                        'Ho Ho Baseball · SANTA',
+                                      };
+                                      final rawText = _commentController.text
+                                          .trim();
+                                      final displayText =
+                                          (overrideDesign != null &&
+                                                  overrideDesign != _design &&
+                                                  design.seasonalDefaultCaption !=
+                                                      null)
+                                              ? design.seasonalDefaultCaption!
+                                              : (rawText.isEmpty ||
+                                                    legacySeasonalCaptions
+                                                        .contains(rawText))
+                                              ? (design.seasonalDefaultCaption ??
+                                                    ' ')
+                                              : rawText;
+                                      final TextStyle titleStyle =
+                                          specialSpec?.pattern ==
+                                              _SpecialFramePattern.film
+                                          ? GoogleFonts.courierPrime(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: isStrip ? 11.5 : 13.0,
+                                              letterSpacing: 0.8,
+                                              color: fgColor,
+                                            )
+                                          : specialSpec?.pattern ==
+                                                _SpecialFramePattern.newspaper
+                                          ? GoogleFonts.playfairDisplay(
+                                              fontStyle: FontStyle.normal,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: isStrip ? 14.0 : 16.5,
+                                              height: 1.05,
+                                              color: fgColor,
+                                            )
+                                          : GoogleFonts.playfairDisplay(
+                                              fontStyle: FontStyle.italic,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: isStrip ? 14.5 : 17.0,
+                                              height: 1.05,
+                                              color: fgColor,
+                                            );
+                                      return Text(
+                                        displayText,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: titleStyle,
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    design.seasonalSubCaption!,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: isStrip ? 7.5 : 8.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.4,
+                                      color:
+                                          specialSpec?.subColor ??
+                                          fgColor.withValues(alpha: 0.88),
+                                    ),
+                                  ),
+                                  if (specialSpec?.pattern ==
+                                      _SpecialFramePattern.boarding) ...[
+                                    const SizedBox(height: 6),
+                                    const SizedBox(
+                                      width: 76,
+                                      height: 10,
+                                      child: CustomPaint(
+                                        painter: _ReceiptBarcodePainter(
+                                          barColor: Color(0xCC065F46),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  if (_selectedSticker.isNotEmpty) ...[
+                                    const SizedBox(height: 5),
+                                    _buildStickerPill(),
+                                  ],
+                                ],
                               ),
                             ),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'ILU BASEBALL FOUR-CUT',
+                          const SizedBox(height: 4),
+                        ] else ...[
+                          if (_hasLinkedMatchInfo) ...[
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _buildMetaLine(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: isStrip ? 8.5 : 9.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.6,
-                                      color: fgColor.withValues(alpha: 0.85),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: fgColor.withValues(alpha: 0.78),
+                                    ),
+                                  ),
+                                ),
+                                if (_buildResultBadge().isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    _buildResultBadge(),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                      color: fgColor,
                                     ),
                                   ),
                                 ],
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                          ],
+                          if (isStrip) ...[
+                            Text(
+                              (overrideDesign != null &&
+                                      overrideDesign != _design &&
+                                      design.seasonalDefaultCaption != null)
+                                  ? design.seasonalDefaultCaption!
+                                  : (_commentController.text.trim().isEmpty
+                                        ? (design.seasonalDefaultCaption ?? ' ')
+                                        : _commentController.text.trim()),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: fgColor,
                               ),
-                              if (!isStrip)
-                                Text(
-                                  'ILU APP',
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w700,
-                                    color: fgColor.withValues(alpha: 0.65),
+                            ),
+                            if (_selectedSticker.isNotEmpty) ...[
+                              const SizedBox(height: 5),
+                              _buildStickerPill(),
+                            ],
+                          ] else
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    (overrideDesign != null &&
+                                            overrideDesign != _design &&
+                                            design.seasonalDefaultCaption !=
+                                                null)
+                                        ? design.seasonalDefaultCaption!
+                                        : (_commentController.text
+                                                  .trim()
+                                                  .isEmpty
+                                              ? (design.seasonalDefaultCaption ??
+                                                    ' ')
+                                              : _commentController.text.trim()),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: fgColor,
+                                    ),
                                   ),
                                 ),
-                            ],
+                                if (_selectedSticker.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  _buildStickerPill(),
+                                ],
+                              ],
+                            ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.only(top: 6),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                top: BorderSide(
+                                  color: fgColor.withValues(alpha: 0.16),
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'ILU BASEBALL FOUR-CUT',
+                                      style: TextStyle(
+                                        fontSize: isStrip ? 8.5 : 9.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.6,
+                                        color: fgColor.withValues(alpha: 0.85),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (!isStrip)
+                                  Text(
+                                    'ILU APP',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: fgColor.withValues(alpha: 0.65),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ],
@@ -5336,6 +7225,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               ],
             ),
           ),
+          ..._buildSpecialDecoOverlays(design),
         ],
       ),
     );
@@ -5440,11 +7330,21 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     Color fgColor, {
     FourCutLayout? overrideLayout,
     FourCutFrameDesign? overrideDesign,
+    bool isThumbnail = false,
   }) {
     final layout = overrideLayout ?? _layout;
     final design = overrideDesign ?? _design;
-    final radius = design.isMeme
+    final spec = design._specialSpec;
+    final bool sharpCorner =
+        design.isMeme ||
+        spec?.pattern == _SpecialFramePattern.film ||
+        spec?.pattern == _SpecialFramePattern.newspaper;
+    final radius = sharpCorner
         ? 2.0
+        : design == FourCutFrameDesign.coquetteRibbon
+        ? 7.0
+        : spec != null
+        ? 5.0
         : design.isStadium || design == FourCutFrameDesign.signaturePosition
         ? 4.0
         : 9.0;
@@ -5454,7 +7354,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         return Column(
           children: [
             for (int i = 0; i < 3; i++) ...[
-              _buildCutSlot(i, height: 112, radius: design.isMeme ? 2.0 : 6.0),
+              _buildCutSlot(
+                i,
+                height: 112,
+                radius: sharpCorner ? 2.0 : (spec != null ? 5.0 : 6.0),
+                overrideDesign: design,
+                isThumbnail: isThumbnail,
+              ),
               if (i < 2) const SizedBox(height: 6),
             ],
           ],
@@ -5463,13 +7369,25 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         return Column(
           children: [
             for (int i = 0; i < 4; i++) ...[
-              _buildCutSlot(i, height: 92, radius: design.isMeme ? 2.0 : 8.0),
+              _buildCutSlot(
+                i,
+                height: 92,
+                radius: sharpCorner ? 2.0 : (spec != null ? 5.0 : 8.0),
+                overrideDesign: design,
+                isThumbnail: isThumbnail,
+              ),
               if (i < 3) const SizedBox(height: 6),
             ],
           ],
         );
       case FourCutLayout.grid:
-        return _build2x2Grid(height: 174, gap: 7, radius: radius);
+        return _build2x2Grid(
+          height: 174,
+          gap: 7,
+          radius: radius,
+          overrideDesign: design,
+          isThumbnail: isThumbnail,
+        );
       case FourCutLayout.grid2x3:
         return Column(
           children: [
@@ -5477,7 +7395,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               Row(
                 children: [
                   Expanded(
-                    child: _buildCutSlot(r * 2, height: 112, radius: radius),
+                    child: _buildCutSlot(
+                      r * 2,
+                      height: 112,
+                      radius: radius,
+                      overrideDesign: design,
+                      isThumbnail: isThumbnail,
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -5485,6 +7409,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                       r * 2 + 1,
                       height: 112,
                       radius: radius,
+                      overrideDesign: design,
+                      isThumbnail: isThumbnail,
                     ),
                   ),
                 ],
@@ -5494,7 +7420,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           ],
         );
       case FourCutLayout.landscape2x2:
-        return _build2x2Grid(height: 112, gap: 6, radius: radius);
+        return _build2x2Grid(
+          height: 112,
+          gap: 6,
+          radius: radius,
+          overrideDesign: design,
+          isThumbnail: isThumbnail,
+        );
       case FourCutLayout.landscape1plus3:
         return SizedBox(
           height: 204,
@@ -5502,22 +7434,50 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
             children: [
               Expanded(
                 flex: 10,
-                child: _buildCutSlot(0, height: 204, radius: radius),
+                child: _buildCutSlot(
+                  0,
+                  height: 204,
+                  radius: radius,
+                  overrideDesign: design,
+                  isThumbnail: isThumbnail,
+                ),
               ),
               const SizedBox(width: 6),
               Expanded(
                 flex: 12,
                 child: Column(
                   children: [
-                    Expanded(flex: 11, child: _buildCutSlot(1, radius: radius)),
+                    Expanded(
+                      flex: 11,
+                      child: _buildCutSlot(
+                        1,
+                        radius: radius,
+                        overrideDesign: design,
+                        isThumbnail: isThumbnail,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Expanded(
                       flex: 10,
                       child: Row(
                         children: [
-                          Expanded(child: _buildCutSlot(2, radius: radius)),
+                          Expanded(
+                            child: _buildCutSlot(
+                              2,
+                              radius: radius,
+                              overrideDesign: design,
+                              isThumbnail: isThumbnail,
+                            ),
+                          ),
                           const SizedBox(width: 6),
-                          Expanded(child: _buildCutSlot(3, radius: radius)),
+                          Expanded(
+                            child: _buildCutSlot(
+                              3,
+                              radius: radius,
+                              overrideDesign: design,
+                              isThumbnail: isThumbnail,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -5534,17 +7494,31 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     required double height,
     required double gap,
     required double radius,
+    FourCutFrameDesign? overrideDesign,
+    bool isThumbnail = false,
   }) {
     return Column(
       children: [
         Row(
           children: [
             Expanded(
-              child: _buildCutSlot(0, height: height, radius: radius),
+              child: _buildCutSlot(
+                0,
+                height: height,
+                radius: radius,
+                overrideDesign: overrideDesign,
+                isThumbnail: isThumbnail,
+              ),
             ),
             SizedBox(width: gap),
             Expanded(
-              child: _buildCutSlot(1, height: height, radius: radius),
+              child: _buildCutSlot(
+                1,
+                height: height,
+                radius: radius,
+                overrideDesign: overrideDesign,
+                isThumbnail: isThumbnail,
+              ),
             ),
           ],
         ),
@@ -5552,11 +7526,23 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         Row(
           children: [
             Expanded(
-              child: _buildCutSlot(2, height: height, radius: radius),
+              child: _buildCutSlot(
+                2,
+                height: height,
+                radius: radius,
+                overrideDesign: overrideDesign,
+                isThumbnail: isThumbnail,
+              ),
             ),
             SizedBox(width: gap),
             Expanded(
-              child: _buildCutSlot(3, height: height, radius: radius),
+              child: _buildCutSlot(
+                3,
+                height: height,
+                radius: radius,
+                overrideDesign: overrideDesign,
+                isThumbnail: isThumbnail,
+              ),
             ),
           ],
         ),
@@ -5564,8 +7550,24 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     );
   }
 
-  Widget _buildCutSlot(int index, {double? height, double radius = 9}) {
+  Widget _buildCutSlot(
+    int index, {
+    double? height,
+    double radius = 9,
+    FourCutFrameDesign? overrideDesign,
+    bool isThumbnail = false,
+  }) {
     final file = _photos[index];
+    final slotEdit = _slotEdits[index];
+    final bool hideGuides = _isExporting || isThumbnail;
+    final bool isSwapPicked = !hideGuides && _swapMode && _swapFirstIndex == index;
+    final activeDesign = overrideDesign ?? _design;
+    final specialSpec = activeDesign._specialSpec;
+    final bool isChristmasTree = activeDesign == FourCutFrameDesign.christmas;
+    final bool isChristmasSanta =
+        activeDesign == FourCutFrameDesign.christmasSanta;
+    final bool isChristmasLightSlot =
+        isChristmasTree || isChristmasSanta || specialSpec != null;
     const placeholders = [
       '경기장 전경',
       '유니폼 인증',
@@ -5574,10 +7576,22 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       '응원가 떼창',
       '직관 베스트',
     ];
-    final bool useCustomBorder = _design == FourCutFrameDesign.customPhoto;
+    final bool useCustomBorder = activeDesign == FourCutFrameDesign.customPhoto;
     final Color customTeamCol =
         _selectedTeam?.color ?? const Color(0xFF131D36);
-    final BoxBorder? slotBorder = useCustomBorder
+    final BoxBorder? slotBorder = specialSpec != null
+        ? Border.all(
+            color: specialSpec.slotBorderColor,
+            width: specialSpec.slotBorderWidth,
+          )
+        : isChristmasTree
+        ? Border.all(
+            color: const Color(0xFFDC2626).withValues(alpha: 0.55),
+            width: 1.3,
+          )
+        : isChristmasSanta
+        ? Border.all(color: const Color(0xFFFDE68A), width: 1.5)
+        : useCustomBorder
         ? switch (_customCutBorder) {
             _CustomCutBorder.white => Border.all(
               color: Colors.white,
@@ -5602,7 +7616,29 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     final bool hasCustomShadow =
         useCustomBorder && _customCutBorder == _CustomCutBorder.shadow;
     return GestureDetector(
-      onTap: () => _pickSinglePhoto(index),
+      onTap: () {
+        if (_swapMode) {
+          if (_swapFirstIndex == null) {
+            setState(() => _swapFirstIndex = index);
+          } else if (_swapFirstIndex == index) {
+            setState(() => _swapFirstIndex = null);
+          } else {
+            _swapCutSlots(_swapFirstIndex!, index);
+          }
+          return;
+        }
+        if (file != null) {
+          _showCutActionSheet(index);
+        } else {
+          _pickSinglePhoto(index);
+        }
+      },
+      onLongPress: () {
+        setState(() {
+          _swapMode = true;
+          _swapFirstIndex = index;
+        });
+      },
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
@@ -5621,7 +7657,14 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           height: height,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
-            gradient: file == null
+            color: file == null && specialSpec != null
+                ? specialSpec.emptySlotColor
+                : file == null && isChristmasTree
+                ? Colors.white.withValues(alpha: 0.88)
+                : (file == null && isChristmasSanta
+                      ? const Color(0xFFFFFBEB).withValues(alpha: 0.92)
+                      : null),
+            gradient: file == null && !isChristmasLightSlot
                 ? const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -5629,7 +7672,12 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                   )
                 : null,
           ),
-          foregroundDecoration: slotBorder != null
+          foregroundDecoration: isSwapPicked
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius),
+                  border: Border.all(color: const Color(0xFFF59E0B), width: 2.5),
+                )
+              : slotBorder != null
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(radius),
                   border: slotBorder,
@@ -5640,15 +7688,22 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           fit: StackFit.expand,
           children: [
             if (file != null)
-              Image.file(file, fit: BoxFit.cover)
+              buildTransformedCutImage(
+                file: file,
+                edit: slotEdit,
+                globalFilter: _globalFilter,
+                globalIntensity: _globalFilterIntensity,
+              )
             else if (_loadingSlots[index])
-              const Center(
+              Center(
                 child: SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white70,
+                    color: isChristmasLightSlot
+                        ? const Color(0xFF475569)
+                        : Colors.white70,
                   ),
                 ),
               )
@@ -5661,45 +7716,72 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: isChristmasLightSlot
+                            ? const Color(0xFF475569).withValues(alpha: 0.10)
+                            : Colors.white.withValues(alpha: 0.08),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.add_a_photo_outlined,
                         size: 16,
-                        color: Colors.white70,
+                        color: isChristmasLightSlot
+                            ? const Color(0xFF475569)
+                            : Colors.white70,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       placeholders[index],
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white70,
+                        color: isChristmasLightSlot
+                            ? const Color(0xFF475569)
+                            : Colors.white70,
                       ),
                     ),
                   ],
                 ),
               ),
-            Positioned(
-              top: 5,
-              left: 6,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.48),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '0${index + 1}',
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
+            if (!hideGuides)
+              Positioned(
+                top: 5,
+                left: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.48),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '0${index + 1}',
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
-            ),
+            if (!hideGuides && file != null && slotEdit.hasCrop)
+              Positioned(
+                bottom: 5,
+                right: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.90),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${slotEdit.scale.toStringAsFixed(1)}×',
+                    style: const TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
         ),
@@ -5708,6 +7790,122 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   }
 
   List<Widget> _buildSpecialDecoOverlays(FourCutFrameDesign design) {
+    final spec = design._specialSpec;
+    if (spec != null) {
+      return [
+        if (spec.innerBorderStyle == _InnerBorderStyle.solid)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(spec.innerRadius),
+                    border: Border.all(
+                      color: spec.innerBorderColor,
+                      width: spec.innerBorderWidth,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        else if (spec.innerBorderStyle == _InnerBorderStyle.dashed ||
+            spec.innerBorderStyle == _InnerBorderStyle.dotted)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: CustomPaint(
+                  painter: _DashedRRectBorderPainter(
+                    color: spec.innerBorderColor,
+                    radius: spec.innerRadius,
+                    strokeWidth: spec.innerBorderWidth,
+                    dashLen: spec.innerBorderStyle == _InnerBorderStyle.dotted
+                        ? 2.0
+                        : 5.0,
+                    gapLen: spec.innerBorderStyle == _InnerBorderStyle.dotted
+                        ? 3.0
+                        : 3.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (spec.pattern == _SpecialFramePattern.lace)
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 7,
+            child: IgnorePointer(
+              child: CustomPaint(painter: _ScallopedLacePainter()),
+            ),
+          ),
+        if (spec.pattern == _SpecialFramePattern.film) ...[
+          const Positioned(
+            top: 10,
+            bottom: 10,
+            left: 5,
+            width: 7,
+            child: IgnorePointer(
+              child: CustomPaint(painter: _FilmSprocketPainter()),
+            ),
+          ),
+          const Positioned(
+            top: 10,
+            bottom: 10,
+            right: 5,
+            width: 7,
+            child: IgnorePointer(
+              child: CustomPaint(painter: _FilmSprocketPainter()),
+            ),
+          ),
+        ],
+        for (final deco in spec.decos)
+          if (deco.align != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Align(
+                  alignment: deco.align!,
+                  child: deco.vectorType != null
+                      ? FourCutVectorDeco(
+                          type: deco.vectorType!,
+                          size: deco.fontSize,
+                        )
+                      : Text(
+                          deco.emoji,
+                          style: TextStyle(
+                            fontSize: deco.fontSize,
+                            color: deco.color,
+                          ),
+                        ),
+                ),
+              ),
+            )
+          else
+            Positioned(
+              top: deco.top,
+              bottom: deco.bottom,
+              left: deco.left,
+              right: deco.right,
+              child: IgnorePointer(
+                child: deco.vectorType != null
+                    ? FourCutVectorDeco(
+                        type: deco.vectorType!,
+                        size: deco.fontSize,
+                      )
+                    : Text(
+                        deco.emoji,
+                        style: TextStyle(
+                          fontSize: deco.fontSize,
+                          color: deco.color,
+                        ),
+                      ),
+              ),
+            ),
+      ];
+    }
     switch (design) {
       case FourCutFrameDesign.toploader:
         return const [
@@ -5728,52 +7926,378 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           ),
         ];
       case FourCutFrameDesign.springCherry:
-        return const [
-          Positioned(
+        return [
+          const Positioned(
+            top: 8,
+            left: 10,
+            child: Opacity(
+              opacity: 0.78,
+              child: Text('🌸', style: TextStyle(fontSize: 13)),
+            ),
+          ),
+          const Positioned(
             top: 8,
             right: 12,
             child: Text('🌸', style: TextStyle(fontSize: 16)),
           ),
-          Positioned(
+          const Positioned(
+            top: 95,
+            left: 3,
+            child: Opacity(
+              opacity: 0.70,
+              child: Text('🩷', style: TextStyle(fontSize: 10)),
+            ),
+          ),
+          const Positioned(
+            top: 150,
+            right: 3,
+            child: Opacity(
+              opacity: 0.75,
+              child: Text('🌸', style: TextStyle(fontSize: 12)),
+            ),
+          ),
+          const Positioned(
             bottom: 34,
             left: 10,
             child: Text('🌸', style: TextStyle(fontSize: 15)),
           ),
-          Positioned(
+          const Positioned(
             bottom: 36,
             right: 12,
             child: Text('🌷', style: TextStyle(fontSize: 15)),
           ),
         ];
       case FourCutFrameDesign.summerWater:
-        return const [
-          Positioned(
+        return [
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 28,
+            child: IgnorePointer(
+              child: CustomPaint(painter: _OceanWaveFramePainter()),
+            ),
+          ),
+          const Positioned(
+            top: 8,
+            left: 10,
+            child: Opacity(
+              opacity: 0.75,
+              child: Text('🫧', style: TextStyle(fontSize: 13)),
+            ),
+          ),
+          const Positioned(
             top: 8,
             right: 12,
-            child: Text('💦', style: TextStyle(fontSize: 16)),
+            child: Text('💦', style: TextStyle(fontSize: 15)),
           ),
-          Positioned(
+          const Positioned(
+            top: 120,
+            left: 3,
+            child: Opacity(
+              opacity: 0.7,
+              child: Text('✨', style: TextStyle(fontSize: 11)),
+            ),
+          ),
+          const Positioned(
+            top: 170,
+            right: 3,
+            child: Opacity(
+              opacity: 0.8,
+              child: Text('🐚', style: TextStyle(fontSize: 11)),
+            ),
+          ),
+          const Positioned(
             bottom: 34,
             left: 10,
-            child: Text('🧊', style: TextStyle(fontSize: 15)),
+            child: Text('🌊', style: TextStyle(fontSize: 15)),
           ),
-          Positioned(
+          const Positioned(
             bottom: 36,
             right: 12,
-            child: Text('🍉', style: TextStyle(fontSize: 15)),
+            child: Text('🍉', style: TextStyle(fontSize: 14)),
           ),
         ];
       case FourCutFrameDesign.autumnPostseason:
         return const [
           Positioned(
             top: 8,
+            left: 10,
+            child: Opacity(
+              opacity: 0.78,
+              child: Text('🍂', style: TextStyle(fontSize: 13)),
+            ),
+          ),
+          Positioned(
+            top: 8,
             right: 12,
             child: Text('🍁', style: TextStyle(fontSize: 16)),
+          ),
+          Positioned(
+            top: 110,
+            left: 3,
+            child: Opacity(
+              opacity: 0.72,
+              child: Text('🍁', style: TextStyle(fontSize: 12)),
+            ),
+          ),
+          Positioned(
+            top: 168,
+            right: 3,
+            child: Opacity(
+              opacity: 0.72,
+              child: Text('🍂', style: TextStyle(fontSize: 12)),
+            ),
           ),
           Positioned(
             bottom: 34,
             left: 10,
             child: Text('🏆', style: TextStyle(fontSize: 15)),
+          ),
+          Positioned(
+            bottom: 35,
+            right: 12,
+            child: Text('🍁', style: TextStyle(fontSize: 15)),
+          ),
+        ];
+      case FourCutFrameDesign.winter:
+        return const [
+          Positioned(
+            top: 7,
+            left: 8,
+            child: Opacity(
+              opacity: 0.78,
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CustomPaint(painter: SnowflakeCrystalPainter()),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 7,
+            right: 10,
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CustomPaint(painter: SnowflakeCrystalPainter()),
+            ),
+          ),
+          Positioned(
+            top: 108,
+            left: 3,
+            child: Opacity(
+              opacity: 0.65,
+              child: SizedBox(
+                width: 14,
+                height: 14,
+                child: CustomPaint(painter: SnowflakeCrystalPainter()),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 165,
+            right: 3,
+            child: Opacity(
+              opacity: 0.68,
+              child: SizedBox(
+                width: 15,
+                height: 15,
+                child: CustomPaint(painter: SnowflakeCrystalPainter()),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 34,
+            left: 10,
+            child: SizedBox(
+              width: 18,
+              height: 18,
+              child: CustomPaint(painter: SnowflakeCrystalPainter()),
+            ),
+          ),
+          Positioned(
+            bottom: 34,
+            right: 10,
+            child: Opacity(
+              opacity: 0.85,
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CustomPaint(painter: SnowflakeCrystalPainter()),
+              ),
+            ),
+          ),
+        ];
+      case FourCutFrameDesign.christmas:
+        return [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: const Color(0xFFF6DFAF).withValues(alpha: 0.38),
+                      width: 1.0,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: 14,
+            child: IgnorePointer(
+              child: ClipPath(
+                clipper: const _RibbonBookmarkClipper(),
+                child: Container(
+                  width: 14,
+                  height: 22,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFFDC2626), Color(0xFF991B1B)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 5,
+            child: IgnorePointer(
+              child: CustomPaint(painter: _CandyCaneStripPainter()),
+            ),
+          ),
+          const Positioned(
+            top: 6,
+            left: 8,
+            child: IgnorePointer(
+              child: FourCutVectorDeco(
+                type: FourCutVectorDecoType.hollyBerry,
+                size: 16,
+              ),
+            ),
+          ),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment(-0.99, -0.10),
+                child: Text('🔔', style: TextStyle(fontSize: 11)),
+              ),
+            ),
+          ),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment(0.99, 0.16),
+                child: Text('🍬', style: TextStyle(fontSize: 11)),
+              ),
+            ),
+          ),
+          const Positioned(
+            bottom: 22,
+            left: 8,
+            child: IgnorePointer(
+              child: FourCutVectorDeco(
+                type: FourCutVectorDecoType.christmasTree,
+                size: 19,
+              ),
+            ),
+          ),
+          const Positioned(
+            bottom: 22,
+            right: 8,
+            child: IgnorePointer(
+              child: FourCutVectorDeco(
+                type: FourCutVectorDecoType.giftBox,
+                size: 17,
+              ),
+            ),
+          ),
+        ];
+      case FourCutFrameDesign.christmasSanta:
+        return [
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 5,
+            child: IgnorePointer(child: ColoredBox(color: Color(0xFFFFF7ED))),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: CustomPaint(
+                  painter: _DashedRRectBorderPainter(
+                    color: const Color(0xFFFEF3C7).withValues(alpha: 0.52),
+                    radius: 8,
+                    strokeWidth: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 5,
+            child: IgnorePointer(
+              child: CustomPaint(painter: _CandyCaneStripPainter()),
+            ),
+          ),
+          const Positioned(
+            top: 7,
+            left: 8,
+            child: IgnorePointer(
+              child: Text('🎅', style: TextStyle(fontSize: 14)),
+            ),
+          ),
+          const Positioned(
+            top: 7,
+            right: 8,
+            child: IgnorePointer(
+              child: Text('❄️', style: TextStyle(fontSize: 13)),
+            ),
+          ),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment(-0.99, -0.10),
+                child: Text('🍬', style: TextStyle(fontSize: 11)),
+              ),
+            ),
+          ),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment(0.99, 0.16),
+                child: Text('🧦', style: TextStyle(fontSize: 11)),
+              ),
+            ),
+          ),
+          const Positioned(
+            bottom: 22,
+            left: 8,
+            child: IgnorePointer(
+              child: Text('🦌', style: TextStyle(fontSize: 15)),
+            ),
+          ),
+          const Positioned(
+            bottom: 22,
+            right: 8,
+            child: IgnorePointer(
+              child: Text('🎁', style: TextStyle(fontSize: 15)),
+            ),
           ),
         ];
       case FourCutFrameDesign.nightLights:
@@ -5820,6 +8344,15 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         break;
       case FourCutFrameDesign.autumnPostseason:
         leftLabel = '🍁 AUTUMN BASEBALL';
+        break;
+      case FourCutFrameDesign.winter:
+        leftLabel = '❄️ WINTER STOVE';
+        break;
+      case FourCutFrameDesign.christmas:
+        leftLabel = '🎄 MERRY BASEBALL';
+        break;
+      case FourCutFrameDesign.christmasSanta:
+        leftLabel = '🎅 SANTA EDITION';
         break;
       case FourCutFrameDesign.nightLights:
         leftLabel = '🌙 NIGHT GAME';
@@ -5873,8 +8406,16 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           ),
         ),
         const SizedBox(width: 6),
-        if (_badgeStyle != _TopBadgeStyle.hidden ||
-            design == FourCutFrameDesign.splitRival)
+        if (!const {
+              FourCutFrameDesign.springCherry,
+              FourCutFrameDesign.summerWater,
+              FourCutFrameDesign.autumnPostseason,
+              FourCutFrameDesign.winter,
+              FourCutFrameDesign.christmas,
+              FourCutFrameDesign.christmasSanta,
+            }.contains(design) &&
+            (_badgeStyle != _TopBadgeStyle.hidden ||
+                design == FourCutFrameDesign.splitRival))
           Container(
             padding: EdgeInsets.symmetric(
               horizontal: isStrip ? 6 : 8,
@@ -6262,10 +8803,12 @@ class _GridPaperPainter extends CustomPainter {
 }
 
 class _ReceiptBarcodePainter extends CustomPainter {
+  final Color barColor;
+  const _ReceiptBarcodePainter({this.barColor = const Color(0xD6111827)});
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF111827).withValues(alpha: 0.84);
+    final paint = Paint()..color = barColor;
     const widths = [2.0, 1.0, 3.0, 1.5, 2.5, 1.0, 2.0, 3.5, 1.0, 2.0];
     double x = 0;
     int i = 0;
@@ -6274,6 +8817,206 @@ class _ReceiptBarcodePainter extends CustomPainter {
       canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint);
       x += w + (i.isEven ? 2.0 : 3.2);
       i++;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReceiptBarcodePainter oldDelegate) =>
+      oldDelegate.barColor != barColor;
+}
+
+class _CandyCaneStripPainter extends CustomPainter {
+  const _CandyCaneStripPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final redPaint = Paint()..color = const Color(0xFFDC2626);
+    final creamPaint = Paint()..color = const Color(0xFFFFF7ED);
+    canvas.drawRect(Offset.zero & size, creamPaint);
+    const stripeW = 8.0;
+    for (double x = -size.height; x < size.width + size.height; x += stripeW * 2) {
+      final path = Path()
+        ..moveTo(x, size.height)
+        ..lineTo(x + stripeW, size.height)
+        ..lineTo(x + stripeW + size.height, 0)
+        ..lineTo(x + size.height, 0)
+        ..close();
+      canvas.drawPath(path, redPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _RibbonBookmarkClipper extends CustomClipper<Path> {
+  const _RibbonBookmarkClipper();
+
+  @override
+  Path getClip(Size size) {
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(size.width * 0.5, size.height * 0.76)
+      ..lineTo(0, size.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+class _DashedRRectBorderPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+  final double strokeWidth;
+  final double dashLen;
+  final double gapLen;
+
+  const _DashedRRectBorderPainter({
+    required this.color,
+    this.radius = 8,
+    this.strokeWidth = 1.2,
+    this.dashLen = 5.0,
+    this.gapLen = 3.5,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final path = Path()..addRRect(rrect);
+    for (final metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final next = (distance + dashLen).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashLen + gapLen;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRRectBorderPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.radius != radius ||
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.dashLen != dashLen ||
+      oldDelegate.gapLen != gapLen;
+}
+
+class _DashedHLinePainter extends CustomPainter {
+  final Color color;
+  const _DashedHLinePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.3;
+    const dash = 5.0;
+    const gap = 4.0;
+    double x = 0;
+    while (x < size.width) {
+      final end = (x + dash).clamp(0.0, size.width);
+      canvas.drawLine(
+        Offset(x, size.height * 0.5),
+        Offset(end, size.height * 0.5),
+        paint,
+      );
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedHLinePainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _GinghamPatternPainter extends CustomPainter {
+  const _GinghamPatternPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0x24F43F5E);
+    const step = 18.0;
+    const bar = 9.0;
+    for (double x = 0; x < size.width; x += step) {
+      canvas.drawRect(Rect.fromLTWH(x, 0, bar, size.height), paint);
+    }
+    for (double y = 0; y < size.height; y += step) {
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, bar), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _FireworksGlowPainter extends CustomPainter {
+  const _FireworksGlowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final goldGlow = Paint()
+      ..shader = ui.Gradient.radial(
+        Offset(size.width * 0.22, size.height * 0.18),
+        size.width * 0.42,
+        [const Color(0x47FBBF24), const Color(0x00FBBF24)],
+      );
+    final pinkGlow = Paint()
+      ..shader = ui.Gradient.radial(
+        Offset(size.width * 0.82, size.height * 0.72),
+        size.width * 0.44,
+        [const Color(0x3DF472B6), const Color(0x00F472B6)],
+      );
+    canvas.drawRect(Offset.zero & size, goldGlow);
+    canvas.drawRect(Offset.zero & size, pinkGlow);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _FilmSprocketPainter extends CustomPainter {
+  const _FilmSprocketPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0xB8F4F4F5);
+    const holeH = 7.0;
+    const gap = 6.0;
+    for (double y = 0; y < size.height; y += holeH + gap) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, y, size.width, holeH),
+          const Radius.circular(1.5),
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _ScallopedLacePainter extends CustomPainter {
+  const _ScallopedLacePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0xFFFFFFFF);
+    const r = 6.0;
+    for (double x = r; x < size.width + r; x += r * 2) {
+      canvas.drawCircle(Offset(x, 0), r, paint);
     }
   }
 
@@ -6424,4 +9167,39 @@ class _JerseyTopperPainter extends CustomPainter {
       oldDelegate.isAway != isAway ||
       oldDelegate.jerseyName != jerseyName ||
       oldDelegate.jerseyNumber != jerseyNumber;
+}
+
+class _OceanWaveFramePainter extends CustomPainter {
+  const _OceanWaveFramePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final wave1 = Path()
+      ..moveTo(0, h * 0.45)
+      ..quadraticBezierTo(w * 0.25, h * 0.1, w * 0.5, h * 0.45)
+      ..quadraticBezierTo(w * 0.75, h * 0.8, w, h * 0.45)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      wave1,
+      Paint()..color = const Color(0xFF38BDF8).withValues(alpha: 0.26),
+    );
+    final wave2 = Path()
+      ..moveTo(0, h * 0.65)
+      ..quadraticBezierTo(w * 0.25, h * 0.35, w * 0.5, h * 0.65)
+      ..quadraticBezierTo(w * 0.75, h * 0.95, w, h * 0.65)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      wave2,
+      Paint()..color = const Color(0xFF0284C7).withValues(alpha: 0.22),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

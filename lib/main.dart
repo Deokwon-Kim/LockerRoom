@@ -43,6 +43,7 @@ import 'package:lockerroom/provider/feed_edit_provider.dart';
 import 'package:lockerroom/provider/feed_provider.dart';
 import 'package:lockerroom/provider/follow_provider.dart';
 import 'package:lockerroom/provider/food_store_provider.dart';
+import 'package:lockerroom/provider/four_cut_archive_provider.dart';
 import 'package:lockerroom/provider/seat_view_provider.dart';
 import 'package:lockerroom/provider/team_news_provider.dart';
 import 'package:lockerroom/provider/intution_record_list_provider.dart';
@@ -201,6 +202,7 @@ Future<void> main() async {
             create: (context) => IntutionRecordListProvider(),
           ),
           ChangeNotifierProvider(create: (context) => TicketBookProvider()),
+          ChangeNotifierProvider(create: (context) => FourCutArchiveProvider()),
           ChangeNotifierProvider(create: (context) => NotificationProvider()),
           ChangeNotifierProvider(create: (context) => BlockProvider(repo)),
           ChangeNotifierProvider(
