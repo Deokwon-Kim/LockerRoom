@@ -46,7 +46,8 @@ class _WinRatePageState extends State<WinRatePage> {
     required int visitedStadiumCount,
   }) {
     if (records.length < RecapUnlockOverlay.minGamesToUnlock) return;
-    final key = '${selectedYear ?? 'all'}_${records.length}_$visitedStadiumCount';
+    final key =
+        '${selectedYear ?? 'all'}_${records.length}_$visitedStadiumCount';
     if (_lastRecapTriggerCheckKey == key) return;
     _lastRecapTriggerCheckKey = key;
 
@@ -89,6 +90,7 @@ class _WinRatePageState extends State<WinRatePage> {
       );
     });
   }
+
   @override
   Widget build(BuildContext context) {
     final userProvider = Provider.of<UserProvider>(context);
@@ -668,8 +670,10 @@ class _WinRatePageState extends State<WinRatePage> {
 
     if (totalGames < RecapUnlockOverlay.minGamesToUnlock) {
       final remaining = RecapUnlockOverlay.minGamesToUnlock - totalGames;
-      final progress =
-          (totalGames / RecapUnlockOverlay.minGamesToUnlock).clamp(0.0, 1.0);
+      final progress = (totalGames / RecapUnlockOverlay.minGamesToUnlock).clamp(
+        0.0,
+        1.0,
+      );
       return GestureDetector(
         onTap: () {
           toastification.show(
@@ -1281,16 +1285,23 @@ class _WinRatePageState extends State<WinRatePage> {
                     final oppTeam = (g['oppTeam'] as String?) ?? '';
 
                     String label = '무';
-                    Color badgeColor = GRAYSCALE_LABEL_500;
+                    Color badgeColor = context.isDarkMode
+                        ? const Color(0xFF94A3B8)
+                        : GRAYSCALE_LABEL_500;
                     if (my != null && opp != null) {
                       if (my > opp) {
                         label = '승';
-                        badgeColor = BUTTON;
+                        badgeColor = context.isDarkMode
+                            ? const Color(0xFF3B82F6)
+                            : BUTTON;
                       } else if (my < opp) {
                         label = '패';
                         badgeColor = Colors.redAccent;
                       }
                     }
+                    final pastTextColor = (label == '승' && context.isDarkMode)
+                        ? const Color(0xFF60A5FA)
+                        : badgeColor;
 
                     return Padding(
                       padding: const EdgeInsets.only(right: 10),
@@ -1303,11 +1314,13 @@ class _WinRatePageState extends State<WinRatePage> {
                             decoration: BoxDecoration(
                               color: isLatest
                                   ? badgeColor
-                                  : badgeColor.withOpacity(0.15),
+                                  : badgeColor.withValues(
+                                      alpha: context.isDarkMode ? 0.24 : 0.15,
+                                    ),
                               shape: BoxShape.circle,
                               border: isLatest
                                   ? Border.all(
-                                      color: badgeColor.withOpacity(0.4),
+                                      color: badgeColor.withValues(alpha: 0.45),
                                       width: 2,
                                     )
                                   : null,
@@ -1317,7 +1330,7 @@ class _WinRatePageState extends State<WinRatePage> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: isLatest ? WHITE : badgeColor,
+                                color: isLatest ? WHITE : pastTextColor,
                               ),
                             ),
                           ),
@@ -1511,7 +1524,9 @@ class _WinRatePageState extends State<WinRatePage> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: BUTTON.withOpacity(0.12),
+                        color: context.isDarkMode
+                            ? const Color(0xFF3B82F6).withValues(alpha: 0.22)
+                            : BUTTON.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -1519,7 +1534,9 @@ class _WinRatePageState extends State<WinRatePage> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: BUTTON,
+                          color: context.isDarkMode
+                              ? const Color(0xFF60A5FA)
+                              : BUTTON,
                         ),
                       ),
                     ),
@@ -1905,7 +1922,7 @@ class _WinRatePageState extends State<WinRatePage> {
             ),
             ShareOption(
               icon: Icons.post_add,
-              iconColor: BUTTON,
+              iconColor: context.isDarkMode ? const Color(0xFF60A5FA) : BUTTON,
               title: '게시물로 공유',
               subtitle: 'Feed에 올리기',
               onTap: () {
