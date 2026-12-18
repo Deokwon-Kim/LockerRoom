@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
+import 'package:lockerroom/page/setting/dev_insights_page.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/provider/social_login_provider.dart';
 import 'package:lockerroom/provider/feed_provider.dart';
@@ -177,7 +178,16 @@ class CustormerCenterPage extends StatelessWidget {
                   text: 'Apple 기존 데이터 이관',
                   onTap: () => _showAppleMigrationDialog(context, currentUser),
                 ),
-              if (isAdminDev)
+              if (isAdminDev) ...[
+                _buildSettingItem(
+                  text: '📊 개발자 통합 통계 (디자인·퀴즈·직관)',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DevInsightsPage(),
+                    ),
+                  ),
+                ),
                 _buildSettingItem(
                   text: '🛠️ 관리자 수동 이관 (Apple)',
                   onTap: () => _showAdminManualMigrationDialog(
@@ -185,6 +195,7 @@ class CustormerCenterPage extends StatelessWidget {
                     currentUser?.uid ?? '',
                   ),
                 ),
+              ],
             ],
           ),
         ),

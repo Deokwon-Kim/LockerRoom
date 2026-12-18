@@ -17,6 +17,7 @@ import 'package:lockerroom/provider/quiz_ranking_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
 import 'package:lockerroom/services/daily_routine_service.dart';
+import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/utils/quiz_tier_utils.dart';
 import 'package:lockerroom/widgets/quiz_ranking_widget.dart';
@@ -75,6 +76,32 @@ class _QuizResultPageState extends State<QuizResultPage>
         name: 'quiz_complete',
         parameters: {'score': widget.result.score},
       );
+      final modeKey = widget.result.mode.trim().isEmpty
+          ? 'normal'
+          : widget.result.mode;
+      final modeLabel = modeKey == 'threeOut'
+          ? '서바이벌 모드'
+          : (modeKey == 'review' ? '오답 복습 모드' : '일반 퀴즈');
+      await DevAnalyticsService.instance.logUsage(
+        category: 'quiz_mode',
+        key: modeKey,
+        label: modeLabel,
+      );
+      if (widget.result.category.trim().isNotEmpty) {
+        await DevAnalyticsService.instance.logUsage(
+          category: 'quiz_category',
+          key: widget.result.category,
+          label: widget.result.category,
+        );
+      }
+      final teamName = widget.result.teamName?.trim() ?? '';
+      if (teamName.isNotEmpty) {
+        await DevAnalyticsService.instance.logUsage(
+          category: 'quiz_team',
+          key: teamName,
+          label: teamName,
+        );
+      }
     });
 
     _animationController = AnimationController(
