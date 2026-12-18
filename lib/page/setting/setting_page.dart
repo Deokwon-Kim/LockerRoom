@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_list_page.dart';
 import 'package:lockerroom/page/team_select_page.dart';
 import 'package:lockerroom/provider/follow_provider.dart';
@@ -417,6 +418,31 @@ class SettingPage extends StatelessWidget {
                                     ),
                                   );
                                 },
+                                icon: Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  color: context.textPrimary,
+                                  size: 16,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              FourCutArchivePage.openEntry(context),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '내 네컷 보관함',
+                                style: TextStyle(
+                                  color: context.textPrimary,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () =>
+                                    FourCutArchivePage.openEntry(context),
                                 icon: Icon(
                                   Icons.arrow_forward_ios_rounded,
                                   color: context.textPrimary,

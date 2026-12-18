@@ -6,7 +6,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/attendance_model.dart';
 import 'package:lockerroom/page/intution_record/_record_card.dart';
 import 'package:lockerroom/page/intution_record/_ticket_stub_tile.dart';
-import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
+import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
 import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_detail_page.dart';
 import 'package:lockerroom/page/intution_record/ticket_book_page.dart';
@@ -120,6 +120,15 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           actions: [
+            IconButton(
+              tooltip: '네컷 보관함',
+              onPressed: () => FourCutArchivePage.openEntry(context),
+              icon: Icon(
+                Icons.collections_bookmark_outlined,
+                size: 22,
+                color: context.textPrimary,
+              ),
+            ),
             IconButton(
               tooltip: '직관 티켓북',
               onPressed: () {
@@ -495,12 +504,9 @@ class _CreativeStudioStrip extends StatelessWidget {
       (
         emoji: '🎞️',
         title: '야구네컷',
-        sub: '네컷 촬영',
+        sub: '네컷 보관함',
         tint: const Color(0xFFF3E8FF),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const BaseballFourCutStudioPage()),
-        ),
+        onTap: () => FourCutArchivePage.openEntry(context),
       ),
     ];
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
+import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
 import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart';
 import 'package:lockerroom/page/intution_record/ticker_camera_scan_page.dart';
@@ -234,6 +235,45 @@ void showAddIntutionOptionsSheet(BuildContext context) {
                       builder: (_) => const BaseballFourCutStudioPage(),
                     ),
                   );
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: sheetContext.isDarkMode
+                        ? const Color(0xFF065F46).withValues(alpha: 0.35)
+                        : const Color(0xFFECFDF5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.collections_bookmark_outlined,
+                    color: sheetContext.isDarkMode
+                        ? const Color(0xFF6EE7B7)
+                        : const Color(0xFF047857),
+                  ),
+                ),
+                title: Text(
+                  '내 네컷 보관함',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: sheetContext.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  '저장한 야구 네컷 모아보기 · 다시 꾸미기',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: sheetContext.textSecondary,
+                  ),
+                ),
+                trailing: Icon(
+                  Icons.chevron_right,
+                  color: sheetContext.textMuted,
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  FourCutArchivePage.openEntry(context);
                 },
               ),
             ],

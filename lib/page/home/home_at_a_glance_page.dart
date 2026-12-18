@@ -14,7 +14,7 @@ import 'package:lockerroom/model/baseball_memo_book_model.dart';
 import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/model/ticket_book_theme_config.dart';
-import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
+import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
 import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dart';
 import 'package:lockerroom/page/intution_record/ticket_book_page.dart';
 import 'package:lockerroom/page/intution_record/ticker_camera_scan_page.dart';
@@ -23,6 +23,7 @@ import 'package:lockerroom/page/intution_record/widgets/baseball_memo_book_cover
 import 'package:lockerroom/page/intution_record/widgets/binder_cover_artwork.dart';
 import 'package:lockerroom/page/quiz/quiz_loby_page.dart';
 import 'package:lockerroom/provider/feed_provider.dart';
+import 'package:lockerroom/provider/four_cut_archive_provider.dart';
 import 'package:lockerroom/provider/meetup_provider.dart';
 import 'package:lockerroom/provider/notification_provider.dart';
 import 'package:lockerroom/provider/quiz_ranking_provider.dart';
@@ -1147,6 +1148,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
   /// ③ 포토제닉 4열 크리에이티브 허브 (실제 디자인 축소 프리뷰 타일)
   Widget _buildCreativeHub() {
     final selectedTeam = context.watch<TeamProvider>().selectedTeam;
+    final fourCutCount = context.watch<FourCutArchiveProvider>().count;
     final teamColor = selectedTeam?.color ?? widget.teamModel.color;
     final teamName = selectedTeam?.symplename ?? widget.teamModel.symplename;
     final items = [
@@ -1164,11 +1166,8 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
         preview: _miniFourCutPreview(teamColor, teamName),
         bg: null as Color?,
         title: '야구네컷',
-        sub: '네컷 촬영',
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const BaseballFourCutStudioPage()),
-        ),
+        sub: fourCutCount > 0 ? '$fourCutCount장 보관' : '네컷 보관함',
+        onTap: () => FourCutArchivePage.openEntry(context),
       ),
       (
         preview: _miniPhotoBookPreview(teamColor, teamName),
