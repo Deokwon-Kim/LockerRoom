@@ -64,6 +64,8 @@ class _TicketBookPageState extends State<TicketBookPage>
   int _uploadDoneCount = 0;
   int? _uploadingSlotIndex;
   bool _gridProUnlocked = false;
+  bool get _isGridUnlocked =>
+      _gridProUnlocked || context.read<TicketBookProvider>().gridProUnlocked;
 
   TicketBookModel? _flipFrontTicket;
   TicketBookModel? _flipBackTicket;
@@ -292,7 +294,7 @@ class _TicketBookPageState extends State<TicketBookPage>
     if (!_isPhotoBook &&
         themeConfig.ticketGridMode == TicketGridMode.grid4x4 &&
         (_spreadIdx + 1) * 8 >= 16 &&
-        !_gridProUnlocked) {
+        !_isGridUnlocked) {
       final ok = await _ensureGridProUnlocked('4×4 포켓 17장 이상 무제한 확장');
       if (!ok || !mounted) return;
     }
@@ -2563,10 +2565,13 @@ class _TicketBookPageState extends State<TicketBookPage>
   }
 
   Future<void> _loadGridProUnlock() async {
+    final providerUnlocked = context.read<TicketBookProvider>().gridProUnlocked;
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
-      _gridProUnlocked = prefs.getBool('ilu_ticket_grid_pro_unlocked') ?? false;
+      _gridProUnlocked =
+          providerUnlocked ||
+          (prefs.getBool('ilu_ticket_grid_pro_unlocked') ?? false);
     });
   }
 
@@ -2772,7 +2777,7 @@ class _TicketBookPageState extends State<TicketBookPage>
   }
 
   Future<bool> _ensureGridProUnlocked(String featureName) async {
-    if (_gridProUnlocked) return true;
+    if (_isGridUnlocked) return true;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -2810,8 +2815,7 @@ class _TicketBookPageState extends State<TicketBookPage>
       );
       return false;
     }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('ilu_ticket_grid_pro_unlocked', true);
+    await context.read<TicketBookProvider>().unlockGridPro();
     if (mounted) {
       setState(() => _gridProUnlocked = true);
       toastification.show(
@@ -3395,7 +3399,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                     ),
                     FilledButton.icon(
                       onPressed: () async {
-                        if (!_gridProUnlocked) {
+                        if (!_isGridUnlocked) {
                           final ok = await _ensureGridProUnlocked(
                             '4×2 티켓북 한 장 저장',
                           );
@@ -3423,7 +3427,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                         ),
                       ),
                       icon: Icon(
-                        _gridProUnlocked
+                        _isGridUnlocked
                             ? Icons.download_rounded
                             : Icons.play_circle_outline_rounded,
                         size: 15,
@@ -3820,7 +3824,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                     const SizedBox(width: 6),
                     OutlinedButton(
                       onPressed: () async {
-                        if (!_gridProUnlocked && safePage == 0) {
+                        if (!_isGridUnlocked && safePage == 0) {
                           final ok = await _ensureGridProUnlocked(
                             '4×4 포켓 17장 이상 무제한 확장',
                           );
@@ -3840,7 +3844,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                         ),
                       ),
                       child: Text(
-                        !_gridProUnlocked && safePage == 0
+                        !_isGridUnlocked && safePage == 0
                             ? '다음 시트 🔓'
                             : '다음 ›',
                         style: const TextStyle(
@@ -3854,7 +3858,7 @@ class _TicketBookPageState extends State<TicketBookPage>
               ),
               FilledButton.icon(
                 onPressed: () async {
-                  if (!_gridProUnlocked) {
+                  if (!_isGridUnlocked) {
                     final ok = await _ensureGridProUnlocked('4×4 티켓북 한 장 저장');
                     if (!ok || !mounted) return;
                   }
@@ -3880,7 +3884,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                   ),
                 ),
                 icon: Icon(
-                  _gridProUnlocked
+                  _isGridUnlocked
                       ? Icons.download_rounded
                       : Icons.play_circle_outline_rounded,
                   size: 15,
@@ -6471,6 +6475,33 @@ class _BinderSpine extends StatelessWidget {
   }
 }
 
+Widget _buildTicketBookDiyBackground(String? path) {
+  const fallback = DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFFDE68A), Color(0xFFFCA5A5), Color(0xFF93C5FD)],
+      ),
+    ),
+  );
+  final trimmed = path?.trim() ?? '';
+  if (trimmed.isEmpty) return fallback;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return CachedNetworkImage(
+      imageUrl: trimmed,
+      fit: BoxFit.cover,
+      placeholder: (_, _) => fallback,
+      errorWidget: (_, _, _) => fallback,
+    );
+  }
+  final file = File(trimmed);
+  if (file.existsSync()) {
+    return Image.file(file, fit: BoxFit.cover);
+  }
+  return fallback;
+}
+
 class _PageLeaf extends StatelessWidget {
   final TicketBookModel? ticket;
   final int pageNum;
@@ -6547,26 +6578,7 @@ class _PageLeaf extends StatelessWidget {
                     sigmaX: themeConfig.photoDiyBlur,
                     sigmaY: themeConfig.photoDiyBlur,
                   ),
-                  child:
-                      (themeConfig.photoDiyBgPath != null &&
-                          File(themeConfig.photoDiyBgPath!).existsSync())
-                      ? Image.file(
-                          File(themeConfig.photoDiyBgPath!),
-                          fit: BoxFit.cover,
-                        )
-                      : const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color(0xFFFDE68A),
-                                Color(0xFFFCA5A5),
-                                Color(0xFF93C5FD),
-                              ],
-                            ),
-                          ),
-                        ),
+                  child: _buildTicketBookDiyBackground(themeConfig.photoDiyBgPath),
                 ),
               ),
               Positioned.fill(

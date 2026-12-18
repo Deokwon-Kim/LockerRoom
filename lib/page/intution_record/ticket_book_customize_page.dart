@@ -116,6 +116,42 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
     super.dispose();
   }
 
+  bool _hasDiyBg(String? path) {
+    final trimmed = path?.trim() ?? '';
+    if (trimmed.isEmpty) return false;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return true;
+    }
+    return File(trimmed).existsSync();
+  }
+
+  Widget _buildDiyBgImage(String? path) {
+    const fallback = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFDE68A), Color(0xFFFCA5A5), Color(0xFF93C5FD)],
+        ),
+      ),
+    );
+    final trimmed = path?.trim() ?? '';
+    if (trimmed.isEmpty) return fallback;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return CachedNetworkImage(
+        imageUrl: trimmed,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => fallback,
+        errorWidget: (_, _, _) => fallback,
+      );
+    }
+    final file = File(trimmed);
+    if (file.existsSync()) {
+      return Image.file(file, fit: BoxFit.cover);
+    }
+    return fallback;
+  }
+
   Future<void> _pickPhotoDiyBg() async {
     try {
       final picked = await _picker.pickImage(
@@ -1077,26 +1113,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                               sigmaX: _draft.photoDiyBlur * 0.6,
                               sigmaY: _draft.photoDiyBlur * 0.6,
                             ),
-                            child:
-                                (_draft.photoDiyBgPath != null &&
-                                    File(_draft.photoDiyBgPath!).existsSync())
-                                ? Image.file(
-                                    File(_draft.photoDiyBgPath!),
-                                    fit: BoxFit.cover,
-                                  )
-                                : const DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [
-                                          Color(0xFFFDE68A),
-                                          Color(0xFFFCA5A5),
-                                          Color(0xFF93C5FD),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                            child: _buildDiyBgImage(_draft.photoDiyBgPath),
                           ),
                         ),
                         Positioned.fill(
@@ -2650,23 +2667,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                 sigmaX: _draft.photoDiyBlur * 0.4,
                 sigmaY: _draft.photoDiyBlur * 0.4,
               ),
-              child:
-                  (_draft.photoDiyBgPath != null &&
-                      File(_draft.photoDiyBgPath!).existsSync())
-                  ? Image.file(File(_draft.photoDiyBgPath!), fit: BoxFit.cover)
-                  : const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Color(0xFFFDE68A),
-                            Color(0xFFFCA5A5),
-                            Color(0xFF93C5FD),
-                          ],
-                        ),
-                      ),
-                    ),
+              child: _buildDiyBgImage(_draft.photoDiyBgPath),
             ),
           },
         ),
@@ -2750,9 +2751,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
   }
 
   Widget _buildPhotoStyleTab(Color teamColor, String? stadiumAsset) {
-    final bool hasDiyBg =
-        _draft.photoDiyBgPath != null &&
-        File(_draft.photoDiyBgPath!).existsSync();
+    final bool hasDiyBg = _hasDiyBg(_draft.photoDiyBgPath);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -2764,8 +2763,9 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, idx) {
               final style = PhotoSlotStyle.values[idx];
-              final isPro = context.watch<TicketBookProvider>().isPro;
-              final showProBadge = style.isPro && !isPro;
+              final showProBadges =
+                  context.watch<TicketBookProvider>().showProBadges;
+              final showProBadge = style.isPro && showProBadges;
               return SizedBox(
                 width: 84,
                 child: Stack(
@@ -2931,11 +2931,11 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
   }
 
   Widget _buildPhotoLayoutTab(Color teamColor) {
-    final isPro = context.watch<TicketBookProvider>().isPro;
+    final showProBadges = context.watch<TicketBookProvider>().showProBadges;
     return Row(
       children: PhotoPageLayout.values.map((l) {
         final sel = _draft.photoPageLayout == l;
-        final showProBadge = l.isPro && !isPro;
+        final showProBadge = l.isPro && showProBadges;
         return Expanded(
           child: Padding(
             padding: EdgeInsets.only(
@@ -3107,7 +3107,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
   }
 
   Widget _buildBaseballDakkuSection(Color teamColor) {
-    final isPro = context.watch<TicketBookProvider>().isPro;
+    final showProBadges = context.watch<TicketBookProvider>().showProBadges;
     const catLabels = ['야구어록', '구장푸드', '실밥마테'];
     const stadiumFilters = [
       '전체',
@@ -3296,12 +3296,12 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
           ),
           const SizedBox(height: 6),
         ],
-        _buildDakkuPresetTray(teamColor, isPro),
+        _buildDakkuPresetTray(teamColor, showProBadges),
       ],
     );
   }
 
-  Widget _buildDakkuPresetTray(Color teamColor, bool isPro) {
+  Widget _buildDakkuPresetTray(Color teamColor, bool showProBadges) {
     final List<DakkuPresetItem> items = switch (_dakkuCategoryIdx) {
       0 => DakkuStickerCatalog.quotes,
       1 =>
@@ -3384,7 +3384,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                     ],
                   ),
                 ),
-                if (item.isPro && !isPro)
+                if (item.isPro && showProBadges)
                   Positioned(
                     top: -4,
                     right: -4,
@@ -3415,7 +3415,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
     );
   }
 
-  Widget _buildBaseballMemoControls(Color teamColor, bool isPro) {
+  Widget _buildBaseballMemoControls(Color teamColor, bool showProBadges) {
     final currentMemo = _draft.baseballMemo ?? const BaseballMemoData();
     final currentType = _draft.baseballMemo?.type ?? BaseballMemoType.none;
     const colorPresets = [
@@ -3463,7 +3463,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
                     ),
                   ),
                   child: Text(
-                    t.isPro && !isPro ? '${t.label} (SPECIAL)' : t.label,
+                    t.isPro && showProBadges ? '${t.label} (SPECIAL)' : t.label,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10.5,

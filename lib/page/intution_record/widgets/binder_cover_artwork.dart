@@ -1544,11 +1544,140 @@ extension _SeasonalClosedCovers on ClosedBinderCover {
       mainTitle: 'Winter\nStove',
       subLine: 'SNOW ARCHIVE · $teamName',
       footerLine: 'WAITING FOR NEXT SPRING',
+      centerOverride: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 36,
+              height: 36,
+              child: CustomPaint(painter: SnowflakeCrystalPainter()),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              'Winter\nStove',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.playfairDisplay(
+                fontSize: 25,
+                fontWeight: FontWeight.w700,
+                fontStyle: FontStyle.italic,
+                height: 1.05,
+                color: const Color(0xFF1E3A5F),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'SNOW ARCHIVE · $teamName',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 8,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+                color: const Color(0xFF1E3A5F).withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+        ),
+      ),
       backgroundDeco: CustomPaint(
         painter: _SeasonalMotifPainter(season: 'winter'),
       ),
     );
   }
+}
+
+class SnowflakeCrystalPainter extends CustomPainter {
+  final List<Color> colors;
+  const SnowflakeCrystalPainter({
+    this.colors = const [Color(0xFF38BDF8), Color(0xFF2563EB)],
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final r = math.min(cx, cy) * 0.92;
+    final rect = Rect.fromCircle(center: Offset(cx, cy), radius: r);
+    final shader = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: colors,
+    ).createShader(rect);
+
+    final mainPaint = Paint()
+      ..shader = shader
+      ..strokeWidth = (r * 0.11).clamp(1.2, 3.0)
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final branchPaint = Paint()
+      ..shader = shader
+      ..strokeWidth = (r * 0.085).clamp(1.0, 2.2)
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final fillPaint = Paint()
+      ..shader = shader
+      ..style = PaintingStyle.fill;
+
+    // 6-branch crystalline arms + V-needles + diamond tips
+    for (int i = 0; i < 6; i++) {
+      final a = (i * 60 - 90) * math.pi / 180;
+      canvas.save();
+      canvas.translate(cx, cy);
+      canvas.rotate(a);
+
+      // Main spine
+      canvas.drawLine(Offset.zero, Offset(r * 0.86, 0), mainPaint);
+
+      // Inner & outer V branches
+      for (final pos in [0.42, 0.66]) {
+        final bx = r * pos;
+        final len = r * (pos == 0.42 ? 0.25 : 0.20);
+        canvas.drawLine(
+          Offset(bx, 0),
+          Offset(bx + len * 0.65, -len * 0.72),
+          branchPaint,
+        );
+        canvas.drawLine(
+          Offset(bx, 0),
+          Offset(bx + len * 0.65, len * 0.72),
+          branchPaint,
+        );
+      }
+
+      // Diamond crystal tip
+      final tip = Path()
+        ..moveTo(r * 0.82, 0)
+        ..lineTo(r * 0.91, -r * 0.07)
+        ..lineTo(r, 0)
+        ..lineTo(r * 0.91, r * 0.07)
+        ..close();
+      canvas.drawPath(tip, fillPaint);
+
+      canvas.restore();
+    }
+
+    // Center hexagonal crystal ring
+    final hex = Path();
+    for (int i = 0; i < 6; i++) {
+      final a = (i * 60 - 90) * math.pi / 180;
+      final pt = Offset(cx + math.cos(a) * r * 0.24, cy + math.sin(a) * r * 0.24);
+      if (i == 0) {
+        hex.moveTo(pt.dx, pt.dy);
+      } else {
+        hex.lineTo(pt.dx, pt.dy);
+      }
+    }
+    hex.close();
+    canvas.drawPath(hex, branchPaint);
+    canvas.drawCircle(Offset(cx, cy), r * 0.08, fillPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant SnowflakeCrystalPainter oldDelegate) =>
+      oldDelegate.colors != colors;
 }
 
 class _SeasonalMotifPainter extends CustomPainter {
