@@ -202,12 +202,12 @@ class _BottomTabBarState extends State<BottomTabBar> {
                       label: '홈',
                     ),
                     BottomNavigationBarItem(
-                      icon: _buildTabIcon(
+                      icon: _buildSvgTabIcon(
                         1,
-                        Icons.sports_baseball_outlined,
-                        Icons.sports_baseball,
+                        AppIcons.lounge,
+                        AppIcons.loungeFill,
                       ),
-                      label: '피드',
+                      label: '라운지',
                     ),
                     BottomNavigationBarItem(
                       icon: Transform.translate(

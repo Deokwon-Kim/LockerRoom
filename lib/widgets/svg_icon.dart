@@ -42,6 +42,8 @@ class AppIcons {
   static const String personFill = 'assets/icons/person_fill.svg';
   static const String shop = 'assets/icons/shop.svg';
   static const String shopFill = 'assets/icons/shop_fill.svg';
+  static const String lounge = 'assets/icons/lounge.svg';
+  static const String loungeFill = 'assets/icons/lounge_fill.svg';
 
   // SVG 아이콘 위젯들
   static Widget homeIcon({double? size, Color? color}) {
