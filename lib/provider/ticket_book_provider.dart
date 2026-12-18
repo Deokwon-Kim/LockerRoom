@@ -11,7 +11,9 @@ import 'package:lockerroom/model/ticket_book_theme_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class TicketBookProvider extends ChangeNotifier {
-  static const int freeTicketLimit = 20;
+  static const int baseFreeTicketPages = 2; // 기본 무료 2페이지 (16포켓)
+  static const int pocketsPerPage = 8; // 4×2
+  static const int freeTicketLimit = baseFreeTicketPages * pocketsPerPage;
   static const int freePhotoLimit = 20;
   static const int freePhotoBookLimit = 2;
   static const List<String> _developerProEmails = ['kdw0032@gmail.com'];
@@ -23,6 +25,7 @@ class TicketBookProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool _isUploading = false;
   bool _isPro = false;
+  int _extraTicketPages = 0;
   String? _errorMessage;
   TicketBookThemeConfig _themeConfig = const TicketBookThemeConfig();
 
@@ -94,7 +97,10 @@ class TicketBookProvider extends ChangeNotifier {
   }
 
   bool get isPro => _isPro || isDeveloperAccount;
-  bool get canAddTicket => _isPro || ticketItems.length < freeTicketLimit;
+  int get extraTicketPages => _extraTicketPages;
+  int get unlockedTicketPages => baseFreeTicketPages + _extraTicketPages;
+  int get maxTicketCapacity => unlockedTicketPages * pocketsPerPage;
+  bool get canAddTicket => isPro || ticketItems.length < maxTicketCapacity;
   bool get canAddPhoto =>
       _isPro || _tickets.where((t) => t.isPhoto).length < freePhotoLimit;
   bool get canCreatePhotoBook =>
@@ -107,6 +113,7 @@ class TicketBookProvider extends ChangeNotifier {
   Future<void> loadTheme() async {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
     final prefs = await SharedPreferences.getInstance();
+    _extraTicketPages = prefs.getInt('ticket_book_extra_pages_$uid') ?? 0;
     final raw = prefs.getString('ticket_book_theme_$uid');
     if (raw != null && raw.isNotEmpty) {
       _themeConfig = TicketBookThemeConfig.fromJsonString(raw);
@@ -152,6 +159,14 @@ class TicketBookProvider extends ChangeNotifier {
       jsonEncode(_photoBooks.map((b) => b.toJson()).toList()),
     );
     await prefs.setString('active_photo_book_$uid', _activePhotoBookId);
+  }
+
+  Future<void> unlockOneExtraTicketPage() async {
+    _extraTicketPages += 1;
+    notifyListeners();
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('ticket_book_extra_pages_$uid', _extraTicketPages);
   }
 
   Future<void> updateThemeConfig(

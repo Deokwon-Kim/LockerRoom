@@ -18,6 +18,30 @@ enum BinderCoverTexture { classic, pinstripe, quilted, metallic }
 
 enum BinderCoverDeco { none, goldBracket, stitch, stamp }
 
+enum BinderCoverStyle {
+  album('기본 앨범'),
+  linenBand('린넨 금박'),
+  frontPocket('프론트 포켓'),
+  momentPatch('모먼트 패치'),
+  christmas('크리스마스'),
+  spring('봄 벚꽃'),
+  summer('여름 나이트'),
+  autumn('가을 야구'),
+  winter('겨울 스토브');
+
+  final String label;
+  const BinderCoverStyle(this.label);
+
+  bool get isFixedPalette => switch (this) {
+    BinderCoverStyle.christmas ||
+    BinderCoverStyle.spring ||
+    BinderCoverStyle.summer ||
+    BinderCoverStyle.autumn ||
+    BinderCoverStyle.winter => true,
+    _ => false,
+  };
+}
+
 enum PhotoSlotStyle {
   polaroid('클린 폴라', isPro: false),
   toploader('탑로더', isPro: true),
@@ -66,6 +90,15 @@ enum PhotoDiyTint {
   const PhotoDiyTint(this.label);
 }
 
+enum TicketGridMode {
+  single('1×1 바인더'),
+  grid4x4('4×2 포켓'),
+  grid6x6('6×6 도감');
+
+  final String label;
+  const TicketGridMode(this.label);
+}
+
 class TicketBookThemeConfig {
   static String? resolveStadiumAsset(String? stadiumName) {
     final raw = (stadiumName ?? '').trim();
@@ -106,6 +139,7 @@ class TicketBookThemeConfig {
   final JerseyMarkStyle jerseyMarkStyle;
   final BinderCoverTexture coverTexture;
   final BinderCoverDeco coverDeco;
+  final BinderCoverStyle coverStyle;
   final String? coverTitle;
   final PhotoSlotStyle photoSlotStyle;
   final PhotoPageLayout photoPageLayout;
@@ -118,6 +152,7 @@ class TicketBookThemeConfig {
   final double photoDiyTintOpacity;
   final List<DakkuLayer> photoDakkuLayers;
   final BaseballMemoData? baseballMemo;
+  final TicketGridMode ticketGridMode;
 
   const TicketBookThemeConfig({
     this.bgTheme = TicketBookBgTheme.ground,
@@ -130,6 +165,7 @@ class TicketBookThemeConfig {
     this.jerseyMarkStyle = JerseyMarkStyle.auto,
     this.coverTexture = BinderCoverTexture.classic,
     this.coverDeco = BinderCoverDeco.none,
+    this.coverStyle = BinderCoverStyle.album,
     this.coverTitle,
     this.photoSlotStyle = PhotoSlotStyle.polaroid,
     this.photoPageLayout = PhotoPageLayout.single,
@@ -142,6 +178,7 @@ class TicketBookThemeConfig {
     this.photoDiyTintOpacity = 0.55,
     this.photoDakkuLayers = const [],
     this.baseballMemo,
+    this.ticketGridMode = TicketGridMode.grid4x4,
   });
 
   bool get isJerseyTheme =>
@@ -169,6 +206,7 @@ class TicketBookThemeConfig {
     JerseyMarkStyle? jerseyMarkStyle,
     BinderCoverTexture? coverTexture,
     BinderCoverDeco? coverDeco,
+    BinderCoverStyle? coverStyle,
     String? coverTitle,
     bool clearCoverTitle = false,
     PhotoSlotStyle? photoSlotStyle,
@@ -184,6 +222,7 @@ class TicketBookThemeConfig {
     List<DakkuLayer>? photoDakkuLayers,
     BaseballMemoData? baseballMemo,
     bool clearBaseballMemo = false,
+    TicketGridMode? ticketGridMode,
   }) {
     return TicketBookThemeConfig(
       bgTheme: bgTheme ?? this.bgTheme,
@@ -200,6 +239,7 @@ class TicketBookThemeConfig {
       jerseyMarkStyle: jerseyMarkStyle ?? this.jerseyMarkStyle,
       coverTexture: coverTexture ?? this.coverTexture,
       coverDeco: coverDeco ?? this.coverDeco,
+      coverStyle: coverStyle ?? this.coverStyle,
       coverTitle: clearCoverTitle ? null : (coverTitle ?? this.coverTitle),
       photoSlotStyle: photoSlotStyle ?? this.photoSlotStyle,
       photoPageLayout: photoPageLayout ?? this.photoPageLayout,
@@ -216,6 +256,7 @@ class TicketBookThemeConfig {
       baseballMemo: clearBaseballMemo
           ? null
           : (baseballMemo ?? this.baseballMemo),
+      ticketGridMode: ticketGridMode ?? this.ticketGridMode,
     );
   }
 
@@ -230,6 +271,7 @@ class TicketBookThemeConfig {
     'jerseyMarkStyle': jerseyMarkStyle.name,
     'coverTexture': coverTexture.name,
     'coverDeco': coverDeco.name,
+    'coverStyle': coverStyle.name,
     'coverTitle': coverTitle,
     'photoSlotStyle': photoSlotStyle.name,
     'photoPageLayout': photoPageLayout.name,
@@ -242,6 +284,7 @@ class TicketBookThemeConfig {
     'photoDiyTintOpacity': photoDiyTintOpacity,
     'photoDakkuLayers': photoDakkuLayers.map((e) => e.toJson()).toList(),
     if (baseballMemo != null) 'baseballMemo': baseballMemo!.toJson(),
+    'ticketGridMode': ticketGridMode.name,
   };
 
   factory TicketBookThemeConfig.fromJson(Map<String, dynamic> json) {
@@ -265,6 +308,11 @@ class TicketBookThemeConfig {
       (e) => e.name == decoName,
       orElse: () => BinderCoverDeco.none,
     );
+    final styleName = json['coverStyle']?.toString() ?? 'album';
+    final coverStyle = BinderCoverStyle.values.firstWhere(
+      (e) => e.name == styleName,
+      orElse: () => BinderCoverStyle.album,
+    );
     final slotName = json['photoSlotStyle']?.toString() ?? 'polaroid';
     final photoSlotStyle = PhotoSlotStyle.values.firstWhere(
       (e) => e.name == slotName,
@@ -285,6 +333,13 @@ class TicketBookThemeConfig {
       (e) => e.name == diyTintName,
       orElse: () => PhotoDiyTint.glass,
     );
+    final gridName = json['ticketGridMode']?.toString() ?? 'grid4x4';
+    final ticketGridMode = gridName == 'single'
+        ? TicketGridMode.grid4x4
+        : TicketGridMode.values.firstWhere(
+            (e) => e.name == gridName,
+            orElse: () => TicketGridMode.grid4x4,
+          );
     return TicketBookThemeConfig(
       bgTheme: bgTheme,
       showSummaryBar: json['showSummaryBar'] as bool? ?? true,
@@ -296,6 +351,7 @@ class TicketBookThemeConfig {
       jerseyMarkStyle: jerseyMarkStyle,
       coverTexture: coverTexture,
       coverDeco: coverDeco,
+      coverStyle: coverStyle,
       coverTitle: json['coverTitle']?.toString(),
       photoSlotStyle: photoSlotStyle,
       photoPageLayout: photoPageLayout,
@@ -318,6 +374,7 @@ class TicketBookThemeConfig {
               Map<String, dynamic>.from(json['baseballMemo'] as Map),
             )
           : null,
+      ticketGridMode: ticketGridMode,
     );
   }
 

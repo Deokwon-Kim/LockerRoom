@@ -7,6 +7,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lockerroom/const/color.dart';
@@ -27,6 +28,7 @@ import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
 import 'package:lockerroom/provider/ticket_scan_provider.dart';
+import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,6 +63,7 @@ class _TicketBookPageState extends State<TicketBookPage>
   int _uploadTotalCount = 0;
   int _uploadDoneCount = 0;
   int? _uploadingSlotIndex;
+  bool _gridProUnlocked = false;
 
   TicketBookModel? _flipFrontTicket;
   TicketBookModel? _flipBackTicket;
@@ -71,6 +74,7 @@ class _TicketBookPageState extends State<TicketBookPage>
   void initState() {
     super.initState();
     _isPhotoBook = widget.initialIsPhotoBook;
+    _loadGridProUnlock();
     FirebaseAnalytics.instance.logScreenView(
       screenName: _isPhotoBook ? '직관기록_포토북' : '직관기록_티켓북',
       screenClass: 'TicketBookPage',
@@ -106,7 +110,9 @@ class _TicketBookPageState extends State<TicketBookPage>
   }
 
   int _slotsPerPage(TicketBookThemeConfig themeConfig) {
-    if (!_isPhotoBook) return 1;
+    if (!_isPhotoBook) {
+      return 8;
+    }
     return switch (themeConfig.photoPageLayout) {
       PhotoPageLayout.single => 1,
       PhotoPageLayout.grid2x2 => 4,
@@ -263,7 +269,10 @@ class _TicketBookPageState extends State<TicketBookPage>
     });
   }
 
-  void _turnNext(List<TicketBookModel> tickets, {required bool canAdd}) {
+  Future<void> _turnNext(
+    List<TicketBookModel> tickets, {
+    required bool canAdd,
+  }) async {
     if (!_isBookOpen) {
       _openBook();
       return;
@@ -280,6 +289,13 @@ class _TicketBookPageState extends State<TicketBookPage>
         ) -
         1;
     if (_isFlipping || _spreadIdx >= maxSpread) return;
+    if (!_isPhotoBook &&
+        themeConfig.ticketGridMode == TicketGridMode.grid4x4 &&
+        (_spreadIdx + 1) * 8 >= 16 &&
+        !_gridProUnlocked) {
+      final ok = await _ensureGridProUnlocked('4×4 포켓 17장 이상 무제한 확장');
+      if (!ok || !mounted) return;
+    }
 
     final currentRightIdx = _spreadIdx * (slotsPerPage * 2) + slotsPerPage;
     final nextLeftIdx = (_spreadIdx + 1) * (slotsPerPage * 2);
@@ -377,7 +393,7 @@ class _TicketBookPageState extends State<TicketBookPage>
   Future<void> _startTicketScanFlow() async {
     final ticketProvider = context.read<TicketBookProvider>();
     if (!ticketProvider.canAddTicket) {
-      await _showProLimitSheet(isPhotoMode: false);
+      await _showRefillTicketPageSheet();
       return;
     }
     FirebaseAnalytics.instance.logEvent(
@@ -1633,6 +1649,9 @@ class _TicketBookPageState extends State<TicketBookPage>
     required int stadiumCount,
     required String winRateLabel,
   }) async {
+    final isGrid4x4 = !_isPhotoBook;
+    final myTeamName =
+        context.read<TeamProvider>().selectedTeam?.symplename ?? '내 팀';
     final slotsPerPage = _slotsPerPage(themeConfig);
     final leftIdx = _spreadIdx * (slotsPerPage * 2);
     final rightIdx = leftIdx + slotsPerPage;
@@ -1687,7 +1706,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                       child: !_isBookOpen
                           ? SizedBox(
                               width: 170,
-                              child: _ClosedBinderCover(
+                              child: ClosedBinderCover(
                                 teamColor: coverColor,
                                 logoPath: logoPath,
                                 teamName: teamName,
@@ -1780,12 +1799,17 @@ class _TicketBookPageState extends State<TicketBookPage>
     final selectedTeam = teamProvider.selectedTeam;
     final teamColor = selectedTeam?.color ?? const Color(0xFF074CA1);
     final coverColor = themeConfig.resolveCoverColor(teamColor);
+    final isGrid4x4 = !_isPhotoBook;
+    final myTeamName =
+        context.read<TeamProvider>().selectedTeam?.symplename ?? '내 팀';
     final slotsPerPage = _slotsPerPage(themeConfig);
-    final totalSpreads = _totalSpreads(
-      tickets.length,
-      canAdd: canAdd,
-      slotsPerPage: slotsPerPage,
-    );
+    final totalSpreads = isGrid4x4
+        ? math.max(1, ((tickets.length + (canAdd ? 1 : 0)) / 8).ceil())
+        : _totalSpreads(
+            tickets.length,
+            canAdd: canAdd,
+            slotsPerPage: slotsPerPage,
+          );
 
     _maybeShowAutoProSheet(ticketProvider);
 
@@ -1901,377 +1925,418 @@ class _TicketBookPageState extends State<TicketBookPage>
                   if (_isPhotoBook)
                     _buildPhotoBookSwitcherChip(ticketProvider, teamColor),
                   Expanded(
-                    child: Stack(
-                      children: [
-                        AbsorbPointer(
-                          absorbing: _isMultiUploading,
-                          child: Align(
-                            alignment: themeConfig.isJerseyTheme
-                                ? Alignment.bottomCenter
-                                : Alignment.center,
-                            child: Transform.scale(
-                              scale: themeConfig.isJerseyTheme
-                                  ? (_isBookOpen ? 0.86 : 0.82)
-                                  : 1.0,
-                              alignment: Alignment.bottomCenter,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                    ),
-                                    child: TweenAnimationBuilder<double>(
-                                      duration: const Duration(
-                                        milliseconds: 280,
-                                      ),
-                                      curve: Curves.easeOutCubic,
-                                      tween: Tween<double>(
-                                        end: _isPhotoBook ? 1.28 : 1.08,
-                                      ),
-                                      builder: (context, ratio, child) =>
-                                          AspectRatio(
-                                            aspectRatio: ratio,
-                                            child: child,
+                    child: !_isPhotoBook
+                        ? _buildWide4x2BinderBook(
+                            tickets: tickets,
+                            records: records,
+                            themeConfig: themeConfig,
+                            teamColor: teamColor,
+                            teamName: selectedTeam?.symplename ?? '내 팀',
+                            logoPath: selectedTeam?.logoPath,
+                            canAdd: ticketProvider.canAddTicket,
+                            yearLabel: '${DateTime.now().year}',
+                          )
+                        : Stack(
+                            children: [
+                              AbsorbPointer(
+                                absorbing: _isMultiUploading,
+                                child: Align(
+                                  alignment: themeConfig.isJerseyTheme
+                                      ? Alignment.bottomCenter
+                                      : Alignment.center,
+                                  child: Transform.scale(
+                                    scale: themeConfig.isJerseyTheme
+                                        ? (_isBookOpen ? 0.86 : 0.82)
+                                        : 1.0,
+                                    alignment: Alignment.bottomCenter,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
                                           ),
-                                      child: LayoutBuilder(
-                                        builder: (context, constraints) {
-                                          final bookWidth =
-                                              constraints.maxWidth;
-                                          final bookHeight =
-                                              constraints.maxHeight;
-                                          return AnimatedBuilder(
-                                            animation: _coverController,
-                                            builder: (context, _) {
-                                              final coverT = Curves
-                                                  .easeInOutCubic
-                                                  .transform(
-                                                    _coverController.value,
-                                                  );
-                                              final shiftX =
-                                                  -bookWidth *
-                                                  0.25 *
-                                                  (1 - coverT);
+                                          child: TweenAnimationBuilder<double>(
+                                            duration: const Duration(
+                                              milliseconds: 280,
+                                            ),
+                                            curve: Curves.easeOutCubic,
+                                            tween: Tween<double>(
+                                              end: _isPhotoBook ? 1.28 : 1.08,
+                                            ),
+                                            builder: (context, ratio, child) =>
+                                                AspectRatio(
+                                                  aspectRatio: ratio,
+                                                  child: child,
+                                                ),
+                                            child: LayoutBuilder(
+                                              builder: (context, constraints) {
+                                                final bookWidth =
+                                                    constraints.maxWidth;
+                                                final bookHeight =
+                                                    constraints.maxHeight;
+                                                return AnimatedBuilder(
+                                                  animation: _coverController,
+                                                  builder: (context, _) {
+                                                    final coverT = Curves
+                                                        .easeInOutCubic
+                                                        .transform(
+                                                          _coverController
+                                                              .value,
+                                                        );
+                                                    final shiftX =
+                                                        -bookWidth *
+                                                        0.25 *
+                                                        (1 - coverT);
 
-                                              return Transform.translate(
-                                                offset: Offset(shiftX, 0),
-                                                child: Stack(
-                                                  clipBehavior: Clip.none,
-                                                  children: [
-                                                    // 펼쳐진 2페이지 스프레드
-                                                    Opacity(
-                                                      opacity: coverT.clamp(
-                                                        0.0,
-                                                        1.0,
-                                                      ),
-                                                      child: Transform.scale(
-                                                        scale:
-                                                            0.96 +
-                                                            0.04 * coverT,
-                                                        child: GestureDetector(
-                                                          onHorizontalDragEnd:
-                                                              (details) {
-                                                                final vx =
-                                                                    details
-                                                                        .primaryVelocity ??
-                                                                    0;
-                                                                if (vx < -250) {
-                                                                  _turnNext(
-                                                                    tickets,
-                                                                    canAdd:
-                                                                        canAdd,
-                                                                  );
-                                                                } else if (vx >
-                                                                    250) {
-                                                                  _turnPrev(
-                                                                    tickets,
-                                                                  );
-                                                                }
-                                                              },
-                                                          child: _buildSpread(
-                                                            bookWidth:
-                                                                bookWidth,
-                                                            bookHeight:
-                                                                bookHeight,
-                                                            tickets: tickets,
-                                                            records: records,
-                                                            teamColor:
-                                                                teamColor,
-                                                            leftTicket:
-                                                                leftTicket,
-                                                            rightTicket:
-                                                                rightTicket,
-                                                            leftNum:
-                                                                leftIdx + 1,
-                                                            rightNum:
-                                                                rightIdx + 1,
-                                                            totalSpreads:
-                                                                totalSpreads,
-                                                            canAdd: canAdd,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-
-                                                    // 닫힌 바인더 표지 (3D 회전 오프닝)
-                                                    if (coverT < 0.98)
-                                                      Positioned(
-                                                        top: 0,
-                                                        bottom: 0,
-                                                        right: 0,
-                                                        width: bookWidth * 0.5,
-                                                        child: IgnorePointer(
-                                                          ignoring: _isBookOpen,
-                                                          child: Opacity(
-                                                            opacity:
-                                                                (1 -
-                                                                        coverT *
-                                                                            1.1)
-                                                                    .clamp(
-                                                                      0.0,
-                                                                      1.0,
-                                                                    ),
-                                                            child: Transform(
-                                                              alignment: Alignment
-                                                                  .centerLeft,
-                                                              transform:
-                                                                  Matrix4.identity()
-                                                                    ..setEntry(
-                                                                      3,
-                                                                      2,
-                                                                      0.0012,
-                                                                    )
-                                                                    ..rotateY(
-                                                                      -math.pi *
-                                                                          0.96 *
-                                                                          coverT,
-                                                                    ),
+                                                    return Transform.translate(
+                                                      offset: Offset(shiftX, 0),
+                                                      child: Stack(
+                                                        clipBehavior: Clip.none,
+                                                        children: [
+                                                          // 펼쳐진 2페이지 스프레드
+                                                          Opacity(
+                                                            opacity: coverT
+                                                                .clamp(
+                                                                  0.0,
+                                                                  1.0,
+                                                                ),
+                                                            child: Transform.scale(
+                                                              scale:
+                                                                  0.96 +
+                                                                  0.04 * coverT,
                                                               child: GestureDetector(
-                                                                onTap:
-                                                                    _openBook,
-                                                                child: _ClosedBinderCover(
+                                                                onHorizontalDragEnd: (details) {
+                                                                  final vx =
+                                                                      details
+                                                                          .primaryVelocity ??
+                                                                      0;
+                                                                  if (vx <
+                                                                      -250) {
+                                                                    _turnNext(
+                                                                      tickets,
+                                                                      canAdd:
+                                                                          canAdd,
+                                                                    );
+                                                                  } else if (vx >
+                                                                      250) {
+                                                                    _turnPrev(
+                                                                      tickets,
+                                                                    );
+                                                                  }
+                                                                },
+                                                                child: _buildSpread(
+                                                                  bookWidth:
+                                                                      bookWidth,
+                                                                  bookHeight:
+                                                                      bookHeight,
+                                                                  tickets:
+                                                                      tickets,
+                                                                  records:
+                                                                      records,
                                                                   teamColor:
-                                                                      coverColor,
-                                                                  logoPath:
-                                                                      selectedTeam
-                                                                          ?.logoPath,
-                                                                  teamName:
-                                                                      selectedTeam
-                                                                          ?.symplename ??
-                                                                      'ILU',
-                                                                  ticketCount:
-                                                                      tickets
-                                                                          .length,
-                                                                  isPhotoMode:
-                                                                      _isPhotoBook,
-                                                                  themeConfig:
-                                                                      themeConfig,
+                                                                      teamColor,
+                                                                  leftTicket:
+                                                                      leftTicket,
+                                                                  rightTicket:
+                                                                      rightTicket,
+                                                                  leftNum:
+                                                                      leftIdx +
+                                                                      1,
+                                                                  rightNum:
+                                                                      rightIdx +
+                                                                      1,
+                                                                  totalSpreads:
+                                                                      totalSpreads,
+                                                                  canAdd:
+                                                                      canAdd,
                                                                 ),
                                                               ),
                                                             ),
                                                           ),
-                                                        ),
+
+                                                          // 닫힌 바인더 표지 (3D 회전 오프닝)
+                                                          if (coverT < 0.98)
+                                                            Positioned(
+                                                              top: 0,
+                                                              bottom: 0,
+                                                              right: 0,
+                                                              width:
+                                                                  bookWidth *
+                                                                  0.5,
+                                                              child: IgnorePointer(
+                                                                ignoring:
+                                                                    _isBookOpen,
+                                                                child: Opacity(
+                                                                  opacity:
+                                                                      (1 -
+                                                                              coverT *
+                                                                                  1.1)
+                                                                          .clamp(
+                                                                            0.0,
+                                                                            1.0,
+                                                                          ),
+                                                                  child: Transform(
+                                                                    alignment:
+                                                                        Alignment
+                                                                            .centerLeft,
+                                                                    transform: Matrix4.identity()
+                                                                      ..setEntry(
+                                                                        3,
+                                                                        2,
+                                                                        0.0012,
+                                                                      )
+                                                                      ..rotateY(
+                                                                        -math.pi *
+                                                                            0.96 *
+                                                                            coverT,
+                                                                      ),
+                                                                    child: GestureDetector(
+                                                                      onTap:
+                                                                          _openBook,
+                                                                      child: ClosedBinderCover(
+                                                                        teamColor:
+                                                                            coverColor,
+                                                                        logoPath:
+                                                                            selectedTeam?.logoPath,
+                                                                        teamName:
+                                                                            selectedTeam?.symplename ??
+                                                                            'ILU',
+                                                                        ticketCount:
+                                                                            tickets.length,
+                                                                        isPhotoMode:
+                                                                            _isPhotoBook,
+                                                                        themeConfig:
+                                                                            themeConfig,
+                                                                        yearLabel:
+                                                                            '${DateTime.now().year}',
+                                                                        heroImageUrl:
+                                                                            tickets.isNotEmpty
+                                                                            ? tickets.first.imageUrl
+                                                                            : null,
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                        ],
                                                       ),
-                                                  ],
-                                                ),
-                                              );
-                                            },
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  // 하단 통합 슬림 페이지네이션 바
-                                  AnimatedOpacity(
-                                    duration: const Duration(milliseconds: 280),
-                                    opacity: _isBookOpen ? 1 : 0,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? const Color(
-                                                0xFF151E2E,
-                                              ).withValues(alpha: 0.9)
-                                            : Colors.white.withValues(
-                                                alpha: 0.9,
-                                              ),
-                                        borderRadius: BorderRadius.circular(
-                                          999,
-                                        ),
-                                        border: Border.all(
-                                          color: Colors.blueGrey.withValues(
-                                            alpha: 0.2,
+                                                    );
+                                                  },
+                                                );
+                                              },
+                                            ),
                                           ),
                                         ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.06,
-                                            ),
-                                            blurRadius: 10,
-                                            offset: const Offset(0, 3),
+                                        const SizedBox(height: 12),
+                                        // 하단 통합 슬림 페이지네이션 바
+                                        AnimatedOpacity(
+                                          duration: const Duration(
+                                            milliseconds: 280,
                                           ),
-                                        ],
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          InkWell(
-                                            onTap: _isBookOpen
-                                                ? () => _turnPrev(tickets)
-                                                : null,
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 6,
-                                                    vertical: 2,
-                                                  ),
-                                              child: Icon(
-                                                Icons.chevron_left_rounded,
-                                                size: 18,
-                                                color: context.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                          Padding(
+                                          opacity: _isBookOpen ? 1 : 0,
+                                          child: Container(
                                             padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
+                                              horizontal: 10,
+                                              vertical: 5,
                                             ),
-                                            child: Text(
-                                              '${_spreadIdx + 1} / $totalSpreads 펼침',
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w800,
-                                                color: context.textPrimary,
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  Theme.of(
+                                                        context,
+                                                      ).brightness ==
+                                                      Brightness.dark
+                                                  ? const Color(
+                                                      0xFF151E2E,
+                                                    ).withValues(alpha: 0.9)
+                                                  : Colors.white.withValues(
+                                                      alpha: 0.9,
+                                                    ),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              border: Border.all(
+                                                color: Colors.blueGrey
+                                                    .withValues(alpha: 0.2),
                                               ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.06),
+                                                  blurRadius: 10,
+                                                  offset: const Offset(0, 3),
+                                                ),
+                                              ],
                                             ),
-                                          ),
-                                          InkWell(
-                                            onTap: _isBookOpen
-                                                ? () => _showFlipGuideDialog(
-                                                    teamColor,
-                                                  )
-                                                : null,
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                    vertical: 2,
-                                                  ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(
-                                                    '· 탭/스와이프',
-                                                    style: TextStyle(
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                InkWell(
+                                                  onTap: _isBookOpen
+                                                      ? () => _turnPrev(tickets)
+                                                      : null,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        999,
+                                                      ),
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 2,
+                                                        ),
+                                                    child: Icon(
+                                                      Icons
+                                                          .chevron_left_rounded,
+                                                      size: 18,
                                                       color:
-                                                          context.textSecondary,
+                                                          context.textPrimary,
                                                     ),
                                                   ),
-                                                  const SizedBox(width: 3),
-                                                  Icon(
-                                                    Icons.help_outline_rounded,
-                                                    size: 13,
-                                                    color:
-                                                        context.textSecondary,
+                                                ),
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 4,
+                                                      ),
+                                                  child: Text(
+                                                    '${_spreadIdx + 1} / $totalSpreads 펼침',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color:
+                                                          context.textPrimary,
+                                                    ),
                                                   ),
-                                                ],
-                                              ),
+                                                ),
+                                                InkWell(
+                                                  onTap: _isBookOpen
+                                                      ? () =>
+                                                            _showFlipGuideDialog(
+                                                              teamColor,
+                                                            )
+                                                      : null,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        999,
+                                                      ),
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 4,
+                                                          vertical: 2,
+                                                        ),
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Text(
+                                                          '· 탭/스와이프',
+                                                          style: TextStyle(
+                                                            fontSize: 10.5,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: context
+                                                                .textSecondary,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 3,
+                                                        ),
+                                                        Icon(
+                                                          Icons
+                                                              .help_outline_rounded,
+                                                          size: 13,
+                                                          color: context
+                                                              .textSecondary,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                                InkWell(
+                                                  onTap:
+                                                      _isBookOpen &&
+                                                          _spreadIdx <
+                                                              totalSpreads - 1
+                                                      ? () => _turnNext(
+                                                          tickets,
+                                                          canAdd: canAdd,
+                                                        )
+                                                      : null,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        999,
+                                                      ),
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 2,
+                                                        ),
+                                                    child: Icon(
+                                                      Icons
+                                                          .chevron_right_rounded,
+                                                      size: 18,
+                                                      color:
+                                                          _spreadIdx <
+                                                              totalSpreads - 1
+                                                          ? context.textPrimary
+                                                          : context
+                                                                .textSecondary
+                                                                .withValues(
+                                                                  alpha: 0.35,
+                                                                ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                          InkWell(
-                                            onTap:
-                                                _isBookOpen &&
-                                                    _spreadIdx <
-                                                        totalSpreads - 1
-                                                ? () => _turnNext(
-                                                    tickets,
-                                                    canAdd: canAdd,
-                                                  )
-                                                : null,
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            child: Padding(
+                                        ),
+                                        if (_isBookOpen &&
+                                            _showFlipGuideHint) ...[
+                                          const SizedBox(height: 6),
+                                          IgnorePointer(
+                                            child: Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    horizontal: 6,
-                                                    vertical: 2,
+                                                    horizontal: 12,
+                                                    vertical: 5,
                                                   ),
-                                              child: Icon(
-                                                Icons.chevron_right_rounded,
-                                                size: 18,
-                                                color:
-                                                    _spreadIdx <
-                                                        totalSpreads - 1
-                                                    ? context.textPrimary
-                                                    : context.textSecondary
-                                                          .withValues(
-                                                            alpha: 0.35,
-                                                          ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(
+                                                  0xFF0F172A,
+                                                ).withValues(alpha: 0.82),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: const Text(
+                                                '👈 왼쪽 여백 탭/스와이프: 이전  ·  오른쪽: 다음 👉',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ],
-                                      ),
+                                      ],
                                     ),
                                   ),
-                                  if (_isBookOpen && _showFlipGuideHint) ...[
-                                    const SizedBox(height: 6),
-                                    IgnorePointer(
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(
-                                            0xFF0F172A,
-                                          ).withValues(alpha: 0.82),
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          '👈 왼쪽 여백 탭/스와이프: 이전  ·  오른쪽: 다음 👉',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
+                                ),
                               ),
-                            ),
+                              if (_isMultiUploading)
+                                Positioned(
+                                  top: 8,
+                                  left: 16,
+                                  right: 16,
+                                  child: _buildPhotoUploadBanner(teamColor),
+                                ),
+                            ],
                           ),
-                        ),
-                        if (_isMultiUploading)
-                          Positioned(
-                            top: 8,
-                            left: 16,
-                            right: 16,
-                            child: _buildPhotoUploadBanner(teamColor),
-                          ),
-                      ],
-                    ),
                   ),
                   SizedBox(height: themeConfig.isJerseyTheme ? 10 : 20),
                   if (themeConfig.showSummaryBar &&
@@ -2489,6 +2554,1608 @@ class _TicketBookPageState extends State<TicketBookPage>
                     color: _isPhotoBook ? Colors.white : context.textSecondary,
                   ),
                 ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _loadGridProUnlock() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _gridProUnlocked = prefs.getBool('ilu_ticket_grid_pro_unlocked') ?? false;
+    });
+  }
+
+  Future<void> _showRefillTicketPageSheet() async {
+    final ticketProvider = context.read<TicketBookProvider>();
+    final teamColor =
+        context.read<TeamProvider>().selectedTeam?.color ??
+        const Color(0xFF131230);
+    final nextPage = ticketProvider.unlockedTicketPages + 1;
+    final nextCap = nextPage * TicketBookProvider.pocketsPerPage;
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: ctx.cardColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: ctx.borderColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'REFILL SHEET',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFB45309),
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '티켓북 속지가 모두 찼어요!',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: ctx.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '짧은 광고 1편을 시청하면 새 클리어 속지 1장(+8포켓)을 바로 끼워 드려요.\n해금 후 PAGE ${nextPage.toString().padLeft(2, '0')} (최대 $nextCap장)까지 보관할 수 있습니다.',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: ctx.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: ctx.surfaceAltColor,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: ctx.borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '🎬 광고 보고 속지 리필',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                              color: ctx.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '1회 시청 시 +1페이지(8포켓)\n필요할 때마다 무료 확장',
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.4,
+                              color: ctx.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: teamColor.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: teamColor.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '👑 ILU PRO (예정)',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                              color: ctx.readableColor(teamColor),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '광고 없이 속지·티켓 무제한\n프리미엄 테마 모두 포함',
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.4,
+                              color: ctx.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: teamColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    '🎬 광고 보고 속지 1장(+8포켓) 추가하기',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final rewarded = await RewardedAdService.instance.showRewardedAd();
+    if (!mounted) return;
+    if (!rewarded) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.info,
+        title: const Text('광고를 불러오지 못했습니다'),
+        description: const Text('잠시 후 다시 시도해주세요.'),
+        autoCloseDuration: const Duration(seconds: 2),
+      );
+      return;
+    }
+
+    await ticketProvider.unlockOneExtraTicketPage();
+    if (!mounted) return;
+    setState(() {
+      _spreadIdx = ticketProvider.unlockedTicketPages - 1;
+    });
+    toastification.show(
+      context: context,
+      type: ToastificationType.success,
+      title: Text(
+        '새 속지 PAGE ${ticketProvider.unlockedTicketPages.toString().padLeft(2, '0')} (+8포켓)이 추가되었습니다!',
+      ),
+      autoCloseDuration: const Duration(seconds: 2),
+    );
+  }
+
+  Future<bool> _ensureGridProUnlocked(String featureName) async {
+    if (_gridProUnlocked) return true;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          '✨ 스페셜 컬렉션 무료 열기',
+          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+        ),
+        content: Text(
+          '$featureName 기능은 짧은 보상형 광고 1편만 보시면 결제 없이 무료로 영구 해금됩니다!',
+          style: const TextStyle(fontSize: 13.5, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('취소'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('🎬 광고 보고 무료 해금'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return false;
+    final rewarded = await RewardedAdService.instance.showRewardedAd();
+    if (!mounted) return false;
+    if (!rewarded) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.info,
+        title: const Text('광고를 불러오지 못했습니다'),
+        description: const Text('잠시 후 다시 시도해주세요.'),
+        autoCloseDuration: const Duration(seconds: 2),
+      );
+      return false;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ilu_ticket_grid_pro_unlocked', true);
+    if (mounted) {
+      setState(() => _gridProUnlocked = true);
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        title: const Text('스페셜 컬렉션 기능이 해금되었습니다!'),
+        autoCloseDuration: const Duration(seconds: 2),
+      );
+    }
+    return true;
+  }
+
+  Widget _buildWide4x2BinderBook({
+    required List<TicketBookModel> tickets,
+    required List<Map<String, dynamic>> records,
+    required TicketBookThemeConfig themeConfig,
+    required Color teamColor,
+    required String teamName,
+    required String? logoPath,
+    required bool canAdd,
+    String yearLabel = 'ALL',
+  }) {
+    const capacity = 8; // 윗줄 4개 + 아랫줄 4개 = 한 페이지 8포켓
+    final pageCount = math.max(
+      1,
+      ((tickets.length + (canAdd ? 1 : 0)) / capacity).ceil(),
+    );
+    final safePage = _spreadIdx.clamp(0, pageCount - 1);
+    final coverColor = themeConfig.resolveCoverColor(teamColor);
+
+    Future<void> turnNext4x2() async {
+      if (_isFlipping || safePage >= pageCount - 1) return;
+      setState(() {
+        _isFlipping = true;
+        _isFlippingForward = true;
+      });
+      await _flipController.forward(from: 0.0);
+      if (!mounted) return;
+      setState(() {
+        _spreadIdx = safePage + 1;
+        _isFlipping = false;
+      });
+    }
+
+    Future<void> turnPrev4x2() async {
+      if (_isFlipping) return;
+      if (safePage == 0) {
+        _closeBook();
+        return;
+      }
+      setState(() {
+        _isFlipping = true;
+        _isFlippingForward = false;
+      });
+      await _flipController.reverse(from: 1.0);
+      if (!mounted) return;
+      setState(() {
+        _spreadIdx = safePage - 1;
+        _isFlipping = false;
+      });
+    }
+
+    Widget buildPageCard(int pageIdx) {
+      final startIdx = pageIdx * capacity;
+      return Container(
+        key: ValueKey('wide_4x2_page_$pageIdx'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        decoration: BoxDecoration(
+          color: context.cardColor,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(8),
+            bottomLeft: Radius.circular(8),
+            topRight: Radius.circular(14),
+            bottomRight: Radius.circular(14),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 6,
+              offset: const Offset(-2, 0),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: teamColor.withValues(
+                      alpha: context.isDarkMode ? 0.24 : 0.1,
+                    ),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'PAGE ${(pageIdx + 1).toString().padLeft(2, '0')}',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      color: context.readableColor(teamColor),
+                    ),
+                  ),
+                ),
+                Text(
+                  '${pageIdx + 1} / $pageCount 페이지',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: context.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: capacity,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                crossAxisSpacing: 6,
+                mainAxisSpacing: 6,
+                childAspectRatio: 0.72,
+              ),
+              itemBuilder: (context, idx) {
+                final itemIdx = startIdx + idx;
+                if (itemIdx < tickets.length) {
+                  final ticket = tickets[itemIdx];
+                  final rec = _findRecordForTicket(ticket, records);
+                  final isWin = _isWinTicket(ticket, rec);
+                  final oppLabel = _resolveOpponentLabel(ticket, teamName, rec);
+                  final shortDate = ticket.date.length >= 10
+                      ? ticket.date.substring(5).replaceAll('-', '.')
+                      : ticket.date;
+                  return GestureDetector(
+                    onTap: () => _showTicketGridDetailModal(
+                      ticket: ticket,
+                      record: rec,
+                      teamColor: teamColor,
+                      oppLabel: oppLabel,
+                      isWin: isWin,
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(7),
+                        color: context.isDarkMode
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : const Color(0xFFF1F5F9),
+                        border: Border.all(
+                          color: context.isDarkMode
+                              ? Colors.white.withValues(alpha: 0.22)
+                              : const Color(0xFFCBD5E1),
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            blurRadius: 5,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _ClearFilePocketOverlay(
+                        borderRadius: 7,
+                        notchWidth: 18,
+                        notchHeight: 5,
+                        isDark: context.isDarkMode,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(2, 4, 2, 2),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(5),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (ticket.imageUrl.isNotEmpty)
+                                  CachedNetworkImage(
+                                    imageUrl: ticket.imageUrl,
+                                    fit: BoxFit.cover,
+                                    errorWidget: (_, _, _) =>
+                                        Container(color: teamColor),
+                                  )
+                                else
+                                  Container(color: teamColor),
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.black.withValues(alpha: 0.52),
+                                        Colors.transparent,
+                                        Colors.black.withValues(alpha: 0.80),
+                                      ],
+                                      stops: const [0.0, 0.45, 1.0],
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: Column(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              shortDate,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 7.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                          if (isWin != null)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                    vertical: 1,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: isWin
+                                                    ? const Color(0xFFFDE047)
+                                                    : Colors.white.withValues(
+                                                        alpha: 0.3,
+                                                      ),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                isWin ? 'W' : 'L',
+                                                style: TextStyle(
+                                                  fontSize: 7,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: isWin
+                                                      ? const Color(0xFF131230)
+                                                      : Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      Text(
+                                        oppLabel,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                final isAddSlot = itemIdx == tickets.length && canAdd;
+                return GestureDetector(
+                  onTap: isAddSlot ? _startTicketScanFlow : null,
+                  child: Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    decoration: BoxDecoration(
+                      color: isAddSlot
+                          ? teamColor.withValues(alpha: 0.08)
+                          : (context.isDarkMode
+                                ? Colors.white.withValues(alpha: 0.04)
+                                : const Color(
+                                    0xFFF1F5F9,
+                                  ).withValues(alpha: 0.72)),
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(
+                        color: isAddSlot
+                            ? context
+                                  .readableColor(teamColor)
+                                  .withValues(alpha: 0.65)
+                            : (context.isDarkMode
+                                  ? Colors.white.withValues(alpha: 0.16)
+                                  : const Color(
+                                      0xFFCBD5E1,
+                                    ).withValues(alpha: 0.85)),
+                        width: 1.0,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _ClearFilePocketOverlay(
+                      borderRadius: 7,
+                      notchWidth: 18,
+                      notchHeight: 5,
+                      isEmpty: true,
+                      isDark: context.isDarkMode,
+                      child: isAddSlot
+                          ? Center(
+                              child: Icon(
+                                Icons.add_rounded,
+                                size: 18,
+                                color: context.readableColor(teamColor),
+                              ),
+                            )
+                          : const SizedBox.expand(),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      );
+    }
+
+    final int basePage = _isFlipping
+        ? (_isFlippingForward
+              ? (safePage + 1).clamp(0, pageCount - 1)
+              : (safePage > 0 ? safePage - 1 : 0))
+        : safePage;
+    final int flippingPage = safePage;
+
+    return AnimatedBuilder(
+      animation: _coverController,
+      builder: (context, _) {
+        final coverT = Curves.easeInOutCubic.transform(_coverController.value);
+        final openBookWidget = Container(
+          margin: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          decoration: BoxDecoration(
+            color: Color.lerp(coverColor, const Color(0xFF0F172A), 0.32),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(14),
+              bottomLeft: Radius.circular(14),
+              topRight: Radius.circular(20),
+              bottomRight: Radius.circular(20),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              buildPageCard(basePage),
+              if (_isFlipping)
+                AnimatedBuilder(
+                  animation: _flipController,
+                  builder: (context, _) {
+                    final t = Curves.easeInOutCubic.transform(
+                      _flipController.value,
+                    );
+                    final angle = -math.pi * t;
+                    return IgnorePointer(
+                      child: Opacity(
+                        opacity: (1.0 - t * 0.6).clamp(0.0, 1.0),
+                        child: Transform(
+                          alignment: Alignment.centerLeft,
+                          transform: Matrix4.identity()
+                            ..setEntry(3, 2, 0.0012)
+                            ..rotateY(angle * 0.55),
+                          child: buildPageCard(flippingPage),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              // 좌측 6공 메탈 바인더 링
+              Positioned(
+                left: -12,
+                top: 22,
+                bottom: 22,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(
+                    6,
+                    (_) => Container(
+                      width: 20,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xFFF8FAFC),
+                            Color(0xFF94A3B8),
+                            Color(0xFFCBD5E1),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: const Color(0xFF64748B),
+                          width: 0.8,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            blurRadius: 3,
+                            offset: const Offset(0, 1.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+        return Column(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GestureDetector(
+                  onHorizontalDragEnd: !_isBookOpen
+                      ? null
+                      : (details) {
+                          final v = details.primaryVelocity ?? 0;
+                          if (v < -250) {
+                            turnNext4x2();
+                          } else if (v > 250) {
+                            turnPrev4x2();
+                          }
+                        },
+                  child: Stack(
+                    children: [
+                      Opacity(
+                        opacity: coverT.clamp(0.0, 1.0),
+                        child: openBookWidget,
+                      ),
+                      if (coverT < 0.98)
+                        Positioned.fill(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                            child: IgnorePointer(
+                              ignoring: _isBookOpen,
+                              child: Opacity(
+                                opacity: (1 - coverT * 1.1).clamp(0.0, 1.0),
+                                child: Transform(
+                                  alignment: Alignment.centerLeft,
+                                  transform: Matrix4.identity()
+                                    ..setEntry(3, 2, 0.0012)
+                                    ..rotateY(-math.pi * 0.96 * coverT),
+                                  child: GestureDetector(
+                                    onTap: _openBook,
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        ClosedBinderCover(
+                                          teamColor: coverColor,
+                                          logoPath: logoPath,
+                                          teamName: teamName,
+                                          ticketCount: tickets.length,
+                                          isPhotoMode: false,
+                                          themeConfig: themeConfig,
+                                          yearLabel: yearLabel,
+                                          heroImageUrl: tickets.isNotEmpty
+                                              ? tickets.first.imageUrl
+                                              : null,
+                                        ),
+                                        if (!_isBookOpen)
+                                          const _CoverTapHintOverlay(),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              ),
+            ),
+            if (_isBookOpen)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        OutlinedButton(
+                          onPressed: turnPrev4x2,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                          child: Text(
+                            safePage == 0 ? '‹ 표지 덮기' : '‹ 이전',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        if (pageCount > 1 && safePage < pageCount - 1) ...[
+                          const SizedBox(width: 6),
+                          OutlinedButton(
+                            onPressed: turnNext4x2,
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                            child: const Text(
+                              '다음 ›',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ] else if (!canAdd && safePage == pageCount - 1) ...[
+                          const SizedBox(width: 6),
+                          OutlinedButton(
+                            onPressed: _showRefillTicketPageSheet,
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                            child: const Text(
+                              '+ 속지 추가',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    FilledButton.icon(
+                      onPressed: () async {
+                        if (!_gridProUnlocked) {
+                          final ok = await _ensureGridProUnlocked(
+                            '4×2 티켓북 한 장 저장',
+                          );
+                          if (!ok || !mounted) return;
+                        }
+                        await showIluWatermarkShareSheet(
+                          context: context,
+                          watermarkSubtitle: '1루부터 홈까지 · ILU 티켓북',
+                          shareText:
+                              '🎟️ 나의 $teamName 티켓북 (${tickets.length}장 수집) #ILU',
+                          shareContent: buildPageCard(safePage),
+                        );
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: teamColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 8,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      icon: Icon(
+                        _gridProUnlocked
+                            ? Icons.download_rounded
+                            : Icons.play_circle_outline_rounded,
+                        size: 15,
+                      ),
+                      label: const Text(
+                        '한 장 저장',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _CoverTapHintText(color: context.textSecondary),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildFourByFourBinderBook({
+    required List<TicketBookModel> tickets,
+    required List<Map<String, dynamic>> records,
+    required TicketBookThemeConfig themeConfig,
+    required Color teamColor,
+    required String teamName,
+    required bool canAdd,
+  }) {
+    const capacity = 16; // 위 4칸 × 아래 4줄 = 16포켓 한 페이지
+    final pageCount = math.max(
+      1,
+      ((tickets.length + (canAdd ? 1 : 0)) / capacity).ceil(),
+    );
+    final safePage = _spreadIdx.clamp(0, pageCount - 1);
+    final startIdx = safePage * capacity;
+    final coverColor = themeConfig.resolveCoverColor(teamColor);
+
+    Widget buildSheet({bool forShare = false}) {
+      return Container(
+        margin: forShare
+            ? EdgeInsets.zero
+            : const EdgeInsets.fromLTRB(14, 4, 14, 8),
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        decoration: BoxDecoration(
+          color: Color.lerp(coverColor, const Color(0xFF0F172A), 0.32),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(14),
+            bottomLeft: Radius.circular(14),
+            topRight: Radius.circular(20),
+            bottomRight: Radius.circular(20),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.22),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // 속지 종이
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
+              decoration: BoxDecoration(
+                color: context.cardColor,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(8),
+                  bottomLeft: Radius.circular(8),
+                  topRight: Radius.circular(14),
+                  bottomRight: Radius.circular(14),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 6,
+                    offset: const Offset(-2, 0),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: teamColor.withValues(
+                            alpha: context.isDarkMode ? 0.24 : 0.1,
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'SHEET ${(safePage + 1).toString().padLeft(2, '0')} · 16 POCKET',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            color: context.readableColor(teamColor),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${safePage + 1} / $pageCount 페이지',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: context.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: capacity,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 4,
+                          crossAxisSpacing: 6,
+                          mainAxisSpacing: 6,
+                          childAspectRatio: 0.73,
+                        ),
+                    itemBuilder: (context, idx) {
+                      final itemIdx = startIdx + idx;
+                      if (itemIdx < tickets.length) {
+                        final ticket = tickets[itemIdx];
+                        final rec = _findRecordForTicket(ticket, records);
+                        final isWin = _isWinTicket(ticket, rec);
+                        final oppLabel = _resolveOpponentLabel(
+                          ticket,
+                          teamName,
+                          rec,
+                        );
+                        final shortDate = ticket.date.length >= 10
+                            ? ticket.date.substring(5).replaceAll('-', '.')
+                            : ticket.date;
+                        return GestureDetector(
+                          onTap: () => _showTicketGridDetailModal(
+                            ticket: ticket,
+                            record: rec,
+                            teamColor: teamColor,
+                            oppLabel: oppLabel,
+                            isWin: isWin,
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(7),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                width: 1,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.14),
+                                  blurRadius: 5,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (ticket.imageUrl.isNotEmpty)
+                                  CachedNetworkImage(
+                                    imageUrl: ticket.imageUrl,
+                                    fit: BoxFit.cover,
+                                    errorWidget: (_, _, _) =>
+                                        Container(color: teamColor),
+                                  )
+                                else
+                                  Container(color: teamColor),
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.black.withValues(alpha: 0.52),
+                                        Colors.transparent,
+                                        Colors.black.withValues(alpha: 0.80),
+                                      ],
+                                      stops: const [0.0, 0.45, 1.0],
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: Column(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              shortDate,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 7.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                          if (isWin != null)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                    vertical: 1,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: isWin
+                                                    ? const Color(0xFFFDE047)
+                                                    : Colors.white.withValues(
+                                                        alpha: 0.3,
+                                                      ),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                isWin ? 'W' : 'L',
+                                                style: TextStyle(
+                                                  fontSize: 7,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: isWin
+                                                      ? const Color(0xFF131230)
+                                                      : Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      Text(
+                                        oppLabel,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      final isAddSlot = itemIdx == tickets.length && canAdd;
+                      return GestureDetector(
+                        onTap: isAddSlot ? _startTicketScanFlow : null,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: isAddSlot
+                                ? teamColor.withValues(alpha: 0.1)
+                                : context.surfaceAltColor.withValues(
+                                    alpha: 0.7,
+                                  ),
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(
+                              color: isAddSlot
+                                  ? context.readableColor(teamColor)
+                                  : context.borderColor,
+                              width: 1.1,
+                            ),
+                          ),
+                          child: isAddSlot
+                              ? Icon(
+                                  Icons.add_rounded,
+                                  size: 18,
+                                  color: context.readableColor(teamColor),
+                                )
+                              : null,
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            // 좌측 6공 메탈 바인더 링
+            Positioned(
+              left: -12,
+              top: 22,
+              bottom: 22,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(
+                  6,
+                  (_) => Container(
+                    width: 20,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFFF8FAFC),
+                          Color(0xFF94A3B8),
+                          Color(0xFFCBD5E1),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: const Color(0xFF64748B),
+                        width: 0.8,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          blurRadius: 3,
+                          offset: const Offset(0, 1.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: buildSheet(),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  OutlinedButton(
+                    onPressed: () {
+                      if (safePage == 0) {
+                        _closeBook();
+                      } else {
+                        setState(() => _spreadIdx = safePage - 1);
+                      }
+                    },
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    child: Text(
+                      safePage == 0 ? '‹ 표지 덮기' : '‹ 이전',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (pageCount > 1 && safePage < pageCount - 1) ...[
+                    const SizedBox(width: 6),
+                    OutlinedButton(
+                      onPressed: () async {
+                        if (!_gridProUnlocked && safePage == 0) {
+                          final ok = await _ensureGridProUnlocked(
+                            '4×4 포켓 17장 이상 무제한 확장',
+                          );
+                          if (!ok || !mounted) return;
+                        }
+                        setState(() => _spreadIdx = safePage + 1);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      child: Text(
+                        !_gridProUnlocked && safePage == 0
+                            ? '다음 시트 🔓'
+                            : '다음 ›',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              FilledButton.icon(
+                onPressed: () async {
+                  if (!_gridProUnlocked) {
+                    final ok = await _ensureGridProUnlocked('4×4 티켓북 한 장 저장');
+                    if (!ok || !mounted) return;
+                  }
+                  await showIluWatermarkShareSheet(
+                    context: context,
+                    watermarkSubtitle: '1루부터 홈까지 · ILU 4×4 티켓북',
+                    shareText:
+                        '🎟️ 나의 $teamName 티켓북 (${tickets.length}장 수집) #ILU',
+                    shareContent: buildSheet(forShare: true),
+                  );
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: teamColor,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 8,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                icon: Icon(
+                  _gridProUnlocked
+                      ? Icons.download_rounded
+                      : Icons.play_circle_outline_rounded,
+                  size: 15,
+                ),
+                label: const Text(
+                  '한 장 저장',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Map<String, dynamic>? _findRecordForTicket(
+    TicketBookModel ticket,
+    List<Map<String, dynamic>> records,
+  ) {
+    if (records.isEmpty) return null;
+    if (ticket.gameId != null && ticket.gameId!.isNotEmpty) {
+      for (final r in records) {
+        if (r['gameId']?.toString() == ticket.gameId) return r;
+      }
+    }
+    final cleanDate = ticket.date.replaceAll('.', '-');
+    for (final r in records) {
+      final rd = (r['date'] ?? '').toString().replaceAll('.', '-');
+      if (rd.isNotEmpty && rd == cleanDate) return r;
+    }
+    return null;
+  }
+
+  String _resolveOpponentLabel(
+    TicketBookModel ticket,
+    String myTeamName,
+    Map<String, dynamic>? record,
+  ) {
+    final recOpp = (record?['oppTeam'] ?? '').toString().trim();
+    if (recOpp.isNotEmpty) return 'vs $recOpp';
+    final cleanMy = myTeamName.replaceAll(' ', '');
+    if (ticket.awayTeam.isNotEmpty &&
+        !ticket.awayTeam.replaceAll(' ', '').contains(cleanMy)) {
+      return 'vs ${ticket.awayTeam}';
+    }
+    if (ticket.homeTeam.isNotEmpty &&
+        !ticket.homeTeam.replaceAll(' ', '').contains(cleanMy)) {
+      return 'vs ${ticket.homeTeam}';
+    }
+    if (ticket.awayTeam.isNotEmpty) return 'vs ${ticket.awayTeam}';
+    if (ticket.homeTeam.isNotEmpty) return 'vs ${ticket.homeTeam}';
+    return ticket.stadium.isNotEmpty ? ticket.stadium : '직관';
+  }
+
+  bool? _isWinTicket(TicketBookModel ticket, Map<String, dynamic>? record) {
+    if (record != null) {
+      final my = int.tryParse(record['myScore']?.toString() ?? '');
+      final opp = int.tryParse(record['opponentScore']?.toString() ?? '');
+      if (my != null && opp != null && my != opp) {
+        return my > opp;
+      }
+    }
+    final res = (ticket.result ?? '').toUpperCase();
+    if (res.contains('WIN') || res.contains('승')) return true;
+    if (res.contains('LOSE') || res.contains('패')) return false;
+    return null;
+  }
+
+  void _showTicketGridDetailModal({
+    required TicketBookModel ticket,
+    required Map<String, dynamic>? record,
+    required Color teamColor,
+    required String oppLabel,
+    required bool? isWin,
+  }) {
+    final myScore = record?['myScore']?.toString();
+    final oppScore = record?['opponentScore']?.toString();
+    final scoreText = (myScore != null && oppScore != null)
+        ? '$myScore : $oppScore'
+        : '-';
+    final seatText = ticket.seat.isNotEmpty
+        ? ticket.seat
+        : (record?['seat']?.toString() ?? '미입력');
+    final priceRaw = record?['ticketPrice'];
+    final priceText = priceRaw != null && '$priceRaw'.isNotEmpty
+        ? '${NumberFormat('#,###').format(int.tryParse('$priceRaw') ?? 0)}원'
+        : '미입력';
+    final memoText = (ticket.memo?.trim().isNotEmpty ?? false)
+        ? ticket.memo!.trim()
+        : (record?['memo']?.toString().trim() ?? '');
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: context.cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+                color: teamColor,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          ticket.date,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (isWin != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isWin
+                                  ? const Color(0xFFFDE047)
+                                  : Colors.white24,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              isWin ? 'WIN 🏆' : 'LOSE',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                color: isWin
+                                    ? const Color(0xFF131230)
+                                    : Colors.white,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      oppLabel,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    if (ticket.stadium.isNotEmpty)
+                      Text(
+                        ticket.stadium,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (ticket.imageUrl.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      height: 200,
+                      color: const Color(0xFF0F172A),
+                      child: CachedNetworkImage(
+                        imageUrl: ticket.imageUrl,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _modalInfoRow('최종 스코어', scoreText),
+                    _modalInfoRow('좌석 정보', seatText),
+                    _modalInfoRow('티켓 금액', priceText),
+                    if (memoText.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: context.surfaceAltColor,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          memoText,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: context.textPrimary,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('닫기'),
+                          ),
+                        ),
+                        if (record != null) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: () {
+                                final model = AttendanceModel.fromMap(record);
+                                Navigator.pop(ctx);
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => IntutionRecordDetailPage(
+                                      gameId: model.gameId,
+                                      attendanceModel: model,
+                                    ),
+                                  ),
+                                );
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor: teamColor,
+                              ),
+                              child: const Text('직관 상세'),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modalInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: context.textSecondary,
+            ),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -3113,7 +4780,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                           height: 230,
                           child: AspectRatio(
                             aspectRatio: 0.64,
-                            child: _ClosedBinderCover(
+                            child: ClosedBinderCover(
                               teamColor: coverCol,
                               teamName: teamName,
                               logoPath: logoPath,
@@ -3231,11 +4898,14 @@ class _TicketBookPageState extends State<TicketBookPage>
                                       ? teamColor
                                       : Color(c.$1!);
                                   final sel = draft.coverColorValue == c.$1;
-                                  final isLightDot = col.computeLuminance() > 0.7;
+                                  final isLightDot =
+                                      col.computeLuminance() > 0.7;
                                   return GestureDetector(
                                     onTap: () => setSheetState(
                                       () => draft = c.$1 == null
-                                          ? draft.copyWith(clearCoverColor: true)
+                                          ? draft.copyWith(
+                                              clearCoverColor: true,
+                                            )
                                           : draft.copyWith(
                                               coverColorValue: c.$1,
                                             ),
@@ -3268,6 +4938,67 @@ class _TicketBookPageState extends State<TicketBookPage>
                               ),
                               const SizedBox(height: 12),
                               const Text(
+                                '표지 디자인',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: BinderCoverStyle.values.map((st) {
+                                  final sel = draft.coverStyle == st;
+                                  return Expanded(
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
+                                        right:
+                                            st != BinderCoverStyle.momentPatch
+                                            ? 5
+                                            : 0,
+                                      ),
+                                      child: GestureDetector(
+                                        onTap: () => setSheetState(
+                                          () => draft = draft.copyWith(
+                                            coverStyle: st,
+                                          ),
+                                        ),
+                                        child: Container(
+                                          height: 30,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            color: sel
+                                                ? teamColor
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              9,
+                                            ),
+                                            border: Border.all(
+                                              color: sel
+                                                  ? teamColor
+                                                  : const Color(0xFFE2E8F0),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            st.label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                              color: sel
+                                                  ? Colors.white
+                                                  : const Color(0xFF334155),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
                                 '표지 텍스처',
                                 style: TextStyle(
                                   fontSize: 11.5,
@@ -3282,7 +5013,8 @@ class _TicketBookPageState extends State<TicketBookPage>
                                   return Expanded(
                                     child: Padding(
                                       padding: EdgeInsets.only(
-                                        right: tex != BinderCoverTexture.metallic
+                                        right:
+                                            tex != BinderCoverTexture.metallic
                                             ? 5
                                             : 0,
                                       ),
@@ -3296,7 +5028,9 @@ class _TicketBookPageState extends State<TicketBookPage>
                                           height: 30,
                                           alignment: Alignment.center,
                                           decoration: BoxDecoration(
-                                            color: sel ? teamColor : Colors.white,
+                                            color: sel
+                                                ? teamColor
+                                                : Colors.white,
                                             borderRadius: BorderRadius.circular(
                                               9,
                                             ),
@@ -3352,7 +5086,9 @@ class _TicketBookPageState extends State<TicketBookPage>
                                           height: 30,
                                           alignment: Alignment.center,
                                           decoration: BoxDecoration(
-                                            color: sel ? teamColor : Colors.white,
+                                            color: sel
+                                                ? teamColor
+                                                : Colors.white,
                                             borderRadius: BorderRadius.circular(
                                               9,
                                             ),
@@ -3406,7 +5142,9 @@ class _TicketBookPageState extends State<TicketBookPage>
                                           height: 30,
                                           alignment: Alignment.center,
                                           decoration: BoxDecoration(
-                                            color: sel ? teamColor : Colors.white,
+                                            color: sel
+                                                ? teamColor
+                                                : Colors.white,
                                             borderRadius: BorderRadius.circular(
                                               9,
                                             ),
@@ -3478,10 +5216,7 @@ class _TicketBookPageState extends State<TicketBookPage>
     );
 
     if (created == true) {
-      await provider.createPhotoBook(
-        title: ctrl.text,
-        initialTheme: draft,
-      );
+      await provider.createPhotoBook(title: ctrl.text, initialTheme: draft);
       if (mounted) {
         setState(() {
           _spreadIdx = 0;
@@ -3646,6 +5381,9 @@ class _TicketBookPageState extends State<TicketBookPage>
     final themeConfig = _isPhotoBook
         ? context.watch<TicketBookProvider>().activePhotoThemeConfig
         : context.watch<TicketBookProvider>().themeConfig;
+    final isGrid4x4 = !_isPhotoBook;
+    final myTeamName =
+        context.read<TeamProvider>().selectedTeam?.symplename ?? '내 팀';
     final slotsPerPage = _slotsPerPage(themeConfig);
     final int leftStart = _spreadIdx * (slotsPerPage * 2);
     final int rightStart = leftStart + slotsPerPage;
@@ -3700,12 +5438,36 @@ class _TicketBookPageState extends State<TicketBookPage>
                   tapHint: _spreadIdx == 0 ? '‹ 표지 덮기' : '‹ 이전 페이지',
                   isLeft: true,
                   isPhotoMode: _isPhotoBook,
-                  pagePhotos: _isPhotoBook ? slicePhotos(leftStart) : null,
-                  onPhotoItemTap: _isPhotoBook
+                  isTicketGrid4x4: isGrid4x4,
+                  pagePhotos: (_isPhotoBook || isGrid4x4)
+                      ? slicePhotos(leftStart)
+                      : null,
+                  onPhotoItemTap: isGrid4x4
+                      ? (item) {
+                          if (item == null) {
+                            _startTicketScanFlow();
+                          } else {
+                            final rec = _findRecordForTicket(item, records);
+                            _showTicketGridDetailModal(
+                              ticket: item,
+                              record: rec,
+                              teamColor: teamColor,
+                              oppLabel: _resolveOpponentLabel(
+                                item,
+                                myTeamName,
+                                rec,
+                              ),
+                              isWin: _isWinTicket(item, rec),
+                            );
+                          }
+                        }
+                      : _isPhotoBook
                       ? (item) => item != null
                             ? _openTicketDetail(item, records)
                             : _startPhotoAddFlow()
                       : null,
+                  ticketRecords: isGrid4x4 ? records : const [],
+                  myTeamName: myTeamName,
                   isUploading:
                       _isPhotoBook &&
                       _isMultiUploading &&
@@ -3729,12 +5491,36 @@ class _TicketBookPageState extends State<TicketBookPage>
                   tapHint: !isLastSpread ? '탭해서 다음 ›' : null,
                   isLeft: false,
                   isPhotoMode: _isPhotoBook,
-                  pagePhotos: _isPhotoBook ? slicePhotos(rightStart) : null,
-                  onPhotoItemTap: _isPhotoBook
+                  isTicketGrid4x4: isGrid4x4,
+                  pagePhotos: (_isPhotoBook || isGrid4x4)
+                      ? slicePhotos(rightStart)
+                      : null,
+                  onPhotoItemTap: isGrid4x4
+                      ? (item) {
+                          if (item == null) {
+                            _startTicketScanFlow();
+                          } else {
+                            final rec = _findRecordForTicket(item, records);
+                            _showTicketGridDetailModal(
+                              ticket: item,
+                              record: rec,
+                              teamColor: teamColor,
+                              oppLabel: _resolveOpponentLabel(
+                                item,
+                                myTeamName,
+                                rec,
+                              ),
+                              isWin: _isWinTicket(item, rec),
+                            );
+                          }
+                        }
+                      : _isPhotoBook
                       ? (item) => item != null
                             ? _openTicketDetail(item, records)
                             : _startPhotoAddFlow()
                       : null,
+                  ticketRecords: isGrid4x4 ? records : const [],
+                  myTeamName: myTeamName,
                   isUploading:
                       _isPhotoBook &&
                       _isMultiUploading &&
@@ -3823,6 +5609,8 @@ class _ClosedBinderCover extends StatelessWidget {
   final int ticketCount;
   final bool isPhotoMode;
   final TicketBookThemeConfig themeConfig;
+  final String yearLabel;
+  final TicketBookModel? heroTicket;
 
   const _ClosedBinderCover({
     required this.teamColor,
@@ -3831,10 +5619,21 @@ class _ClosedBinderCover extends StatelessWidget {
     required this.ticketCount,
     this.isPhotoMode = false,
     this.themeConfig = const TicketBookThemeConfig(),
+    this.yearLabel = '2026',
+    this.heroTicket,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (themeConfig.coverStyle == BinderCoverStyle.linenBand) {
+      return _buildLinenBandCover();
+    }
+    if (themeConfig.coverStyle == BinderCoverStyle.frontPocket) {
+      return _buildFrontPocketCover();
+    }
+    if (themeConfig.coverStyle == BinderCoverStyle.momentPatch) {
+      return _buildMomentPatchCover();
+    }
     final isLightCover = themeConfig.isLightCover(teamColor);
     final darkShade = isLightCover
         ? const Color(0xFFE2E8F0)
@@ -3917,96 +5716,318 @@ class _ClosedBinderCover extends StatelessWidget {
               ),
             ),
             // 중앙 엠블럼 & 타이틀
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 20, 14, 20),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isLightCover
+                                ? const Color(
+                                    0xFF131D36,
+                                  ).withValues(alpha: 0.08)
+                                : Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: isLightCover
+                                  ? const Color(
+                                      0xFF131D36,
+                                    ).withValues(alpha: 0.2)
+                                  : Colors.white.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Text(
+                            isPhotoMode ? 'PHOTO BINDER' : 'TICKET BINDER',
+                            style: TextStyle(
+                              color: fg,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.3,
+                            ),
+                          ),
+                        ),
+                        if (logoPath != null && logoPath!.isNotEmpty)
+                          Container(
+                            width: 28,
+                            height: 28,
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Image.asset(logoPath!, fit: BoxFit.contain),
+                          ),
+                      ],
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    isPhotoMode ? 'PHOTO' : 'TICKET',
+                                    style: GoogleFonts.archivoBlack(
+                                      color: fg,
+                                      fontSize: 42,
+                                      height: 0.88,
+                                      letterSpacing: -1.4,
+                                    ),
+                                  ),
+                                  Text(
+                                    'ALBUM',
+                                    style: GoogleFonts.archivoBlack(
+                                      color: fg,
+                                      fontSize: 42,
+                                      height: 0.92,
+                                      letterSpacing: -1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: teamColor,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: fg, width: 1.8),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.28,
+                                      ),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  yearLabel,
+                                  style: GoogleFonts.archivoBlack(
+                                    color: fg,
+                                    fontSize: 13,
+                                    height: 1.05,
+                                    letterSpacing: 0.6,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (themeConfig.coverTitle != null &&
+                              themeConfig.coverTitle!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              displayTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: subFg,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Column(
+                      children: [
+                        Text(
+                          isPhotoMode
+                              ? '$teamName · $ticketCount PHOTOS'
+                              : '$teamName · $ticketCount TICKETS',
+                          style: TextStyle(
+                            color: subFg,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '👆 탭하여 책 펼치기',
+                          style: TextStyle(
+                            color: isLightCover
+                                ? const Color(0xFFB45309)
+                                : const Color(0xFFFFE49E),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool get _hasCustomNonLegacyTitle {
+    final t = themeConfig.coverTitle?.trim() ?? '';
+    if (t.isEmpty) return false;
+    return t != '2026 시즌북' && t != '2025 시즌북' && t != '직관 티켓북' && t != '직관 포토북';
+  }
+
+  Widget _buildLinenBandCover() {
+    final isLightCover = themeConfig.isLightCover(teamColor);
+    final baseBg = isLightCover
+        ? const Color(0xFF2B2A33)
+        : (Color.lerp(teamColor, const Color(0xFF141418), 0.35) ?? teamColor);
+    const goldColor = Color(0xFFE7CCA0);
+    final mainTitle = _hasCustomNonLegacyTitle
+        ? themeConfig.coverTitle!.trim()
+        : (isPhotoMode ? 'Photo Book' : 'Ticket Book');
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.horizontal(
+        left: Radius.circular(6),
+        right: Radius.circular(18),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: baseBg,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(painter: _LinenWeavePainter()),
+            // 좌측 스파인 접힘선
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 14,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.16),
+                      Colors.black.withValues(alpha: 0.34),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // 우측 엘라스틱 고무밴드 스트랩
+            Positioned(
+              right: 22,
+              top: 0,
+              bottom: 0,
+              width: 11,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFF090B10),
+                      Color(0xFF1E2430),
+                      Color(0xFF090B10),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      blurRadius: 6,
+                      offset: const Offset(-2, 0),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+              padding: const EdgeInsets.fromLTRB(24, 22, 42, 18),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isLightCover
-                          ? const Color(0xFF131D36).withValues(alpha: 0.08)
-                          : Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: isLightCover
-                            ? const Color(0xFF131D36).withValues(alpha: 0.2)
-                            : Colors.white.withValues(alpha: 0.28),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'ILU · $teamName',
+                        style: TextStyle(
+                          color: goldColor.withValues(alpha: 0.72),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.4,
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      isPhotoMode ? 'PHOTO BINDER' : 'TICKET BINDER',
-                      style: TextStyle(
-                        color: fg,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3,
-                      ),
-                    ),
+                      if (logoPath != null && logoPath!.isNotEmpty)
+                        Container(
+                          width: 24,
+                          height: 24,
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Image.asset(logoPath!, fit: BoxFit.contain),
+                        ),
+                    ],
                   ),
                   Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.95),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFD4AF37),
-                            width: 2.5,
-                          ),
-                        ),
-                        child: logoPath != null && logoPath!.isNotEmpty
-                            ? Image.asset(logoPath!, fit: BoxFit.contain)
-                            : Icon(
-                                isPhotoMode
-                                    ? Icons.photo_library_outlined
-                                    : Icons.confirmation_number_outlined,
-                                color: teamColor,
-                                size: 30,
-                              ),
-                      ),
-                      const SizedBox(height: 10),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          displayTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: fg,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
                       Text(
-                        isPhotoMode
-                            ? '$teamName · $ticketCount PHOTOS'
-                            : '$teamName · $ticketCount TICKETS',
-                        style: TextStyle(
-                          color: subFg,
-                          fontSize: 10,
+                        mainTitle,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.playfairDisplay(
+                          color: goldColor,
+                          fontSize: 32,
                           fontWeight: FontWeight.w700,
+                          fontStyle: FontStyle.italic,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$yearLabel · $teamName · KBO SEASON',
+                        style: TextStyle(
+                          color: goldColor.withValues(alpha: 0.85),
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.8,
                         ),
                       ),
                     ],
                   ),
                   Text(
-                    '👆 탭하여 책 펼치기',
+                    'KEEPING TICKETS IS ONE WAY TO KEEP MEMORIES.\nEVERY INNING WITH MY TEAM.',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: isLightCover
-                          ? const Color(0xFFB45309)
-                          : const Color(0xFFFFE49E),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                      color: goldColor.withValues(alpha: 0.62),
+                      fontSize: 7.5,
+                      height: 1.45,
+                      letterSpacing: 0.6,
                     ),
                   ),
                 ],
@@ -4017,6 +6038,388 @@ class _ClosedBinderCover extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildFrontPocketCover() {
+    final softBg =
+        Color.lerp(teamColor, Colors.white, 0.84) ?? const Color(0xFFE0F2FE);
+    final softBg2 =
+        Color.lerp(teamColor, Colors.white, 0.93) ?? const Color(0xFFF8FAFC);
+    final titleColor =
+        Color.lerp(teamColor, const Color(0xFF0F172A), 0.25) ?? teamColor;
+    final subHeadline = _hasCustomNonLegacyTitle
+        ? themeConfig.coverTitle!.trim()
+        : (isPhotoMode ? 'your photo days' : 'your baseball days');
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.horizontal(
+        left: Radius.circular(6),
+        right: Radius.circular(18),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [softBg, softBg2],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.20),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 12,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.6),
+                      Colors.black.withValues(alpha: 0.08),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // 우측 슬림 고무밴드
+            Positioned(
+              right: 18,
+              top: 0,
+              bottom: 0,
+              width: 6,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: titleColor,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 4,
+                      offset: const Offset(-1, 0),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 16, 32, 14),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: titleColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '$teamName · $yearLabel',
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            color: titleColor,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subHeadline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: titleColor,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                  // 표지 전면 투명 클리어 포켓
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: AspectRatio(
+                        aspectRatio: 0.72,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              width: 1.2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.12),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: _ClearFilePocketOverlay(
+                            borderRadius: 8,
+                            notchWidth: 20,
+                            notchHeight: 5,
+                            isEmpty: heroTicket == null,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(3, 5, 3, 3),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(5),
+                                child:
+                                    heroTicket != null &&
+                                        heroTicket!.imageUrl.isNotEmpty
+                                    ? CachedNetworkImage(
+                                        imageUrl: heroTicket!.imageUrl,
+                                        fit: BoxFit.cover,
+                                        errorWidget: (_, _, _) => Container(
+                                          color: teamColor,
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            teamName,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : Container(
+                                        color: teamColor.withValues(
+                                          alpha: 0.85,
+                                        ),
+                                        alignment: Alignment.center,
+                                        padding: const EdgeInsets.all(6),
+                                        child: Text(
+                                          '$teamName\n$yearLabel',
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$ticketCount TICKETS',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: titleColor.withValues(alpha: 0.68),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMomentPatchCover() {
+    final isLightCover = themeConfig.isLightCover(teamColor);
+    final bg = isLightCover
+        ? const Color(0xFFD5E1D8)
+        : (Color.lerp(teamColor, const Color(0xFF1E1E22), 0.55) ??
+              const Color(0xFF232327));
+    const cream = Color(0xFFF5EFE2);
+    const ink = Color(0xFF27272A);
+    final patchMain = _hasCustomNonLegacyTitle
+        ? themeConfig.coverTitle!.trim().toUpperCase()
+        : (isPhotoMode ? 'PHOTO BOOK' : 'TICKET BOOK');
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.horizontal(
+        left: Radius.circular(6),
+        right: Radius.circular(18),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: bg,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.28),
+              blurRadius: 18,
+              offset: const Offset(0, 9),
+            ),
+          ],
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 14,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.16),
+                      Colors.black.withValues(alpha: 0.24),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(26, 20, 18, 18),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (logoPath != null && logoPath!.isNotEmpty)
+                        Container(
+                          width: 24,
+                          height: 24,
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Image.asset(logoPath!, fit: BoxFit.contain),
+                        ),
+                    ],
+                  ),
+                  // 중앙 티켓 노치 라벨 패치
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cream,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: const Color(0xFFD6CBB5),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.24),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'ILU · $teamName',
+                          style: const TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.6,
+                            color: Color(0xFF78716C),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          patchMain,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.6,
+                            color: ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '[ $yearLabel memories ]',
+                          style: GoogleFonts.playfairDisplay(
+                            fontSize: 10.5,
+                            fontStyle: FontStyle.italic,
+                            color: const Color(0xFF57534E),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    children: [
+                      Text(
+                        '[ PIECES OF INNING ]',
+                        style: TextStyle(
+                          fontSize: 8,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.3,
+                          color: (isLightCover ? ink : cream).withValues(
+                            alpha: 0.68,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'STADIUM · CHEER · VICTORY',
+                        style: TextStyle(
+                          fontSize: 7.5,
+                          letterSpacing: 0.9,
+                          color: (isLightCover ? ink : cream).withValues(
+                            alpha: 0.52,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LinenWeavePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p1 = Paint()
+      ..color = Colors.white.withValues(alpha: 0.035)
+      ..strokeWidth = 0.8;
+    final p2 = Paint()
+      ..color = Colors.black.withValues(alpha: 0.06)
+      ..strokeWidth = 0.8;
+
+    const step = 4.0;
+    for (double y = 0; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), p1);
+    }
+    for (double x = 0; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), p2);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _BinderSpine extends StatelessWidget {
@@ -4076,8 +6479,11 @@ class _PageLeaf extends StatelessWidget {
   final String? tapHint;
   final bool isLeft;
   final bool isPhotoMode;
+  final bool isTicketGrid4x4;
   final List<TicketBookModel?>? pagePhotos;
   final ValueChanged<TicketBookModel?>? onPhotoItemTap;
+  final List<Map<String, dynamic>> ticketRecords;
+  final String myTeamName;
   final bool isUploading;
   final bool showTapHint;
   final VoidCallback? onPageTap;
@@ -4091,8 +6497,11 @@ class _PageLeaf extends StatelessWidget {
     required this.isLeft,
     required this.showTapHint,
     this.isPhotoMode = false,
+    this.isTicketGrid4x4 = false,
     this.pagePhotos,
     this.onPhotoItemTap,
+    this.ticketRecords = const [],
+    this.myTeamName = '내 팀',
     this.isUploading = false,
     this.tapHint,
     this.onPageTap,
@@ -4217,6 +6626,11 @@ class _PageLeaf extends StatelessWidget {
                             themeConfig,
                             pagePhotos ?? [ticket],
                           )
+                        : isTicketGrid4x4
+                        ? _buildTicketGrid2x4Pocket(
+                            isDark,
+                            pagePhotos ?? const [],
+                          )
                         : GestureDetector(
                             onTap: onTicketTap,
                             child: ticket == null
@@ -4314,50 +6728,28 @@ class _PageLeaf extends StatelessWidget {
                                               ],
                                       ),
                                     ),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(7),
-                                      child: Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          CachedNetworkImage(
-                                            imageUrl: ticket!.imageUrl,
-                                            fit: BoxFit.cover,
-                                            placeholder: (_, __) =>
-                                                const Center(
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                        strokeWidth: 2,
-                                                      ),
-                                                ),
-                                            errorWidget: (_, __, ___) =>
-                                                const Center(
-                                                  child: Icon(
-                                                    Icons
-                                                        .confirmation_number_outlined,
-                                                  ),
-                                                ),
-                                          ),
-                                          // 투명 PVC 포켓 광택
-                                          IgnorePointer(
-                                            child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                gradient: LinearGradient(
-                                                  begin: Alignment.topLeft,
-                                                  end: Alignment.bottomRight,
-                                                  colors: [
-                                                    Colors.white.withOpacity(
-                                                      0.24,
-                                                    ),
-                                                    Colors.transparent,
-                                                    Colors.white.withOpacity(
-                                                      0.1,
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
+                                    child: _ClearFilePocketOverlay(
+                                      borderRadius: 7,
+                                      notchWidth: 32,
+                                      notchHeight: 8,
+                                      isDark: isDark,
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(7),
+                                        child: CachedNetworkImage(
+                                          imageUrl: ticket!.imageUrl,
+                                          fit: BoxFit.cover,
+                                          placeholder: (_, __) => const Center(
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
                                             ),
                                           ),
-                                        ],
+                                          errorWidget: (_, __, ___) => const Center(
+                                            child: Icon(
+                                              Icons
+                                                  .confirmation_number_outlined,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -4385,7 +6777,7 @@ class _PageLeaf extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (resultTag.isNotEmpty) ...[
+                      if (!isTicketGrid4x4 && resultTag.isNotEmpty) ...[
                         const SizedBox(width: 4),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -4464,6 +6856,188 @@ class _PageLeaf extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildTicketGrid2x4Pocket(bool isDark, List<TicketBookModel?> items) {
+    Widget pocketCell(int idx) {
+      final item = idx < items.length ? items[idx] : null;
+      if (item == null) {
+        return GestureDetector(
+          onTap: () => onPhotoItemTap?.call(null),
+          child: Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                width: 0.9,
+              ),
+            ),
+            child: Icon(
+              Icons.add_rounded,
+              size: 18,
+              color: teamColor.withValues(alpha: 0.65),
+            ),
+          ),
+        );
+      }
+
+      String shortDate = item.date;
+      if (item.date.length >= 10) {
+        shortDate = item.date.substring(5).replaceAll('-', '.');
+      }
+
+      String oppLabel = item.stadium;
+      Map<String, dynamic>? rec;
+      for (final r in ticketRecords) {
+        if ((item.gameId != null &&
+                item.gameId!.isNotEmpty &&
+                r['gameId']?.toString() == item.gameId) ||
+            (r['date'] ?? '').toString().replaceAll('.', '-') ==
+                item.date.replaceAll('.', '-')) {
+          rec = r;
+          break;
+        }
+      }
+      final recOpp = (rec?['oppTeam'] ?? '').toString().trim();
+      if (recOpp.isNotEmpty) {
+        oppLabel = 'vs $recOpp';
+      } else {
+        final cleanMy = myTeamName.replaceAll(' ', '');
+        if (item.awayTeam.isNotEmpty &&
+            !item.awayTeam.replaceAll(' ', '').contains(cleanMy)) {
+          oppLabel = 'vs ${item.awayTeam}';
+        } else if (item.homeTeam.isNotEmpty &&
+            !item.homeTeam.replaceAll(' ', '').contains(cleanMy)) {
+          oppLabel = 'vs ${item.homeTeam}';
+        } else if (item.awayTeam.isNotEmpty) {
+          oppLabel = 'vs ${item.awayTeam}';
+        }
+      }
+
+      bool? isWin;
+      if (rec != null) {
+        final my = int.tryParse(rec['myScore']?.toString() ?? '');
+        final opp = int.tryParse(rec['opponentScore']?.toString() ?? '');
+        if (my != null && opp != null && my != opp) {
+          isWin = my > opp;
+        }
+      } else {
+        final res = (item.result ?? '').toUpperCase();
+        if (res.contains('WIN') || res.contains('승')) isWin = true;
+        if (res.contains('LOSE') || res.contains('패')) isWin = false;
+      }
+
+      return GestureDetector(
+        onTap: () => onPhotoItemTap?.call(item),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.75),
+              width: 0.9,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (item.imageUrl.isNotEmpty)
+                CachedNetworkImage(
+                  imageUrl: item.imageUrl,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, _, _) => Container(color: teamColor),
+                )
+              else
+                Container(color: teamColor),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.50),
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.76),
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(3),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            shortDate,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 6.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        if (isWin != null)
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: isWin
+                                  ? const Color(0xFFFDE047)
+                                  : Colors.white.withValues(alpha: 0.35),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      ],
+                    ),
+                    Text(
+                      oppLabel,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 7.5,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (int r = 0; r < 2; r++) ...[
+          if (r > 0) const SizedBox(height: 5),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(child: pocketCell(r * 2)),
+                const SizedBox(width: 5),
+                Expanded(child: pocketCell(r * 2 + 1)),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -5056,6 +7630,311 @@ class _LinkedAttendanceCard extends StatelessWidget {
                 );
               },
             ),
+    );
+  }
+}
+
+/// 투명 PP/PVC 클리어 화일 포켓 질감 오버레이
+/// (열접합 실링 라인 + 상단 투입구 노치/립 + 사선 비닐 반사광)
+class _ClearFilePocketOverlay extends StatelessWidget {
+  final Widget child;
+  final double borderRadius;
+  final double notchWidth;
+  final double notchHeight;
+  final bool isEmpty;
+  final bool isDark;
+
+  const _ClearFilePocketOverlay({
+    required this.child,
+    this.borderRadius = 8,
+    this.notchWidth = 20,
+    this.notchHeight = 6,
+    this.isEmpty = false,
+    this.isDark = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        IgnorePointer(
+          child: CustomPaint(
+            painter: _ClearPocketPainter(
+              borderRadius: borderRadius,
+              notchWidth: notchWidth,
+              notchHeight: notchHeight,
+              isEmpty: isEmpty,
+              isDark: isDark,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ClearPocketPainter extends CustomPainter {
+  final double borderRadius;
+  final double notchWidth;
+  final double notchHeight;
+  final bool isEmpty;
+  final bool isDark;
+
+  const _ClearPocketPainter({
+    required this.borderRadius,
+    required this.notchWidth,
+    required this.notchHeight,
+    required this.isEmpty,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(borderRadius));
+
+    // 1. 사선 비닐 스페큘러 광택
+    canvas.save();
+    canvas.clipRRect(rrect);
+    final glossPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: isEmpty ? 0.22 : 0.24),
+          Colors.white.withValues(alpha: 0.04),
+          Colors.transparent,
+          Colors.white.withValues(alpha: isEmpty ? 0.14 : 0.18),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.22, 0.38, 0.50, 0.72],
+      ).createShader(rect);
+    canvas.drawRect(rect, glossPaint);
+
+    // 2. 상단 투입구(슬릿) 립 음영 (티켓이 포켓 안쪽에 들어간 깊이감)
+    final lipY = 3.5;
+    if (!isEmpty) {
+      final lipShadowPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.black.withValues(alpha: 0.14), Colors.transparent],
+        ).createShader(Rect.fromLTWH(0, lipY, size.width, 5));
+      canvas.drawRect(Rect.fromLTWH(0, lipY, size.width, 5), lipShadowPaint);
+    }
+
+    // 3. 3면(좌·우·하단) 열접합 점선 실링
+    final seamAlpha = isDark ? 0.26 : 0.65;
+    final seamPaint = Paint()
+      ..color = Colors.white.withValues(alpha: seamAlpha)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+
+    const inset = 2.5;
+    const dashLen = 3.0;
+    const gapLen = 2.2;
+
+    void drawDashedLine(Offset start, Offset end) {
+      final total = (end - start).distance;
+      if (total <= 0) return;
+      final dir = (end - start) / total;
+      double d = 0;
+      while (d < total) {
+        final next = math.min(d + dashLen, total);
+        canvas.drawLine(start + dir * d, start + dir * next, seamPaint);
+        d += dashLen + gapLen;
+      }
+    }
+
+    drawDashedLine(Offset(inset, lipY + 2), Offset(inset, size.height - inset));
+    drawDashedLine(
+      Offset(size.width - inset, lipY + 2),
+      Offset(size.width - inset, size.height - inset),
+    );
+    drawDashedLine(
+      Offset(inset, size.height - inset),
+      Offset(size.width - inset, size.height - inset),
+    );
+
+    // 4. 상단 투입구 하이라이트 + 반원형 손가락 홈(Thumb Notch)
+    final centerX = size.width / 2;
+    final halfNotch = notchWidth / 2;
+    final notchRect = Rect.fromLTWH(
+      centerX - halfNotch,
+      -notchHeight,
+      notchWidth,
+      notchHeight * 2,
+    );
+
+    final notchFill = Paint()
+      ..color = (isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9))
+          .withValues(alpha: isEmpty ? 0.55 : 0.72);
+    canvas.drawArc(notchRect, 0, math.pi, true, notchFill);
+
+    final lipPaint = Paint()
+      ..color = Colors.white.withValues(alpha: isDark ? 0.38 : 0.85)
+      ..strokeWidth = 1.1
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawLine(
+      Offset(inset, lipY),
+      Offset(centerX - halfNotch, lipY),
+      lipPaint,
+    );
+    canvas.drawArc(notchRect, 0, math.pi, false, lipPaint);
+    canvas.drawLine(
+      Offset(centerX + halfNotch, lipY),
+      Offset(size.width - inset, lipY),
+      lipPaint,
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ClearPocketPainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius ||
+        oldDelegate.notchWidth != notchWidth ||
+        oldDelegate.notchHeight != notchHeight ||
+        oldDelegate.isEmpty != isEmpty ||
+        oldDelegate.isDark != isDark;
+  }
+}
+
+/// 닫힌 표지 위에 은은한 탭 리플 & 손가락 펄스 유도 애니메이션
+class _CoverTapHintOverlay extends StatefulWidget {
+  const _CoverTapHintOverlay();
+
+  @override
+  State<_CoverTapHintOverlay> createState() => _CoverTapHintOverlayState();
+}
+
+class _CoverTapHintOverlayState extends State<_CoverTapHintOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1700),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Align(
+        alignment: Alignment.bottomRight,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 18, bottom: 16),
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            builder: (context, _) {
+              final t = _ctrl.value;
+              final rippleScale = 0.75 + Curves.easeOut.transform(t) * 0.95;
+              final rippleOpacity = (1.0 - Curves.easeOut.transform(t)) * 0.55;
+              final tapBounce = math.sin(t * math.pi * 2) * 2.5;
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  Transform.scale(
+                    scale: rippleScale,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: rippleOpacity),
+                          width: 1.6,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Transform.translate(
+                    offset: Offset(0, tapBounce),
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.36),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          width: 1.0,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.touch_app_rounded,
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CoverTapHintText extends StatefulWidget {
+  final Color color;
+  const _CoverTapHintText({required this.color});
+
+  @override
+  State<_CoverTapHintText> createState() => _CoverTapHintTextState();
+}
+
+class _CoverTapHintTextState extends State<_CoverTapHintText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(
+        begin: 0.52,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut)),
+      child: Text(
+        '탭해서 티켓북을 열어보세요',
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: widget.color,
+        ),
+      ),
     );
   }
 }
