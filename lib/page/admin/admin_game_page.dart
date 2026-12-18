@@ -836,7 +836,7 @@ class _AdminGamePageState extends State<AdminGamePage> {
                 context: context,
                 initialDate: _selectedDate,
                 firstDate: DateTime(2025),
-                lastDate: DateTime(2027),
+                lastDate: DateTime(2030, 12, 31),
               );
               if (date != null) setState(() => _selectedDate = date);
             },
@@ -1078,10 +1078,27 @@ class _AdminGamePageState extends State<AdminGamePage> {
 
   Future<void> _updateGameData(String gameId, Map<String, dynamic> data) async {
     try {
-      await FirebaseFirestore.instance
-          .collection('games')
-          .doc(gameId)
-          .update(data);
+      final docRef = FirebaseFirestore.instance.collection('games').doc(gameId);
+      final snap = await docRef.get();
+      if (snap.exists) {
+        await docRef.update(data);
+        return;
+      }
+      ScheduleModel? match;
+      if (mounted) {
+        final schedules = context.read<ScheduleProvider>().allSchedules;
+        for (final g in schedules) {
+          if (g.gameId == gameId) {
+            match = g;
+            break;
+          }
+        }
+      }
+      final payload = <String, dynamic>{
+        if (match != null) ...match.toFirestore(),
+        ...data,
+      };
+      await docRef.set(payload, SetOptions(merge: true));
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

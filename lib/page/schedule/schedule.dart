@@ -9,7 +9,12 @@ import 'package:provider/provider.dart';
 
 class SchedulePage extends StatefulWidget {
   final TeamModel teamModel;
-  const SchedulePage({super.key, required this.teamModel});
+  final DateTime? initialMonth;
+  const SchedulePage({
+    super.key,
+    required this.teamModel,
+    this.initialMonth,
+  });
 
   @override
   State<SchedulePage> createState() => _SchedulePageState();
@@ -20,11 +25,13 @@ class _SchedulePageState extends State<SchedulePage> {
   DateTime? _pendingScrollDate;
   TeamModel? _selectedFilterTeam;
 
-  DateTime _currentMonth = DateTime(
-    DateTime.now().year,
-    DateTime.now().month,
-    1,
-  );
+  late DateTime _currentMonth = widget.initialMonth != null
+      ? DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 1)
+      : DateTime(
+          DateTime.now().year,
+          DateTime.now().month,
+          1,
+        );
 
   @override
   void dispose() {
@@ -51,7 +58,7 @@ class _SchedulePageState extends State<SchedulePage> {
       context: context,
       initialDate: _currentMonth,
       firstDate: DateTime(2010, 1),
-      lastDate: DateTime(2026, 12),
+      lastDate: DateTime(2027, 12),
       builder: (dialogContext, child) {
         final base = Theme.of(dialogContext);
         final isDark = dialogContext.isDarkMode;

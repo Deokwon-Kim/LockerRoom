@@ -23,6 +23,7 @@ class ScheduleService {
     'assets/schedules/kbo_2024.csv',
     'assets/schedules/kbo_2025_results.csv',
     'assets/schedules/kbo_2026.csv',
+    'assets/schedules/kbo_2027.csv',
   ];
 
   static List<ScheduleModel>? _cachedSchedules;
