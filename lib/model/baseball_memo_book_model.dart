@@ -41,10 +41,24 @@ enum BaseballMemoCoverStyle {
   ticketStub('스타디움 티켓'),
   softGingham('소프트 깅엄'),
   baseballPattern('야구공 패턴'),
-  luckyCharm('행운의 부적');
+  luckyCharm('행운의 부적'),
+  christmas('크리스마스'),
+  spring('봄 벚꽃'),
+  summer('여름 바다'),
+  autumn('가을 단풍'),
+  winter('겨울 눈꽃');
 
   final String label;
   const BaseballMemoCoverStyle(this.label);
+
+  bool get isSeasonal => switch (this) {
+    BaseballMemoCoverStyle.christmas ||
+    BaseballMemoCoverStyle.spring ||
+    BaseballMemoCoverStyle.summer ||
+    BaseballMemoCoverStyle.autumn ||
+    BaseballMemoCoverStyle.winter => true,
+    _ => false,
+  };
 }
 
 /// 떡메북 내부 한 장의 기록 페이지

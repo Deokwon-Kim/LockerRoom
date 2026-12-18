@@ -2,7 +2,9 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:lockerroom/model/baseball_memo_book_model.dart';
+import 'package:lockerroom/page/intution_record/widgets/binder_cover_artwork.dart';
 
 /// 레퍼런스 노트 컨셉(매트 하드커버 + 2B/1B/HP/3B 다이아몬드 + 하단 미니 스코어보드 라인아트)
 /// 야구 떡메북 표지 위젯
@@ -50,6 +52,11 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
       BaseballMemoCoverStyle.softGingham => Colors.white,
       BaseballMemoCoverStyle.baseballPattern => baseBg,
       BaseballMemoCoverStyle.luckyCharm => const Color(0xFFFFFDF8),
+      BaseballMemoCoverStyle.christmas => const Color(0xFF133C2B),
+      BaseballMemoCoverStyle.spring => const Color(0xFFFFEFF3),
+      BaseballMemoCoverStyle.summer => const Color(0xFF0284C7),
+      BaseballMemoCoverStyle.autumn => const Color(0xFF7C3B1C),
+      BaseballMemoCoverStyle.winter => const Color(0xFFDAE9F6),
     };
 
     return Padding(
@@ -800,7 +807,164 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
             ),
           ),
         );
+      case BaseballMemoCoverStyle.christmas:
+        return _buildSeasonalDiaryCover(
+          seasonKey: 'christmas',
+          tag: 'HOLIDAY · ${book.createdAt.year}',
+          title: 'Merry\nDiary',
+          sub: 'CHRISTMAS · ${book.teamName}',
+          footer: 'WINTER WISHES',
+          textColor: const Color(0xFFF6DFAF),
+          pillBg: const Color(0xFFB91C1C),
+          pillBorder: const Color(0xFFF6DFAF),
+          pillTextColor: const Color(0xFFFFF7ED),
+        );
+      case BaseballMemoCoverStyle.spring:
+        return _buildSeasonalDiaryCover(
+          seasonKey: 'spring',
+          tag: 'SPRING · ${book.createdAt.year}',
+          title: 'Spring\nDiary',
+          sub: 'BLOSSOM · ${book.teamName}',
+          footer: 'OPENING SEASON',
+          textColor: const Color(0xFF882E49),
+        );
+      case BaseballMemoCoverStyle.summer:
+        return _buildSeasonalDiaryCover(
+          seasonKey: 'summer',
+          tag: 'SUMMER · ${book.createdAt.year}',
+          title: 'Summer\nOcean',
+          sub: 'STADIUM BREEZE · ${book.teamName}',
+          footer: 'LIGHTS & WAVE',
+          textColor: Colors.white,
+        );
+      case BaseballMemoCoverStyle.autumn:
+        return _buildSeasonalDiaryCover(
+          seasonKey: 'autumn',
+          tag: 'AUTUMN · ${book.createdAt.year}',
+          title: 'Autumn\nClassic',
+          sub: '[ POSTSEASON ] · ${book.teamName}',
+          footer: 'MAPLE & INNINGS',
+          textColor: const Color(0xFFF7EFE2),
+        );
+      case BaseballMemoCoverStyle.winter:
+        return _buildSeasonalDiaryCover(
+          seasonKey: 'winter',
+          tag: 'WINTER · ${book.createdAt.year}',
+          title: 'Winter\nSnow',
+          sub: 'SNOW ARCHIVE · ${book.teamName}',
+          footer: 'NEXT SPRING',
+          textColor: const Color(0xFF1E3A5F),
+        );
     }
+  }
+
+  Widget _buildSeasonalDiaryCover({
+    required String seasonKey,
+    required String tag,
+    required String title,
+    required String sub,
+    required String footer,
+    required Color textColor,
+    Color? pillBg,
+    Color? pillBorder,
+    Color? pillTextColor,
+  }) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        CustomPaint(painter: _MemoSeasonalPainter(seasonKey: seasonKey)),
+        Padding(
+          padding: EdgeInsets.only(
+            right: seasonKey == 'christmas' ? (compact ? 14 : 20) : 0,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: 145,
+              height: 190,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: pillBg ?? Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: pillBorder ?? textColor.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 7.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
+                          color: pillTextColor ?? textColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 34,
+                        height: 36,
+                        child: CustomPaint(
+                          painter: _MemoSeasonalIconPainter(
+                            seasonKey: seasonKey,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.playfairDisplay(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w700,
+                          fontStyle: FontStyle.italic,
+                          height: 1.05,
+                          color: textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 7.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                          color: textColor.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    footer,
+                    style: TextStyle(
+                      fontSize: 6.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                      color: textColor.withValues(alpha: 0.68),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   /// 클래식 다이아몬드 표지용 구단별 홈구장 에셋, 크기 배율(scale), 위치 이동(offset)
@@ -1123,4 +1287,226 @@ class _LuckyCharmFramePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _LuckyCharmFramePainter oldDelegate) =>
       oldDelegate.frameColor != frameColor;
+}
+
+class _MemoSeasonalPainter extends CustomPainter {
+  final String seasonKey;
+  const _MemoSeasonalPainter({required this.seasonKey});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (seasonKey == 'christmas') {
+      // 우측 버건디 레드 리본 스트랩
+      final ribbonRect = Rect.fromLTWH(
+        size.width - 18,
+        -12,
+        10,
+        size.height + 24,
+      );
+      canvas.drawRect(
+        ribbonRect,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [Color(0xFF991B1B), Color(0xFFDC2626), Color(0xFF991B1B)],
+          ).createShader(ribbonRect),
+      );
+      // 얇은 골드 보더
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(2, 2, size.width - 4, size.height - 4),
+          const Radius.circular(8),
+        ),
+        Paint()
+          ..color = const Color(0xFFF6DFAF).withValues(alpha: 0.35)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0,
+      );
+    } else if (seasonKey == 'summer') {
+      // 하단 2중 바다 물결
+      final wave1 = Path()
+        ..moveTo(0, size.height * 0.82)
+        ..quadraticBezierTo(
+          size.width * 0.25,
+          size.height * 0.76,
+          size.width * 0.5,
+          size.height * 0.82,
+        )
+        ..quadraticBezierTo(
+          size.width * 0.75,
+          size.height * 0.88,
+          size.width,
+          size.height * 0.82,
+        )
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(
+        wave1,
+        Paint()..color = Colors.white.withValues(alpha: 0.26),
+      );
+      final wave2 = Path()
+        ..moveTo(0, size.height * 0.88)
+        ..quadraticBezierTo(
+          size.width * 0.25,
+          size.height * 0.83,
+          size.width * 0.5,
+          size.height * 0.88,
+        )
+        ..quadraticBezierTo(
+          size.width * 0.75,
+          size.height * 0.93,
+          size.width,
+          size.height * 0.88,
+        )
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(
+        wave2,
+        Paint()..color = const Color(0xFFBAE6FD).withValues(alpha: 0.42),
+      );
+    } else if (seasonKey == 'spring') {
+      final p = Paint()
+        ..color = const Color(0xFFF47298).withValues(alpha: 0.32);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(size.width * 0.85, size.height * 0.16),
+          width: 11,
+          height: 6,
+        ),
+        p,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(size.width * 0.16, size.height * 0.78),
+          width: 10,
+          height: 6,
+        ),
+        p,
+      );
+    } else if (seasonKey == 'winter') {
+      final p = Paint()..color = Colors.white.withValues(alpha: 0.75);
+      canvas.drawCircle(Offset(size.width * 0.82, size.height * 0.18), 3, p);
+      canvas.drawCircle(Offset(size.width * 0.18, size.height * 0.82), 2.5, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MemoSeasonalPainter oldDelegate) =>
+      oldDelegate.seasonKey != seasonKey;
+}
+
+class _MemoSeasonalIconPainter extends CustomPainter {
+  final String seasonKey;
+  const _MemoSeasonalIconPainter({required this.seasonKey});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    if (seasonKey == 'christmas') {
+      // 별 + 2단 트리 + 기둥 + 빨간 오너먼트
+      canvas.drawCircle(
+        Offset(cx, 3),
+        2.5,
+        Paint()..color = const Color(0xFFFDE047),
+      );
+      final topTree = Path()
+        ..moveTo(cx, 4)
+        ..lineTo(cx + 9, 16)
+        ..lineTo(cx - 9, 16)
+        ..close();
+      canvas.drawPath(topTree, Paint()..color = const Color(0xFF22C55E));
+      final botTree = Path()
+        ..moveTo(cx, 11)
+        ..lineTo(cx + 12, 26)
+        ..lineTo(cx - 12, 26)
+        ..close();
+      canvas.drawPath(botTree, Paint()..color = const Color(0xFF16A34A));
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 2.5, 26, 5, 6),
+        Paint()..color = const Color(0xFF92400E),
+      );
+      final red = Paint()..color = const Color(0xFFEF4444);
+      canvas.drawCircle(Offset(cx - 3, 13), 1.8, red);
+      canvas.drawCircle(Offset(cx + 4, 21), 2.0, red);
+      canvas.drawCircle(
+        Offset(cx - 4, 22),
+        1.6,
+        Paint()..color = const Color(0xFFFDE047),
+      );
+    } else if (seasonKey == 'spring') {
+      final petalPaint = Paint()..color = const Color(0xFFF47298);
+      for (int i = 0; i < 5; i++) {
+        final angle = (i * 72 - 90) * math.pi / 180;
+        canvas.save();
+        canvas.translate(cx + math.cos(angle) * 8, cy + math.sin(angle) * 8);
+        canvas.rotate(angle);
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset.zero, width: 10, height: 6.5),
+          petalPaint,
+        );
+        canvas.restore();
+      }
+      canvas.drawCircle(
+        Offset(cx, cy),
+        3.5,
+        Paint()..color = const Color(0xFFFDE047),
+      );
+    } else if (seasonKey == 'summer') {
+      final p1 = Paint()
+        ..color = const Color(0xFFBAE6FD)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round;
+      final wave = Path()
+        ..moveTo(2, cy - 2)
+        ..quadraticBezierTo(cx * 0.5, cy - 10, cx, cy - 2)
+        ..quadraticBezierTo(cx * 1.5, cy + 6, size.width - 2, cy - 2);
+      canvas.drawPath(wave, p1);
+      final p2 = Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round;
+      final wave2 = Path()
+        ..moveTo(2, cy + 5)
+        ..quadraticBezierTo(cx * 0.5, cy - 3, cx, cy + 5)
+        ..quadraticBezierTo(cx * 1.5, cy + 13, size.width - 2, cy + 5);
+      canvas.drawPath(wave2, p2);
+    } else if (seasonKey == 'autumn') {
+      final leaf = Path()
+        ..moveTo(cx, 3)
+        ..lineTo(cx + 4, 11)
+        ..lineTo(cx + 12, 9)
+        ..lineTo(cx + 7, 17)
+        ..lineTo(cx + 13, 21)
+        ..lineTo(cx + 5, 24)
+        ..lineTo(cx, 21)
+        ..lineTo(cx - 5, 24)
+        ..lineTo(cx - 13, 21)
+        ..lineTo(cx - 7, 17)
+        ..lineTo(cx - 12, 9)
+        ..lineTo(cx - 4, 11)
+        ..close();
+      canvas.drawPath(leaf, Paint()..color = const Color(0xFFEA580C));
+      canvas.drawPath(
+        leaf,
+        Paint()
+          ..color = const Color(0xFFFED7AA)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 1, 21, 2, 8),
+        Paint()..color = const Color(0xFFFED7AA),
+      );
+    } else {
+      const SnowflakeCrystalPainter().paint(canvas, size);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MemoSeasonalIconPainter oldDelegate) =>
+      oldDelegate.seasonKey != seasonKey;
 }
