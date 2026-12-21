@@ -170,6 +170,25 @@ class AppTheme {
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: GRAYSCALE_LABEL_50,
       ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        backgroundColor: WHITE.withValues(alpha: 0.86),
+        contentTextStyle: const TextStyle(
+          fontFamily: 'Pretendard',
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF111827),
+        ),
+        insetPadding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+          side: BorderSide(
+            color: WHITE.withValues(alpha: 0.82),
+            width: 1.0,
+          ),
+        ),
+      ),
       colorScheme: const ColorScheme.light(
         primary: BUTTON,
         secondary: ACCENT_CORAL,
@@ -197,6 +216,25 @@ class AppTheme {
       dialogTheme: const DialogThemeData(backgroundColor: DARK_CARD_COLOR),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: DARK_CARD_COLOR,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        backgroundColor: const Color(0xFF1A1A1A).withValues(alpha: 0.78),
+        contentTextStyle: const TextStyle(
+          fontFamily: 'Pretendard',
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFFF8FAFC),
+        ),
+        insetPadding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+          side: BorderSide(
+            color: WHITE.withValues(alpha: 0.28),
+            width: 1.0,
+          ),
+        ),
       ),
       colorScheme: const ColorScheme.dark(
         primary: ACCENT_CORAL,

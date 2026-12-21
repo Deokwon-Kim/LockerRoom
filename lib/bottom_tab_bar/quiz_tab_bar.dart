@@ -1,13 +1,14 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/quiz/my_badge_page.dart';
 import 'package:lockerroom/page/quiz/quiz_loby_page.dart';
 import 'package:lockerroom/page/quiz/quiz_ranking_page.dart';
 import 'package:lockerroom/page/quiz/quiz_record_page.dart';
-import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/widgets/liquid_glass_tab_bar.dart';
 import 'package:lockerroom/widgets/svg_icon.dart';
-import 'package:provider/provider.dart';
 
 class QuizTabBar extends StatefulWidget {
   final int initialIndex;
@@ -20,7 +21,6 @@ class QuizTabBar extends StatefulWidget {
 class _QuizTabBarState extends State<QuizTabBar> {
   int _selectedIndex = 0;
   bool _isBottomBarVisible = true;
-  double _lastScrollPosition = 0;
 
   @override
   void initState() {
@@ -29,26 +29,11 @@ class _QuizTabBarState extends State<QuizTabBar> {
   }
 
   void _onItemTapped(int index) {
+    HapticFeedback.selectionClick();
     setState(() {
       _selectedIndex = index;
+      _isBottomBarVisible = true;
     });
-  }
-
-  // 스크롤 방향 감지
-  bool _handleScrollNotification(ScrollNotification notification) {
-    if (notification is ScrollUpdateNotification) {
-      final currentPosition = notification.metrics.pixels;
-      final delta = currentPosition - _lastScrollPosition;
-
-      if (delta > 5 && _isBottomBarVisible) {
-        setState(() => _isBottomBarVisible = false);
-      } else if (delta < -5 && !_isBottomBarVisible) {
-        setState(() => _isBottomBarVisible = true);
-      }
-
-      _lastScrollPosition = currentPosition;
-    }
-    return false;
   }
 
   @override
@@ -59,153 +44,124 @@ class _QuizTabBarState extends State<QuizTabBar> {
       MyBadgePage(),
       QuizRankingPage(),
     ];
-    final isDarkMode =
-        MediaQuery.of(context).platformBrightness == Brightness.dark;
+
+    final isDark = context.isDarkMode;
+    final activeIconColor = isDark ? WHITE : const Color(0xFF111827);
+    final inactiveIconColor = isDark
+        ? WHITE.withValues(alpha: 0.68)
+        : const Color(0xFF64748B);
 
     return Scaffold(
-      body: Stack(
-        children: [
-          // 페이지 컨텐츠
-          NotificationListener<ScrollNotification>(
-            onNotification: _handleScrollNotification,
-            child: pages[_selectedIndex],
-          ),
-
-          // 플로팅 바텀바
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeInOut,
-            left: 20,
-            right: 20,
-            bottom: _isBottomBarVisible
-                ? (16.0 + MediaQuery.of(context).padding.bottom)
-                : -100.0,
-            child: AnimatedOpacity(
-              duration: Duration(milliseconds: 200),
-              opacity: _isBottomBarVisible ? 1.0 : 0.0,
-              child: Container(
-                height: 70,
-                decoration: BoxDecoration(
-                  color: isDarkMode ? const Color(0xFF1E293B) : WHITE,
-                  borderRadius: BorderRadius.circular(50),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      spreadRadius: 1,
-                      blurRadius: 10,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildSvgTabIcon(
-                      0,
-                      AppIcons.home2,
-                      AppIcons.homeFill2,
-                      '홈',
-                    ),
-                    _buildSvgTabIcon(
-                      1,
-                      AppIcons.person,
-                      AppIcons.personFill,
-                      '기록',
-                    ),
-                    _buildNavItem(
-                      icon: Icons.military_tech,
-                      label: '뱃지',
-                      index: 2,
-                    ),
-                    _buildNavItem(
-                      icon: CupertinoIcons.chart_bar,
-                      label: '랭킹',
-                      index: 3,
-                    ),
-                  ],
+      extendBody: true,
+      body: NotificationListener<UserScrollNotification>(
+        onNotification: (notification) {
+          if (notification.metrics.axis != Axis.vertical) return false;
+          if (notification.direction == ScrollDirection.reverse &&
+              _isBottomBarVisible) {
+            setState(() => _isBottomBarVisible = false);
+          } else if (notification.direction == ScrollDirection.forward &&
+              !_isBottomBarVisible) {
+            setState(() => _isBottomBarVisible = true);
+          }
+          return false;
+        },
+        child: pages[_selectedIndex],
+      ),
+      bottomNavigationBar: LiquidGlassCapsuleBar(
+        selectedIndex: _selectedIndex,
+        isVisible: _isBottomBarVisible,
+        items: [
+          Expanded(
+            child: LiquidGlassPressScale(
+              onTap: () => _onItemTapped(0),
+              child: Center(
+                child: LiquidGlassTabPopBounce(
+                  active: _selectedIndex == 0,
+                  child: LiquidGlassHomeIcon(
+                    filled: _selectedIndex == 0,
+                    color: _selectedIndex == 0
+                        ? activeIconColor
+                        : inactiveIconColor,
+                    size: 24,
+                  ),
                 ),
               ),
             ),
+          ),
+          _buildSvgItem(
+            index: 1,
+            unselectedSvgPath: AppIcons.person,
+            selectedSvgPath: AppIcons.personFill,
+            activeColor: activeIconColor,
+            inactiveColor: inactiveIconColor,
+          ),
+          _buildIconItem(
+            index: 2,
+            unselectedIcon: Icons.military_tech_outlined,
+            selectedIcon: Icons.military_tech_rounded,
+            activeColor: activeIconColor,
+            inactiveColor: inactiveIconColor,
+            size: 25,
+          ),
+          _buildIconItem(
+            index: 3,
+            unselectedIcon: CupertinoIcons.chart_bar,
+            selectedIcon: CupertinoIcons.chart_bar_fill,
+            activeColor: activeIconColor,
+            inactiveColor: inactiveIconColor,
+            size: 23,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildNavItem({
-    required IconData icon,
-    required String label,
+  Widget _buildIconItem({
     required int index,
+    required IconData unselectedIcon,
+    required IconData selectedIcon,
+    required Color activeColor,
+    required Color inactiveColor,
+    double size = 24,
   }) {
     final isSelected = _selectedIndex == index;
-    final color = isSelected
-        ? context.watch<TeamProvider>().selectedTeam?.color
-        : GRAYSCALE_LABEL_500;
-
     return Expanded(
-      child: GestureDetector(
+      child: LiquidGlassPressScale(
         onTap: () => _onItemTapped(index),
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          color: Colors.transparent,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color, size: 24),
-              SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                ),
-              ),
-            ],
+        child: Center(
+          child: LiquidGlassTabPopBounce(
+            active: isSelected,
+            child: Icon(
+              isSelected ? selectedIcon : unselectedIcon,
+              color: isSelected ? activeColor : inactiveColor,
+              size: size,
+            ),
           ),
         ),
       ),
     );
   }
 
-  // SVG 아이콘 사용 메서드
-  Widget _buildSvgTabIcon(
-    int index,
-    String unselectedSvgPath,
-    String selectedSvgPath,
-    String label,
-  ) {
-    bool isSelected = _selectedIndex == index;
+  Widget _buildSvgItem({
+    required int index,
+    required String unselectedSvgPath,
+    required String selectedSvgPath,
+    required Color activeColor,
+    required Color inactiveColor,
+  }) {
+    final isSelected = _selectedIndex == index;
     return Expanded(
-      child: GestureDetector(
+      child: LiquidGlassPressScale(
         onTap: () => _onItemTapped(index),
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          color: Colors.transparent,
-          padding: const EdgeInsets.only(top: 8, bottom: 8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SvgIcon(
-                assetPath: isSelected ? selectedSvgPath : unselectedSvgPath,
-                width: 28,
-                height: 28,
-                color: isSelected
-                    ? context.watch<TeamProvider>().selectedTeam?.color
-                    : Colors.grey,
-              ),
-              SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isSelected
-                      ? context.watch<TeamProvider>().selectedTeam?.color
-                      : GRAYSCALE_LABEL_500,
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                ),
-              ),
-            ],
+        child: Center(
+          child: LiquidGlassTabPopBounce(
+            active: isSelected,
+            child: SvgIcon(
+              assetPath: isSelected ? selectedSvgPath : unselectedSvgPath,
+              width: 24,
+              height: 24,
+              color: isSelected ? activeColor : inactiveColor,
+            ),
           ),
         ),
       ),
