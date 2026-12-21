@@ -1,11 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/model/scanned_ticket_data.dart';
 import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/model/team_model.dart';
+import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
+import 'package:lockerroom/page/intution_record/intution_record_detail_page.dart';
+import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart';
+import 'package:lockerroom/provider/intution_record_list_provider.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:provider/provider.dart';
+
+class _GameStatusMeta {
+  final bool isCancelled;
+  final bool isInPlay;
+  final bool isCompleted;
+  final bool showScore;
+  final bool isHomeWin;
+  final bool isAwayWin;
+  final bool focusWon;
+  final bool focusLost;
+  final bool focusDraw;
+  final String timeStr;
+  final String statusText;
+  final Color statusColor;
+
+  const _GameStatusMeta({
+    required this.isCancelled,
+    required this.isInPlay,
+    required this.isCompleted,
+    required this.showScore,
+    required this.isHomeWin,
+    required this.isAwayWin,
+    required this.focusWon,
+    required this.focusLost,
+    required this.focusDraw,
+    required this.timeStr,
+    required this.statusText,
+    required this.statusColor,
+  });
+}
 
 class SchedulePage extends StatefulWidget {
   final TeamModel teamModel;
@@ -24,6 +59,9 @@ class _SchedulePageState extends State<SchedulePage> {
   final ScrollController _scrollController = ScrollController();
   DateTime? _pendingScrollDate;
   TeamModel? _selectedFilterTeam;
+  bool _isCalendarView = true;
+  bool _onlyHomeGames = false;
+  bool _onlyAttendedGames = false;
 
   late DateTime _currentMonth = widget.initialMonth != null
       ? DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 1)
@@ -32,6 +70,26 @@ class _SchedulePageState extends State<SchedulePage> {
           DateTime.now().month,
           1,
         );
+
+  late DateTime _selectedDate = widget.initialMonth != null
+      ? DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 1)
+      : DateTime(
+          DateTime.now().year,
+          DateTime.now().month,
+          DateTime.now().day,
+        );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final listProvider = context.read<IntutionRecordListProvider>();
+      if (!listProvider.hasSubscribed) {
+        listProvider.subscribe(autoSetYear: false);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -42,6 +100,7 @@ class _SchedulePageState extends State<SchedulePage> {
   void _prevMonth() {
     setState(() {
       _currentMonth = DateTime(_currentMonth.year, _currentMonth.month - 1, 1);
+      _selectedDate = _defaultSelectedDateForMonth(_currentMonth);
       _pendingScrollDate = null;
     });
   }
@@ -49,7 +108,25 @@ class _SchedulePageState extends State<SchedulePage> {
   void _nextMonth() {
     setState(() {
       _currentMonth = DateTime(_currentMonth.year, _currentMonth.month + 1, 1);
+      _selectedDate = _defaultSelectedDateForMonth(_currentMonth);
       _pendingScrollDate = null;
+    });
+  }
+
+  DateTime _defaultSelectedDateForMonth(DateTime month) {
+    final now = DateTime.now();
+    if (now.year == month.year && now.month == month.month) {
+      return DateTime(now.year, now.month, now.day);
+    }
+    return DateTime(month.year, month.month, 1);
+  }
+
+  void _jumpToToday() {
+    final now = DateTime.now();
+    setState(() {
+      _currentMonth = DateTime(now.year, now.month, 1);
+      _selectedDate = DateTime(now.year, now.month, now.day);
+      _pendingScrollDate = _selectedDate;
     });
   }
 
@@ -94,6 +171,11 @@ class _SchedulePageState extends State<SchedulePage> {
     if (pickedDate != null) {
       setState(() {
         _currentMonth = DateTime(pickedDate.year, pickedDate.month, 1);
+        _selectedDate = DateTime(
+          pickedDate.year,
+          pickedDate.month,
+          pickedDate.day,
+        );
         _pendingScrollDate = pickedDate;
       });
     }
@@ -174,10 +256,7 @@ class _SchedulePageState extends State<SchedulePage> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
+                          padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
                             color: WHITE.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(999),
@@ -185,13 +264,24 @@ class _SchedulePageState extends State<SchedulePage> {
                               color: WHITE.withValues(alpha: 0.24),
                             ),
                           ),
-                          child: Text(
-                            '${_currentMonth.year} 시즌',
-                            style: const TextStyle(
-                              color: WHITE,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildViewModeChip(
+                                label: '달력',
+                                icon: Icons.calendar_month_rounded,
+                                selected: _isCalendarView,
+                                onTap: () =>
+                                    setState(() => _isCalendarView = true),
+                              ),
+                              _buildViewModeChip(
+                                label: '리스트',
+                                icon: Icons.view_agenda_outlined,
+                                selected: !_isCalendarView,
+                                onTap: () =>
+                                    setState(() => _isCalendarView = false),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -213,11 +303,13 @@ class _SchedulePageState extends State<SchedulePage> {
                       children: [
                         const SizedBox(height: 14),
                         _buildMonthBar(context, selectedTeam.color),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         _buildTeamFilterStrip(teamProvider, selectedTeam),
                         const SizedBox(height: 6),
                         Expanded(
-                          child: _buildScheduleList(teamProvider, selectedTeam),
+                          child: _isCalendarView
+                              ? _buildCalendarView(teamProvider, selectedTeam)
+                              : _buildScheduleList(teamProvider, selectedTeam),
                         ),
                       ],
                     ),
@@ -351,21 +443,86 @@ class _SchedulePageState extends State<SchedulePage> {
                 ),
               ),
             ),
-            InkWell(
-              onTap: _nextMonth,
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: context.surfaceAltColor,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: _jumpToToday,
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '오늘',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: _nextMonth,
                   borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: context.surfaceAltColor,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.textPrimary,
+                      size: 22,
+                    ),
+                  ),
                 ),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: context.textPrimary,
-                  size: 22,
-                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildViewModeChip({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? WHITE : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: selected ? const Color(0xFF0E1528) : WHITE,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: selected ? const Color(0xFF0E1528) : WHITE,
               ),
             ),
           ],
@@ -508,12 +665,950 @@ class _SchedulePageState extends State<SchedulePage> {
     );
   }
 
+  Widget _buildCalendarView(
+    TeamProvider teamProvider,
+    TeamModel selectedTeam,
+  ) {
+    final scheduleProvider = context.watch<ScheduleProvider>();
+    final recordedGameIds = context
+        .watch<IntutionRecordListProvider>()
+        .allRecordedGameIds;
+    final accent = context.readableColor(selectedTeam.color);
+
+    if (!scheduleProvider.loaded) {
+      return Center(child: CircularProgressIndicator(color: accent));
+    }
+
+    final currentFilterTeam = _selectedFilterTeam ?? selectedTeam;
+    final focusTeam = currentFilterTeam.symplename == '전체'
+        ? selectedTeam.symplename
+        : currentFilterTeam.symplename;
+    final nameToTeam = {
+      for (final t in teamProvider.getTeam('team')) t.symplename: t,
+    };
+
+    // 해당 월의 전체 경기 목록 (팀 필터 반영)
+    final monthGames = scheduleProvider.allSchedules.where((s) {
+      if (s.dateTimeKst.year != _currentMonth.year ||
+          s.dateTimeKst.month != _currentMonth.month) {
+        return false;
+      }
+      if (currentFilterTeam.symplename == '전체') return true;
+      return s.homeTeam == focusTeam || s.awayTeam == focusTeam;
+    }).toList()
+      ..sort((a, b) => a.dateTimeKst.compareTo(b.dateTimeKst));
+
+    final Map<int, List<ScheduleModel>> gamesByDay = {};
+    for (final g in monthGames) {
+      gamesByDay.putIfAbsent(g.dateTimeKst.day, () => []).add(g);
+    }
+
+    // 선택된 날짜가 현재 월에 속하지 않거나 경기가 비어 있으면 첫 경기일로 보정
+    DateTime activeSelectedDate = _selectedDate;
+    if (activeSelectedDate.year != _currentMonth.year ||
+        activeSelectedDate.month != _currentMonth.month) {
+      activeSelectedDate = monthGames.isNotEmpty
+          ? DateTime(
+              _currentMonth.year,
+              _currentMonth.month,
+              monthGames.first.dateTimeKst.day,
+            )
+          : DateTime(_currentMonth.year, _currentMonth.month, 1);
+    }
+
+    final firstOfMonth = DateTime(_currentMonth.year, _currentMonth.month, 1);
+    final leadingEmpty = firstOfMonth.weekday % 7; // 일=0, 월=1, ... 토=6
+    final daysInMonth = DateTime(
+      _currentMonth.year,
+      _currentMonth.month + 1,
+      0,
+    ).day;
+    final totalCells = leadingEmpty + daysInMonth;
+    final rowCount = (totalCells / 7).ceil();
+    final now = DateTime.now();
+
+    final dayGamesRaw = gamesByDay[activeSelectedDate.day] ?? const [];
+    final dayGames = dayGamesRaw
+        .where((g) => _matchesCalendarQuickFilter(g, focusTeam, recordedGameIds))
+        .toList();
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 빠른 필터 칩 (전체 / 홈 경기 / 직관 기록)
+          _buildQuickFilterRow(context, accent),
+          const SizedBox(height: 10),
+
+          // 7열 먼슬리 달력 카드
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+            decoration: BoxDecoration(
+              color: context.cardColor,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: context.borderColor),
+              boxShadow: [
+                BoxShadow(
+                  color: BLACK.withValues(alpha: context.isDarkMode ? 0.2 : 0.04),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: const [
+                    _WeekdayLabel('일', color: Color(0xFFFB7185)),
+                    _WeekdayLabel('월'),
+                    _WeekdayLabel('화'),
+                    _WeekdayLabel('수'),
+                    _WeekdayLabel('목'),
+                    _WeekdayLabel('금'),
+                    _WeekdayLabel('토', color: Color(0xFF3B82F6)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRect(
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, anim) {
+                        final slide = Tween<Offset>(
+                          begin: const Offset(0.06, 0),
+                          end: Offset.zero,
+                        ).animate(anim);
+                        return FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(position: slide, child: child),
+                        );
+                      },
+                      child: Column(
+                        key: ValueKey<String>(
+                          '${_currentMonth.year}_${_currentMonth.month}',
+                        ),
+                        children: [
+                          for (int r = 0; r < rowCount; r++) ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: List.generate(7, (c) {
+                                final cellIndex = r * 7 + c;
+                                final dayNum = cellIndex - leadingEmpty + 1;
+                                if (dayNum < 1 || dayNum > daysInMonth) {
+                                  return const Expanded(
+                                    child: SizedBox(height: 66),
+                                  );
+                                }
+                                final date = DateTime(
+                                  _currentMonth.year,
+                                  _currentMonth.month,
+                                  dayNum,
+                                );
+                                final games = gamesByDay[dayNum] ?? const [];
+                                final isToday =
+                                    now.year == date.year &&
+                                    now.month == date.month &&
+                                    now.day == date.day;
+                                final isSelected =
+                                    activeSelectedDate.day == dayNum &&
+                                    activeSelectedDate.month == date.month &&
+                                    activeSelectedDate.year == date.year;
+
+                                return Expanded(
+                                  child: _buildCalendarDayCell(
+                                    context: context,
+                                    date: date,
+                                    weekdayCol: c,
+                                    games: games,
+                                    isToday: isToday,
+                                    isSelected: isSelected,
+                                    focusTeam: focusTeam,
+                                    accent: accent,
+                                    nameToTeam: nameToTeam,
+                                    recordedGameIds: recordedGameIds,
+                                  ),
+                                );
+                              }),
+                            ),
+                            if (r < rowCount - 1) const SizedBox(height: 4),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Divider(height: 1, color: context.dividerColor),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildLegendDot(
+                      context,
+                      color: Color.lerp(
+                        nameToTeam[focusTeam]?.color ?? selectedTeam.color,
+                        context.isDarkMode ? const Color(0xFF0F172A) : WHITE,
+                        0.24,
+                      )!,
+                      borderColor:
+                          (nameToTeam[focusTeam]?.color ?? selectedTeam.color)
+                              .withValues(alpha: 0.65),
+                      label: '홈 경기',
+                    ),
+                    const SizedBox(width: 14),
+                    _buildLegendDot(
+                      context,
+                      color: context.surfaceAltColor,
+                      borderColor: context.borderColor,
+                      label: '원정 경기',
+                    ),
+                    const SizedBox(width: 14),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF10B981),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '직관 기록',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: context.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // 선택된 날짜의 경기 상세 섹션
+          _buildSelectedDaySection(
+            context: context,
+            selectedDate: activeSelectedDate,
+            dayGames: dayGames,
+            hasAnyMonthGames: monthGames.isNotEmpty,
+            focusTeam: focusTeam,
+            selectedTeam: selectedTeam,
+            currentFilterTeam: currentFilterTeam,
+            nameToTeam: nameToTeam,
+            recordedGameIds: recordedGameIds,
+            accent: accent,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickFilterRow(BuildContext context, Color accent) {
+    return Row(
+      children: [
+        _quickFilterChip(
+          context: context,
+          label: '전체 일정',
+          selected: !_onlyHomeGames && !_onlyAttendedGames,
+          accent: accent,
+          onTap: () => setState(() {
+            _onlyHomeGames = false;
+            _onlyAttendedGames = false;
+          }),
+        ),
+        const SizedBox(width: 6),
+        _quickFilterChip(
+          context: context,
+          label: '홈 경기만',
+          selected: _onlyHomeGames,
+          accent: accent,
+          onTap: () => setState(() {
+            _onlyHomeGames = !_onlyHomeGames;
+          }),
+        ),
+        const SizedBox(width: 6),
+        _quickFilterChip(
+          context: context,
+          label: '직관만',
+          selected: _onlyAttendedGames,
+          accent: accent,
+          onTap: () => setState(() {
+            _onlyAttendedGames = !_onlyAttendedGames;
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _quickFilterChip({
+    required BuildContext context,
+    required String label,
+    required bool selected,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
+        decoration: BoxDecoration(
+          color: selected ? accent : context.cardColor,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: selected ? accent : context.borderColor),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: selected ? WHITE : context.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _matchesCalendarQuickFilter(
+    ScheduleModel g,
+    String focusTeam,
+    Set<String> recordedGameIds,
+  ) {
+    if (_onlyHomeGames && g.homeTeam != focusTeam) return false;
+    if (_onlyAttendedGames && !recordedGameIds.contains(g.gameId)) return false;
+    return true;
+  }
+
+  Widget _buildCalendarDayCell({
+    required BuildContext context,
+    required DateTime date,
+    required int weekdayCol,
+    required List<ScheduleModel> games,
+    required bool isToday,
+    required bool isSelected,
+    required String focusTeam,
+    required Color accent,
+    required Map<String, TeamModel> nameToTeam,
+    required Set<String> recordedGameIds,
+  }) {
+    final firstGame = games.isNotEmpty ? games.first : null;
+    final hasMatchingGame = games.any(
+      (g) => _matchesCalendarQuickFilter(g, focusTeam, recordedGameIds),
+    );
+    final isDimmed =
+        (_onlyHomeGames || _onlyAttendedGames) &&
+        firstGame != null &&
+        !hasMatchingGame;
+    final isFocusHome = firstGame != null && firstGame.homeTeam == focusTeam;
+    final hasAttended = games.any((g) => recordedGameIds.contains(g.gameId));
+    final focusTeamColor = nameToTeam[focusTeam]?.color ?? accent;
+    final readableFocusColor = context.readableColor(focusTeamColor);
+    final homeFillColor = Color.lerp(
+      focusTeamColor,
+      context.isDarkMode ? const Color(0xFF0F172A) : WHITE,
+      0.24,
+    )!;
+    final isDarkHomeBg =
+        isFocusHome && homeFillColor.computeLuminance() <= 0.50;
+    final onHomeBg = isDarkHomeBg ? WHITE : const Color(0xFF0E1528);
+
+    Color cellBg = Colors.transparent;
+    BorderSide borderSide = BorderSide.none;
+    if (isFocusHome) {
+      cellBg = homeFillColor;
+      borderSide = isSelected
+          ? BorderSide(
+              color: isDarkHomeBg ? WHITE : const Color(0xFF0E1528),
+              width: 2.0,
+            )
+          : BorderSide(
+              color: focusTeamColor.withValues(alpha: 0.65),
+              width: 1.0,
+            );
+    } else if (isSelected) {
+      cellBg = context.cardColor;
+      borderSide = BorderSide(color: readableFocusColor, width: 1.8);
+    } else if (firstGame != null) {
+      cellBg = context.surfaceAltColor;
+      borderSide = BorderSide(color: context.borderColor, width: 0.7);
+    }
+
+    Color numColor;
+    if (isDarkHomeBg) {
+      if (weekdayCol == 0) {
+        numColor = const Color(0xFFFFD1DC);
+      } else if (weekdayCol == 6) {
+        numColor = const Color(0xFFBAE6FD);
+      } else {
+        numColor = onHomeBg;
+      }
+    } else {
+      if (weekdayCol == 0) {
+        numColor = const Color(0xFFFB7185);
+      } else if (weekdayCol == 6) {
+        numColor = const Color(0xFF3B82F6);
+      } else {
+        numColor = isFocusHome ? onHomeBg : context.textPrimary;
+      }
+    }
+
+    // 상대팀 로고 (focusTeam 기준 반대편 팀 로고)
+    String oppLogo = '';
+    if (firstGame != null) {
+      final isFocusAway = firstGame.awayTeam == focusTeam;
+      final oppName = isFocusAway ? firstGame.homeTeam : firstGame.awayTeam;
+      final oppCustom = isFocusAway
+          ? firstGame.homeLogoPath
+          : firstGame.awayLogoPath;
+      oppLogo = (oppCustom != null && oppCustom.isNotEmpty)
+          ? oppCustom
+          : (nameToTeam[oppName]?.calenderLogo ?? '');
+    }
+
+    Widget? statusPill;
+    if (firstGame != null) {
+      final meta = _parseGameStatus(
+        context: context,
+        s: firstGame,
+        focusTeam: focusTeam,
+        accent: accent,
+      );
+      String text;
+      Color pillBg;
+      Color pillFg;
+      final focusIsTeam =
+          firstGame.homeTeam == focusTeam || firstGame.awayTeam == focusTeam;
+      final myScore = firstGame.homeTeam == focusTeam
+          ? firstGame.homeScore
+          : firstGame.awayScore;
+      final oppScore = firstGame.homeTeam == focusTeam
+          ? firstGame.awayScore
+          : firstGame.homeScore;
+
+      if (meta.isCancelled) {
+        text = '취소';
+        pillBg = const Color(0xFFEFF6FF);
+        pillFg = const Color(0xFF2563EB);
+      } else if (meta.isInPlay) {
+        final ing = (firstGame.inning ?? '').trim();
+        text = ing.isNotEmpty ? '●$ing' : 'LIVE';
+        pillBg = const Color(0xFFFEE2E2);
+        pillFg = const Color(0xFFDC2626);
+      } else if (meta.isCompleted) {
+        if (focusIsTeam) {
+          final prefix = meta.focusWon
+              ? 'W'
+              : (meta.focusLost ? 'L' : 'D');
+          text = '$prefix $myScore:$oppScore';
+          pillBg = meta.focusWon
+              ? const Color(0xFFECFDF5)
+              : (meta.focusLost
+                    ? const Color(0xFFFFF1F3)
+                    : const Color(0xFFF1F5F9));
+          pillFg = meta.focusWon
+              ? const Color(0xFF047857)
+              : (meta.focusLost
+                    ? const Color(0xFFBE123C)
+                    : const Color(0xFF475569));
+        } else {
+          text = '${firstGame.awayScore}:${firstGame.homeScore}';
+          pillBg = const Color(0xFFF1F5F9);
+          pillFg = const Color(0xFF475569);
+        }
+      } else {
+        text = meta.timeStr;
+        if (isDarkHomeBg) {
+          pillBg = WHITE.withValues(alpha: 0.22);
+          pillFg = WHITE;
+        } else {
+          pillBg = context.isDarkMode
+              ? Colors.white.withValues(alpha: 0.08)
+              : const Color(0xFFF1F5F9);
+          pillFg = context.textSecondary;
+        }
+      }
+
+      statusPill = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 1.5),
+        decoration: BoxDecoration(
+          color: pillBg,
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w800,
+              color: pillFg,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTap: () => setState(() => _selectedDate = date),
+      child: Opacity(
+        opacity: isDimmed ? 0.28 : 1.0,
+        child: Container(
+          height: 68,
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          padding: const EdgeInsets.fromLTRB(2, 4, 2, 4),
+          decoration: BoxDecoration(
+            color: cellBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.fromBorderSide(borderSide),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: focusTeamColor.withValues(alpha: 0.34),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        width: 17,
+                        height: 17,
+                        alignment: Alignment.center,
+                        decoration: isToday
+                            ? BoxDecoration(
+                                color: isDarkHomeBg ? WHITE : accent,
+                                shape: BoxShape.circle,
+                              )
+                            : null,
+                        child: Text(
+                          '${date.day}',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: isToday
+                                ? (isDarkHomeBg ? focusTeamColor : WHITE)
+                                : numColor,
+                          ),
+                        ),
+                      ),
+                      if (hasAttended)
+                        Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.only(right: 2),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF10B981),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (oppLogo.isNotEmpty)
+                    Container(
+                      width: 24,
+                      height: 24,
+                      padding: EdgeInsets.all(isFocusHome ? 2.5 : 1),
+                      decoration: isFocusHome
+                          ? BoxDecoration(
+                              color: WHITE.withValues(alpha: 0.94),
+                              shape: BoxShape.circle,
+                            )
+                          : null,
+                      child: Image.asset(
+                        oppLogo,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.sports_baseball_outlined,
+                          size: 16,
+                          color: isDarkHomeBg ? WHITE : context.textMuted,
+                        ),
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 24),
+                  statusPill ?? const SizedBox(height: 12),
+                ],
+              ),
+              if (games.length > 1)
+                Positioned(
+                  right: 1,
+                  top: 20,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3,
+                      vertical: 0.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0E1528),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      '+${games.length - 1}',
+                      style: const TextStyle(
+                        fontSize: 7.5,
+                        fontWeight: FontWeight.w800,
+                        color: WHITE,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLegendDot(
+    BuildContext context, {
+    required Color color,
+    required Color borderColor,
+    required String label,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: borderColor),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: context.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSelectedDaySection({
+    required BuildContext context,
+    required DateTime selectedDate,
+    required List<ScheduleModel> dayGames,
+    required bool hasAnyMonthGames,
+    required String focusTeam,
+    required TeamModel selectedTeam,
+    required TeamModel currentFilterTeam,
+    required Map<String, TeamModel> nameToTeam,
+    required Set<String> recordedGameIds,
+    required Color accent,
+  }) {
+    const weekdays = ['월', '화', '수', '목', '금', '토', '일'];
+    final wd = weekdays[selectedDate.weekday - 1];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Row(
+            children: [
+              Text(
+                '${selectedDate.month}월 ${selectedDate.day}일 ($wd) 경기',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: context.textPrimary,
+                ),
+              ),
+              const Spacer(),
+              if (dayGames.length > 1)
+                Text(
+                  '더블헤더 ${dayGames.length}경기',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (dayGames.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            decoration: BoxDecoration(
+              color: context.cardColor,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: context.borderColor),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  hasAnyMonthGames
+                      ? '이날은 예정된 경기가 없어요'
+                      : '이번 달은 예정된 정규시즌 경기가 없어요',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: context.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'inning film 보관함에서 직관·데일리 추억을 꾸며보세요',
+                  style: TextStyle(fontSize: 11.5, color: context.textMuted),
+                ),
+              ],
+            ),
+          )
+        else
+          ...dayGames.map((s) {
+            final isAttended = recordedGameIds.contains(s.gameId);
+            final meta = _parseGameStatus(
+              context: context,
+              s: s,
+              focusTeam: focusTeam,
+              accent: accent,
+            );
+            final isHome = s.homeTeam == focusTeam;
+            final oppName = isHome ? s.awayTeam : s.homeTeam;
+            final dateStr =
+                '${s.dateTimeKst.year}.${s.dateTimeKst.month.toString().padLeft(2, '0')}.${s.dateTimeKst.day.toString().padLeft(2, '0')}';
+            final myTeamModel = nameToTeam[focusTeam] ?? selectedTeam;
+            final myS = meta.showScore
+                ? '${isHome ? s.homeScore : s.awayScore}'
+                : null;
+            final oppS = meta.showScore
+                ? '${isHome ? s.awayScore : s.homeScore}'
+                : null;
+
+            return Column(
+              children: [
+                _buildGameCard(
+                  context: context,
+                  s: s,
+                  homeTeamModel: nameToTeam[s.homeTeam],
+                  awayTeamModel: nameToTeam[s.awayTeam],
+                  selectedTeam: selectedTeam,
+                  currentFilterTeam: currentFilterTeam,
+                  horizontalMargin: 0,
+                  isAttended: isAttended,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            if (isAttended) {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => IntutionRecordDetailPage(
+                                    gameId: s.gameId,
+                                  ),
+                                ),
+                              );
+                            } else {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => IntutionRecordUploadPage(
+                                    initialScanData: ScannedTicketData(
+                                      matchedGame: s,
+                                      gameDate: s.dateTimeKst,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          icon: Icon(
+                            isAttended
+                                ? Icons.check_circle_rounded
+                                : Icons.edit_note_rounded,
+                            size: 16,
+                          ),
+                          label: Text(
+                            isAttended ? '직관기록 보러가기' : '이 경기 직관기록 쓰기',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isAttended
+                                ? const Color(0xFFECFDF5)
+                                : accent,
+                            foregroundColor: isAttended
+                                ? const Color(0xFF047857)
+                                : WHITE,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              side: isAttended
+                                  ? const BorderSide(color: Color(0xFFA7F3D0))
+                                  : BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => BaseballFourCutStudioPage(
+                                  initialTeam: myTeamModel,
+                                  opponentName: oppName,
+                                  stadium: s.stadium,
+                                  dateText: dateStr,
+                                  myScore: myS,
+                                  oppScore: oppS,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.photo_filter_outlined,
+                            size: 15,
+                          ),
+                          label: const Text(
+                            '네컷 찍기',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: context.textPrimary,
+                            backgroundColor: context.cardColor,
+                            side: BorderSide(color: context.borderColor),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }),
+      ],
+    );
+  }
+
+  _GameStatusMeta _parseGameStatus({
+    required BuildContext context,
+    required ScheduleModel s,
+    required String focusTeam,
+    required Color accent,
+  }) {
+    final statusUpper = s.status.toUpperCase();
+    final isCancelled =
+        s.status == '우천취소' ||
+        statusUpper.startsWith('CANCELLED') ||
+        statusUpper == 'PPD';
+    final isInPlay =
+        statusUpper.contains('MS-T') ||
+        statusUpper.contains('SS-T') ||
+        statusUpper.contains('IN_PLAY') ||
+        statusUpper.contains('LIVE') ||
+        statusUpper.contains('진행중');
+    final isCompleted =
+        s.status == '종료' ||
+        statusUpper.startsWith('FINAL') ||
+        statusUpper.contains('종료');
+    final timeStr =
+        '${s.dateTimeKst.hour.toString().padLeft(2, '0')}:${s.dateTimeKst.minute.toString().padLeft(2, '0')}';
+
+    final isAwayWin = s.awayScore > s.homeScore;
+    final isHomeWin = s.homeScore > s.awayScore;
+    final focusWon =
+        isCompleted &&
+        ((s.homeTeam == focusTeam && isHomeWin) ||
+            (s.awayTeam == focusTeam && isAwayWin));
+    final focusLost =
+        isCompleted &&
+        ((s.homeTeam == focusTeam && isAwayWin) ||
+            (s.awayTeam == focusTeam && isHomeWin));
+    final focusDraw = isCompleted && s.homeScore == s.awayScore;
+
+    late final String statusText;
+    late final Color statusColor;
+    if (isCancelled) {
+      statusText = s.status == '우천취소' ? '우천취소' : '경기취소';
+      statusColor = context.textMuted;
+    } else if (isInPlay) {
+      statusText = 'LIVE ${s.inning ?? ''}'.trim();
+      statusColor = const Color(0xFFEF4444);
+    } else if (isCompleted) {
+      statusText = focusWon ? '종료 · 승' : '종료';
+      statusColor = focusWon ? const Color(0xFF10B981) : context.textSecondary;
+    } else {
+      statusText = '경기 예정';
+      statusColor = accent;
+    }
+
+    return _GameStatusMeta(
+      isCancelled: isCancelled,
+      isInPlay: isInPlay,
+      isCompleted: isCompleted,
+      showScore: isCompleted || isInPlay,
+      isHomeWin: isHomeWin,
+      isAwayWin: isAwayWin,
+      focusWon: focusWon,
+      focusLost: focusLost,
+      focusDraw: focusDraw,
+      timeStr: timeStr,
+      statusText: statusText,
+      statusColor: statusColor,
+    );
+  }
+
   Widget _buildScheduleList(TeamProvider teamProvider, TeamModel selectedTeam) {
     final nameToTeam = {
       for (final t in teamProvider.getTeam('team')) t.symplename: t,
     };
     final currentFilterTeam = _selectedFilterTeam ?? selectedTeam;
     final scheduleProvider = context.watch<ScheduleProvider>();
+    final recordedGameIds = context
+        .watch<IntutionRecordListProvider>()
+        .allRecordedGameIds;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       scheduleProvider.updateDisplayItems(
@@ -624,6 +1719,7 @@ class _SchedulePageState extends State<SchedulePage> {
           awayTeamModel: nameToTeam[s.awayTeam],
           selectedTeam: selectedTeam,
           currentFilterTeam: currentFilterTeam,
+          isAttended: recordedGameIds.contains(s.gameId),
         );
       },
     );
@@ -636,67 +1732,61 @@ class _SchedulePageState extends State<SchedulePage> {
     required TeamModel? awayTeamModel,
     required TeamModel selectedTeam,
     required TeamModel currentFilterTeam,
+    double horizontalMargin = 16,
+    bool isAttended = false,
   }) {
-    final statusUpper = s.status.toUpperCase();
-    final isCancelled =
-        s.status == '우천취소' ||
-        statusUpper.startsWith('CANCELLED') ||
-        statusUpper == 'PPD';
-    final isInPlay =
-        statusUpper.contains('MS-T') ||
-        statusUpper.contains('SS-T') ||
-        statusUpper.contains('IN_PLAY') ||
-        statusUpper.contains('LIVE') ||
-        statusUpper.contains('진행중');
-    final isCompleted =
-        s.status == '종료' ||
-        statusUpper.startsWith('FINAL') ||
-        statusUpper.contains('종료');
-
     final accent = context.readableColor(selectedTeam.color);
-    final timeStr =
-        '${s.dateTimeKst.hour.toString().padLeft(2, '0')}:${s.dateTimeKst.minute.toString().padLeft(2, '0')}';
-
-    // 상태 배지 텍스트 및 컬러
-    late final String statusText;
-    late final Color statusColor;
     final focusTeam = currentFilterTeam.symplename == '전체'
         ? selectedTeam.symplename
         : currentFilterTeam.symplename;
-    final isAwayWin = s.awayScore > s.homeScore;
-    final isHomeWin = s.homeScore > s.awayScore;
-    final focusWon =
-        isCompleted &&
-        ((s.homeTeam == focusTeam && isHomeWin) ||
-            (s.awayTeam == focusTeam && isAwayWin));
-
-    if (isCancelled) {
-      statusText = s.status == '우천취소' ? '우천취소' : '경기취소';
-      statusColor = context.textMuted;
-    } else if (isInPlay) {
-      statusText = 'LIVE ${s.inning ?? ''}'.trim();
-      statusColor = const Color(0xFFEF4444);
-    } else if (isCompleted) {
-      statusText = focusWon ? '종료 · 승' : '종료';
-      statusColor = focusWon ? const Color(0xFF10B981) : context.textSecondary;
-    } else {
-      statusText = '경기 예정';
-      statusColor = accent;
-    }
-
-    final showScore = isCompleted || isInPlay;
-    final isHomeMatch =
-        currentFilterTeam.symplename != '전체' &&
-        (s.homeTeam == focusTeam || s.awayTeam == focusTeam);
+    final meta = _parseGameStatus(
+      context: context,
+      s: s,
+      focusTeam: focusTeam,
+      accent: accent,
+    );
+    final isCancelled = meta.isCancelled;
+    final timeStr = meta.timeStr;
+    final statusText = meta.statusText;
+    final statusColor = meta.statusColor;
+    final isAwayWin = meta.isAwayWin;
+    final isHomeWin = meta.isHomeWin;
+    final showScore = meta.showScore;
+    final isHomeMatch = s.homeTeam == focusTeam || s.awayTeam == focusTeam;
+    final isFocusHome = s.homeTeam == focusTeam;
+    final focusTeamColor = isFocusHome
+        ? (homeTeamModel?.color ?? selectedTeam.color)
+        : (awayTeamModel?.color ?? selectedTeam.color);
+    final homeBadgeFill = Color.lerp(
+      focusTeamColor,
+      context.isDarkMode ? const Color(0xFF0F172A) : WHITE,
+      0.24,
+    )!;
+    final isDarkHomeChip =
+        isFocusHome && homeBadgeFill.computeLuminance() <= 0.50;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: horizontalMargin, vertical: 6),
       child: Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: context.cardColor,
+          color: isFocusHome
+              ? Color.alphaBlend(
+                  focusTeamColor.withValues(
+                    alpha: context.isDarkMode ? 0.20 : 0.08,
+                  ),
+                  context.cardColor,
+                )
+              : context.cardColor,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: context.borderColor),
+          border: Border.all(
+            color: isFocusHome
+                ? focusTeamColor.withValues(
+                    alpha: context.isDarkMode ? 0.70 : 0.55,
+                  )
+                : context.borderColor,
+            width: isFocusHome ? 1.4 : 1.0,
+          ),
           boxShadow: [
             BoxShadow(
               color: BLACK.withValues(alpha: context.isDarkMode ? 0.22 : 0.05),
@@ -743,6 +1833,26 @@ class _SchedulePageState extends State<SchedulePage> {
                   ),
                 ),
                 const Spacer(),
+                if (isAttended)
+                  Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      '직관 완료',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF047857),
+                      ),
+                    ),
+                  ),
                 Text(
                   timeStr,
                   style: TextStyle(
@@ -871,12 +1981,26 @@ class _SchedulePageState extends State<SchedulePage> {
                     ),
                   ),
                   if (isHomeMatch)
-                    Text(
-                      s.homeTeam == focusTeam ? '홈 경기' : '원정 경기',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: context.textSecondary,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isFocusHome
+                            ? homeBadgeFill
+                            : context.surfaceAltColor,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        isFocusHome ? '홈 경기' : '원정 경기',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: isFocusHome
+                              ? (isDarkHomeChip ? WHITE : const Color(0xFF0E1528))
+                              : context.textSecondary,
+                        ),
                       ),
                     ),
                 ],
@@ -943,6 +2067,27 @@ class _SchedulePageState extends State<SchedulePage> {
           overflow: TextOverflow.ellipsis,
         ),
       ],
+    );
+  }
+}
+
+class _WeekdayLabel extends StatelessWidget {
+  final String text;
+  final Color? color;
+  const _WeekdayLabel(this.text, {this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: color ?? context.textMuted,
+        ),
+      ),
     );
   }
 }

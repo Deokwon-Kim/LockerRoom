@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:lockerroom/bottom_tab_bar/intution_tab_bar.dart';
 import 'package:lockerroom/bottom_tab_bar/quiz_tab_bar.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/const/firestore_constants.dart';
 import 'package:lockerroom/model/baseball_memo_book_model.dart';
 import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/model/team_model.dart';
@@ -31,6 +32,7 @@ import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_scan_provider.dart';
 import 'package:lockerroom/services/daily_routine_service.dart';
+import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/utils/quiz_tier_utils.dart';
 import 'package:lockerroom/widgets/daily_poll_card_widget.dart';
 import 'package:lockerroom/widgets/team_news_section.dart';
@@ -93,10 +95,15 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
         scheduleProvider.load();
       }
       final rankingProvider = context.read<QuizRankingProvider>();
-      if (rankingProvider.overallRankings.isEmpty &&
-          !rankingProvider.isLoading) {
-        rankingProvider.fetchRankings();
-      }
+      final currentSeasonId = QuizSeasonUtils.getCurrentSeasonId();
+      FirestoreConstants.loadTestCollectionMode().then((_) async {
+        if (!mounted) return;
+        await rankingProvider.loadMyOverallFromLocal(currentSeasonId);
+        if (!mounted) return;
+        if (!rankingProvider.isLoading) {
+          await rankingProvider.fetchRankings(true);
+        }
+      });
     });
     _quizSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (_quizSlideController.hasClients) {
@@ -356,38 +363,52 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                           await rankingProvider.fetchRankings();
                         },
                         child: ListView(
-                          padding: const EdgeInsets.fromLTRB(15, 16, 15, 34),
+                          padding: const EdgeInsets.fromLTRB(15, 16, 15, 108),
                           children: [
                             // ① 화이트 티켓 스텁 매치 카드 (헤더와 세련된 대비)
-                            _buildTicketMatchCard(
-                              teamProvider,
-                              selectedTeam,
-                              teamColor,
+                            _StaggerReveal(
+                              delayMs: 0,
+                              child: _buildTicketMatchCard(
+                                teamProvider,
+                                selectedTeam,
+                                teamColor,
+                              ),
                             ),
                             const SizedBox(height: 13),
 
-                            // ② 프로그레스 바 포함 1분 루틴 카드
-                            _buildRoutineCard(teamColor),
-                            const SizedBox(height: 13),
-
                             // ③ 포토제닉 4열 크리에이티브 허브
-                            _buildCreativeHub(),
+                            _StaggerReveal(
+                              delayMs: 110,
+                              child: _buildCreativeHub(),
+                            ),
                             const SizedBox(height: 13),
 
                             // ④ 입체 2열 벤토 (퀴즈 2단 슬라이드 × 직관 승요율 도넛)
-                            _buildBentoRow(uid, teamColor),
+                            _StaggerReveal(
+                              delayMs: 165,
+                              child: _buildBentoRow(uid, teamColor),
+                            ),
                             const SizedBox(height: 13),
 
                             // ⑤ 인라인 떡밥 투표 + 썸네일 라운지 카드
-                            _buildEditorialLoungeCard(teamColor),
+                            _StaggerReveal(
+                              delayMs: 220,
+                              child: _buildEditorialLoungeCard(teamColor),
+                            ),
                             const SizedBox(height: 13),
 
                             // ⑦ 직관 메이트 모집 카드
-                            _buildMeetupCard(teamColor),
+                            _StaggerReveal(
+                              delayMs: 275,
+                              child: _buildMeetupCard(teamColor),
+                            ),
                             const SizedBox(height: 16),
 
                             // ⑧ 응원팀별 주요뉴스 (오피셜 · 고도화 필터)
-                            TeamNewsSection(selectedTeam: selectedTeam),
+                            _StaggerReveal(
+                              delayMs: 330,
+                              child: TeamNewsSection(selectedTeam: selectedTeam),
+                            ),
                           ],
                         ),
                       ),
@@ -602,20 +623,20 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
         final isCanceled = rawStatus == 'PPD' || rawStatus == '취소';
 
         final badgeLabel = displayGame == null
-            ? '⚾ RECENT ARCHIVE'
+            ? 'RECENT ARCHIVE'
             : isLive
-            ? '● LIVE${(displayGame.inning != null && displayGame.inning!.trim().isNotEmpty) ? ' · ${displayGame.inning}' : ' · 진행중'}'
+            ? 'LIVE${(displayGame.inning != null && displayGame.inning!.trim().isNotEmpty) ? ' · ${displayGame.inning}' : ' · 진행중'}'
             : isFinal
-            ? '✓ 경기 종료'
+            ? '경기 종료'
             : isCanceled
-            ? '✕ 경기 취소'
+            ? '경기 취소'
             : isToday
-            ? '● 경기 예정'
+            ? '경기 예정'
             : upcoming != null
             ? (upcoming.dateTimeKst.year > now.year
-                  ? '⚾ ${upcoming.dateTimeKst.year} 예정 · D-$daysLeft'
-                  : '⚾ 경기 예정 · D-$daysLeft')
-            : '⚾ RECENT ARCHIVE';
+                  ? '${upcoming.dateTimeKst.year} 예정 · D-$daysLeft'
+                  : '경기 예정 · D-$daysLeft')
+            : 'RECENT ARCHIVE';
 
         final badgeBgColor = isLive
             ? const Color(
@@ -943,207 +964,6 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     );
   }
 
-  /// ② 프로그레스 바 포함 오늘의 1분 루틴 카드
-  Widget _buildRoutineCard(Color teamColor) {
-    return ListenableBuilder(
-      listenable: _routineService,
-      builder: (context, _) {
-        final done = _routineService.completedCount;
-        final ratio = done / 3.0;
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: _elevatedCardDecoration(),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    '✨ 오늘의 ILU 1분 루틴',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      if (_routineService.specialPassCount > 0)
-                        Container(
-                          margin: const EdgeInsets.only(right: 6),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: context.isDarkMode
-                                ? const Color(
-                                    0xFF78350F,
-                                  ).withValues(alpha: 0.45)
-                                : const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            'SPECIAL 패스 ${_routineService.specialPassCount}',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                              color: context.isDarkMode
-                                  ? const Color(0xFFFCD34D)
-                                  : const Color(0xFFB45309),
-                            ),
-                          ),
-                        ),
-                      Text(
-                        '$done / 3 완료',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w900,
-                          color: context.readableColor(teamColor),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 9),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: SizedBox(
-                  height: 6,
-                  child: Stack(
-                    children: [
-                      Container(color: context.surfaceAltColor),
-                      AnimatedFractionallySizedBox(
-                        duration: const Duration(milliseconds: 260),
-                        curve: Curves.easeOutCubic,
-                        widthFactor: ratio.clamp(0.0, 1.0),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                teamColor,
-                                Color.lerp(
-                                  teamColor,
-                                  const Color(0xFFF59E0B),
-                                  0.4,
-                                )!,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _routineChip(
-                      label: '퀴즈 1판',
-                      done: _routineService.quizDone,
-                      teamColor: teamColor,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const QuizLobyPage()),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: _routineChip(
-                      label: '라운지 투표',
-                      done: _routineService.loungeDone,
-                      teamColor: teamColor,
-                      onTap: () => widget.onTabTab(1),
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: _routineChip(
-                      label: '다이어리',
-                      done: _routineService.studioDone,
-                      teamColor: teamColor,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const BaseballMemoBookListPage(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _routineChip({
-    required String label,
-    required bool done,
-    required Color teamColor,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-        decoration: BoxDecoration(
-          color: done
-              ? teamColor.withValues(alpha: context.isDarkMode ? 0.22 : 0.09)
-              : context.surfaceAltColor,
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(
-            color: done
-                ? context.readableColor(teamColor).withValues(alpha: 0.45)
-                : context.borderColor,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: done ? teamColor : Colors.transparent,
-                border: Border.all(
-                  color: done
-                      ? context.readableColor(teamColor)
-                      : context.textSecondary.withValues(alpha: 0.5),
-                  width: 1.5,
-                ),
-              ),
-              child: done
-                  ? const Icon(Icons.check, size: 10, color: Colors.white)
-                  : null,
-            ),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: done
-                      ? context.readableColor(teamColor)
-                      : context.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   /// ③ 포토제닉 4열 크리에이티브 허브 (실제 디자인 축소 프리뷰 타일)
   Widget _buildCreativeHub() {
@@ -1165,7 +985,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
       (
         preview: _miniFourCutPreview(teamColor, teamName),
         bg: null as Color?,
-        title: '야구네컷',
+        title: 'inning film',
         sub: fourCutCount > 0 ? '$fourCutCount장 보관' : '네컷 보관함',
         onTap: () => FourCutArchivePage.openEntry(context),
       ),
@@ -1482,27 +1302,47 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                     .where((u) => u.userId == uid)
                     .firstOrNull;
                 final top3 = rankingProvider.overallRankings.take(3).toList();
-                final score = me?.score ?? 0;
+                final score = me?.score ?? rankingProvider.getOverallScore(uid);
                 final progress = QuizTierUtils.getTierProgress(score);
                 final rankText = me != null ? '종합 ${me.rank}위' : '랭킹 도전 중';
                 final nextHint = progress.nextTier.isNotEmpty
                     ? '${progress.nextTier}까지 ${progress.remainingScore}P'
                     : '최고 티어 달성!';
 
+                final isDark = context.isDarkMode;
+                final quizAccent = isDark
+                    ? const Color(0xFFE9C46A)
+                    : context.readableColor(teamColor);
+                final quizTitleColor = isDark
+                    ? Colors.white
+                    : const Color(0xFF0E1528);
+                final quizSubColor = isDark
+                    ? Colors.white.withValues(alpha: 0.72)
+                    : const Color(0xFF64748B);
+                final quizBadgeBg = isDark
+                    ? const Color(0xFFE9C46A)
+                    : Colors.white;
+                final quizBadgeFg = isDark
+                    ? const Color(0xFF090D16)
+                    : const Color(0xFF4338CA);
                 const goldColor = Color(0xFFE9C46A);
 
                 return Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.12),
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.12)
+                          : const Color(0xFF6366F1).withValues(alpha: 0.14),
                       width: 1,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.14),
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.14)
+                            : const Color(0xFF0E1528).withValues(alpha: 0.05),
                         blurRadius: 14,
-                        offset: const Offset(0, 6),
+                        offset: const Offset(0, 5),
                       ),
                     ],
                   ),
@@ -1514,11 +1354,17 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                           child: Container(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [
-                                  const Color(0xFF090D16),
-                                  const Color(0xFF131C31),
-                                  teamColor.withValues(alpha: 0.42),
-                                ],
+                                colors: isDark
+                                    ? [
+                                        const Color(0xFF090D16),
+                                        const Color(0xFF131C31),
+                                        teamColor.withValues(alpha: 0.42),
+                                      ]
+                                    : const [
+                                        Color(0xFFF5F3FF),
+                                        Color(0xFFFFFFFF),
+                                        Color(0xFFFFF1F2),
+                                      ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
@@ -1533,7 +1379,9 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                             height: 78,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: goldColor.withValues(alpha: 0.12),
+                              color: quizAccent.withValues(
+                                alpha: isDark ? 0.12 : 0.07,
+                              ),
                             ),
                           ),
                         ),
@@ -1543,7 +1391,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                           child: Transform.rotate(
                             angle: 0.22,
                             child: Opacity(
-                              opacity: 0.16,
+                              opacity: isDark ? 0.16 : 0.10,
                               child: Image.asset(
                                 'assets/images/quiz/quiz_trophy_champion2.png',
                                 height: 92,
@@ -1597,36 +1445,40 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                     width: 20,
                                                     height: 20,
                                                     decoration: BoxDecoration(
-                                                      color: goldColor
+                                                      color: quizAccent
                                                           .withValues(
-                                                            alpha: 0.16,
+                                                            alpha: isDark
+                                                                ? 0.16
+                                                                : 0.10,
                                                           ),
                                                       borderRadius:
                                                           BorderRadius.circular(
                                                             6,
                                                           ),
                                                       border: Border.all(
-                                                        color: goldColor
+                                                        color: quizAccent
                                                             .withValues(
-                                                              alpha: 0.35,
+                                                              alpha: isDark
+                                                                  ? 0.35
+                                                                  : 0.22,
                                                             ),
                                                       ),
                                                     ),
-                                                    child: const Icon(
+                                                    child: Icon(
                                                       Icons
                                                           .emoji_events_rounded,
-                                                      color: goldColor,
+                                                      color: quizAccent,
                                                       size: 12,
                                                     ),
                                                   ),
                                                   const SizedBox(width: 5),
-                                                  const Text(
+                                                  Text(
                                                     '야잘알 퀴즈',
                                                     style: TextStyle(
                                                       fontSize: 11.5,
                                                       fontWeight:
                                                           FontWeight.w900,
-                                                      color: Colors.white,
+                                                      color: quizTitleColor,
                                                     ),
                                                   ),
                                                 ],
@@ -1638,7 +1490,16 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                       vertical: 2.5,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: goldColor,
+                                                  color: quizBadgeBg,
+                                                  border: isDark
+                                                      ? null
+                                                      : Border.all(
+                                                          color: const Color(
+                                                            0xFF6366F1,
+                                                          ).withValues(
+                                                            alpha: 0.22,
+                                                          ),
+                                                        ),
                                                   borderRadius:
                                                       BorderRadius.circular(
                                                         999,
@@ -1646,10 +1507,10 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                 ),
                                                 child: Text(
                                                   progress.currentTier,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 9,
                                                     fontWeight: FontWeight.w900,
-                                                    color: Color(0xFF090D16),
+                                                    color: quizBadgeFg,
                                                   ),
                                                 ),
                                               ),
@@ -1658,10 +1519,10 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                           const SizedBox(height: 6),
                                           Text(
                                             '${score}P',
-                                            style: const TextStyle(
-                                              fontSize: 21,
+                                            style: TextStyle(
+                                              fontSize: 22,
                                               fontWeight: FontWeight.w900,
-                                              color: Colors.white,
+                                              color: quizTitleColor,
                                               letterSpacing: -0.5,
                                             ),
                                           ),
@@ -1671,9 +1532,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontSize: 10.5,
-                                              color: Colors.white.withValues(
-                                                alpha: 0.72,
-                                              ),
+                                              color: quizSubColor,
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),
@@ -1687,11 +1546,14 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                 1.0,
                                               ),
                                               minHeight: 5,
-                                              backgroundColor: Colors.white
-                                                  .withValues(alpha: 0.14),
+                                              backgroundColor: isDark
+                                                  ? Colors.white.withValues(
+                                                      alpha: 0.14,
+                                                    )
+                                                  : const Color(0xFFE2E8F0),
                                               valueColor:
-                                                  const AlwaysStoppedAnimation(
-                                                    goldColor,
+                                                  AlwaysStoppedAnimation(
+                                                    quizAccent,
                                                   ),
                                             ),
                                           ),
@@ -1731,35 +1593,39 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                     width: 20,
                                                     height: 20,
                                                     decoration: BoxDecoration(
-                                                      color: goldColor
+                                                      color: quizAccent
                                                           .withValues(
-                                                            alpha: 0.16,
+                                                            alpha: isDark
+                                                                ? 0.16
+                                                                : 0.10,
                                                           ),
                                                       borderRadius:
                                                           BorderRadius.circular(
                                                             6,
                                                           ),
                                                       border: Border.all(
-                                                        color: goldColor
+                                                        color: quizAccent
                                                             .withValues(
-                                                              alpha: 0.35,
+                                                              alpha: isDark
+                                                                  ? 0.35
+                                                                  : 0.22,
                                                             ),
                                                       ),
                                                     ),
-                                                    child: const Icon(
+                                                    child: Icon(
                                                       Icons.leaderboard_rounded,
-                                                      color: goldColor,
+                                                      color: quizAccent,
                                                       size: 12,
                                                     ),
                                                   ),
                                                   const SizedBox(width: 5),
-                                                  const Text(
+                                                  Text(
                                                     '실시간 순위',
                                                     style: TextStyle(
                                                       fontSize: 11.5,
                                                       fontWeight:
                                                           FontWeight.w900,
-                                                      color: Colors.white,
+                                                      color: quizTitleColor,
                                                     ),
                                                   ),
                                                 ],
@@ -1771,19 +1637,31 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                       vertical: 2,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.14),
+                                                  color: isDark
+                                                      ? Colors.white.withValues(
+                                                          alpha: 0.14,
+                                                        )
+                                                      : Colors.white,
+                                                  border: isDark
+                                                      ? null
+                                                      : Border.all(
+                                                          color: const Color(
+                                                            0xFFE2E8F0,
+                                                          ),
+                                                        ),
                                                   borderRadius:
                                                       BorderRadius.circular(
                                                         999,
                                                       ),
                                                 ),
-                                                child: const Text(
+                                                child: Text(
                                                   'TOP 3',
                                                   style: TextStyle(
                                                     fontSize: 8.5,
                                                     fontWeight: FontWeight.w900,
-                                                    color: goldColor,
+                                                    color: isDark
+                                                        ? goldColor
+                                                        : quizAccent,
                                                   ),
                                                 ),
                                               ),
@@ -1797,10 +1675,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                   '랭킹 불러오는 중...',
                                                   style: TextStyle(
                                                     fontSize: 10.5,
-                                                    color: Colors.white
-                                                        .withValues(
-                                                          alpha: 0.65,
-                                                        ),
+                                                    color: quizSubColor,
                                                     fontWeight: FontWeight.w700,
                                                   ),
                                                 ),
@@ -1816,22 +1691,54 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                   top3.length,
                                                   (i) {
                                                     final u = top3[i];
-                                                    final medal = switch (i) {
-                                                      0 => '👑',
-                                                      1 => '🥈',
-                                                      _ => '🥉',
+                                                    final rankBg = switch (i) {
+                                                      0 => const Color(
+                                                        0xFFFEF3C7,
+                                                      ),
+                                                      1 => const Color(
+                                                        0xFFE2E8F0,
+                                                      ),
+                                                      _ => const Color(
+                                                        0xFFFFEDD5,
+                                                      ),
+                                                    };
+                                                    final rankFg = switch (i) {
+                                                      0 => const Color(
+                                                        0xFFB45309,
+                                                      ),
+                                                      1 => const Color(
+                                                        0xFF475569,
+                                                      ),
+                                                      _ => const Color(
+                                                        0xFFC2410C,
+                                                      ),
                                                     };
                                                     return Row(
                                                       children: [
-                                                        Text(
-                                                          medal,
-                                                          style:
-                                                              const TextStyle(
-                                                                fontSize: 11,
+                                                        Container(
+                                                          width: 17,
+                                                          height: 17,
+                                                          alignment:
+                                                              Alignment.center,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                                color: rankBg,
+                                                                shape: BoxShape
+                                                                    .circle,
                                                               ),
+                                                          child: Text(
+                                                            '${i + 1}',
+                                                            style: TextStyle(
+                                                              fontSize: 9.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w900,
+                                                              color: rankFg,
+                                                            ),
+                                                          ),
                                                         ),
                                                         const SizedBox(
-                                                          width: 5,
+                                                          width: 6,
                                                         ),
                                                         Expanded(
                                                           child: Text(
@@ -1840,15 +1747,14 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                             overflow:
                                                                 TextOverflow
                                                                     .ellipsis,
-                                                            style:
-                                                                const TextStyle(
-                                                                  fontSize: 11,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w800,
-                                                                  color: Colors
-                                                                      .white,
-                                                                ),
+                                                            style: TextStyle(
+                                                              fontSize: 11,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800,
+                                                              color:
+                                                                  quizTitleColor,
+                                                            ),
                                                           ),
                                                         ),
                                                         const SizedBox(
@@ -1861,12 +1767,8 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                                             fontWeight:
                                                                 FontWeight.w900,
                                                             color: i == 0
-                                                                ? goldColor
-                                                                : Colors.white
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.80,
-                                                                      ),
+                                                                ? quizAccent
+                                                                : quizSubColor,
                                                           ),
                                                         ),
                                                       ],
@@ -1897,10 +1799,12 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                     height: 4,
                                     decoration: BoxDecoration(
                                       color: active
-                                          ? goldColor
-                                          : Colors.white.withValues(
-                                              alpha: 0.28,
-                                            ),
+                                          ? quizAccent
+                                          : (isDark
+                                                ? Colors.white.withValues(
+                                                    alpha: 0.28,
+                                                  )
+                                                : const Color(0xFFCBD5E1)),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                   );
@@ -2056,25 +1960,40 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                 ],
                               ),
                             ),
-                            SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: CustomPaint(
-                                painter: _WinRateDonutPainter(
-                                  ratio: rate,
-                                  color: context.readableColor(teamColor),
-                                  trackColor: context.borderColor,
+                            RepaintBoundary(
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween<double>(
+                                  begin: 0.0,
+                                  end: rate.clamp(0.0, 1.0),
                                 ),
-                                child: Center(
-                                  child: Text(
-                                    '$ratePct%',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: context.readableColor(teamColor),
+                                duration: const Duration(milliseconds: 850),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, animRatio, _) {
+                                  final animPct = (animRatio * 100).round();
+                                  return SizedBox(
+                                    width: 44,
+                                    height: 44,
+                                    child: CustomPaint(
+                                      painter: _WinRateDonutPainter(
+                                        ratio: animRatio,
+                                        color: context.readableColor(teamColor),
+                                        trackColor: context.borderColor,
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          '$animPct%',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w900,
+                                            color: context.readableColor(
+                                              teamColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -2110,9 +2029,33 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    '💬 실시간 팬 라운지',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: teamColor.withValues(
+                            alpha: context.isDarkMode ? 0.28 : 0.10,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 13,
+                          color: context.readableColor(teamColor),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      const Text(
+                        '실시간 팬 라운지',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
                   ),
                   GestureDetector(
                     onTap: () => widget.onTabTab(1),
@@ -2127,80 +2070,51 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              // 인라인 오늘의 떡밥 투표
-              Container(
-                padding: const EdgeInsets.all(11),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      teamColor.withValues(
-                        alpha: context.isDarkMode ? 0.18 : 0.08,
+              const SizedBox(height: 12),
+              // 인라인 오늘의 떡밥 투표 (시안 1:1 — 내부 박스 제거, 세로 풀폭 게이지 바)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _stripEmoji(_pollQuestion),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: context.textPrimary,
                       ),
-                      context.cardColor,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: context
-                        .readableColor(teamColor)
-                        .withValues(alpha: 0.28),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '⚾ $_pollQuestion',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _pollVotedIdx != null ? '$totalVotes명 참여' : '탭해서 투표',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: context.readableColor(teamColor),
-                          ),
-                        ),
-                      ],
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _inlinePollBtn(
-                            label: _pollOptA,
-                            pct: '$pctA%',
-                            idx: 0,
-                            teamColor: teamColor,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _inlinePollBtn(
-                            label: _pollOptB,
-                            pct: '$pctB%',
-                            idx: 1,
-                            teamColor: teamColor,
-                          ),
-                        ),
-                      ],
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    _pollVotedIdx != null ? '$totalVotes명 참여' : '탭해서 투표',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: context.textSecondary,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              if (posts.isNotEmpty) const SizedBox(height: 10),
+              const SizedBox(height: 9),
+              _inlinePollBtn(
+                label: _stripEmoji(_pollOptA),
+                pct: '$pctA%',
+                ratio: pctA / 100.0,
+                idx: 0,
+                teamColor: teamColor,
+              ),
+              const SizedBox(height: 7),
+              _inlinePollBtn(
+                label: _stripEmoji(_pollOptB),
+                pct: '$pctB%',
+                ratio: pctB / 100.0,
+                idx: 1,
+                teamColor: teamColor,
+              ),
+              if (posts.isNotEmpty) const SizedBox(height: 12),
               for (int i = 0; i < posts.length; i++) ...[
                 if (i > 0) const SizedBox(height: 7),
                 GestureDetector(
@@ -2257,13 +2171,42 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                '${posts[i].userNickName} · ❤️ ${posts[i].likesCount}',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: context.textSecondary,
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      posts[i].userNickName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: context.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    ' · ',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: context.textMuted,
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.favorite_rounded,
+                                    size: 11,
+                                    color: Color(0xFFFB7185),
+                                  ),
+                                  const SizedBox(width: 2.5),
+                                  Text(
+                                    '${posts[i].likesCount}',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: context.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -2280,52 +2223,104 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     );
   }
 
+  String _stripEmoji(String raw) {
+    final cleaned = raw.replaceAll(
+      RegExp(
+        r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]',
+        unicode: true,
+      ),
+      '',
+    );
+    return cleaned.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+  }
+
   Widget _inlinePollBtn({
     required String label,
     required String pct,
+    required double ratio,
     required int idx,
     required Color teamColor,
   }) {
     final voted = _pollVotedIdx != null;
     final active = _pollVotedIdx == idx;
+    final isDark = context.isDarkMode;
+    final barFill = active
+        ? teamColor.withValues(alpha: isDark ? 0.30 : 0.14)
+        : (isDark
+              ? WHITE.withValues(alpha: 0.08)
+              : const Color(0xFFE5E9F0).withValues(alpha: 0.85));
     return GestureDetector(
       onTap: () => _voteInlinePoll(idx),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? teamColor : context.cardColor,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: active ? teamColor : context.borderColor),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: active ? Colors.white : context.textPrimary,
-                ),
-              ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: voted
+                ? (isDark ? context.surfaceAltColor : const Color(0xFFF6F8FB))
+                : context.surfaceAltColor,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: active
+                  ? context.readableColor(teamColor)
+                  : Colors.transparent,
+              width: active ? 1.3 : 1.0,
             ),
-            if (voted) ...[
-              const SizedBox(width: 4),
-              Text(
-                pct,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                  color: active
-                      ? Colors.white
-                      : context.readableColor(teamColor),
+          ),
+          child: Stack(
+            children: [
+              if (voted)
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.easeOutCubic,
+                      widthFactor: ratio.clamp(0.0, 1.0),
+                      child: Container(color: barFill),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: active
+                              ? context.readableColor(teamColor)
+                              : context.textPrimary,
+                        ),
+                      ),
+                    ),
+                    if (voted) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        pct,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: active
+                              ? context.readableColor(teamColor)
+                              : context.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -2573,4 +2568,43 @@ class _WinRateDonutPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _WinRateDonutPainter oldDelegate) =>
       oldDelegate.ratio != ratio || oldDelegate.color != color;
+}
+
+/// 홈 섹션 스태거드 진입 애니메이션 (저사양/접근성 설정 존중)
+class _StaggerReveal extends StatefulWidget {
+  final int delayMs;
+  final Widget child;
+
+  const _StaggerReveal({required this.delayMs, required this.child});
+
+  @override
+  State<_StaggerReveal> createState() => _StaggerRevealState();
+}
+
+class _StaggerRevealState extends State<_StaggerReveal> {
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(Duration(milliseconds: widget.delayMs), () {
+      if (mounted) setState(() => _visible = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return AnimatedSlide(
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+      offset: _visible ? Offset.zero : const Offset(0, 0.05),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+        opacity: _visible ? 1.0 : 0.0,
+        child: widget.child,
+      ),
+    );
+  }
 }

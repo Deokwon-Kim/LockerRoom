@@ -13,6 +13,7 @@ import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:provider/provider.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class QuizPlayPage extends StatefulWidget {
   final String category;
@@ -2106,19 +2107,9 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                 if (!mounted) return;
                 if (rewarded) {
                   quizProvider.refillVideoReviewByAd();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('🎬 비디오 판독 찬스 1회가 충전되었습니다!'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
+                  LiquidGlassToast.show(context, '🎬 비디오 판독 찬스 1회가 충전되었습니다!', duration: Duration(seconds: 2));
                 } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('광고를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
+                  LiquidGlassToast.show(context, '광고를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', duration: Duration(seconds: 2));
                 }
                 quizProvider.resumeTimerAfterAd();
               },

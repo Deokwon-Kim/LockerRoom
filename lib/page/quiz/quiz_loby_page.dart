@@ -30,6 +30,7 @@ import 'package:lockerroom/widgets/team_champion_overlay.dart';
 import 'package:lockerroom/widgets/tier_up_overlay.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class QuizLobyPage extends StatefulWidget {
   const QuizLobyPage({super.key});
@@ -1288,13 +1289,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       );
                       setState(() {});
                       if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('테스트용: 오늘 미션 수령 상태가 초기화되었습니다.'),
-                            backgroundColor: Colors.blueGrey,
-                            duration: Duration(seconds: 2),
-                          ),
-                        );
+                        LiquidGlassToast.show(context, '테스트용: 오늘 미션 수령 상태가 초기화되었습니다.', duration: Duration(seconds: 2));
                       }
                     }
                   },
@@ -1475,9 +1470,8 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
         final nameToSave = userProvider.nickname ?? '미션달성자';
 
         final rankProvider = context.read<QuizRankingProvider>();
-        final myCurrentRank = rankProvider.getMyRanking(user.uid);
-        final scoreBefore = myCurrentRank?.score ?? 0;
-        final tierBefore = QuizSeasonUtils.getTier(scoreBefore);
+        final scoreBefore = rankProvider.getOverallScore(user.uid);
+        final tierBefore = QuizTierUtils.getTierName(scoreBefore);
 
         // 팀 정보 확보용
         final userDoc = await FirebaseFirestore.instance
@@ -1514,32 +1508,25 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             .add(firestoreData);
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('⚾ 미션 달성! 보너스 포인트가 반영되었습니다.'),
-              backgroundColor: Colors.green.shade700,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          );
+          LiquidGlassToast.show(context, '⚾ 미션 달성! 보너스 포인트가 반영되었습니다.');
 
           // 점수 부여 후 랭킹 강제 업데이트 반영
           await context.read<QuizRankingProvider>().fetchRankings(true);
 
-          // 승급 여부 체크 (SharedPreferences 기반 - 중복 방지)
+          // 승급 여부 체크 (결과 화면과 동일한 시즌별 포인트 기준 키 사용)
           if (mounted) {
-            final myNewRank = rankProvider.getMyRanking(user.uid);
-            final scoreAfter = myNewRank?.score ?? 0;
-            final tierAfter = QuizSeasonUtils.getTier(scoreAfter);
+            final scoreAfter = rankProvider.getOverallScore(user.uid);
+            final tierAfter = QuizTierUtils.getTierName(scoreAfter);
+            final seasonId = QuizSeasonUtils.getCurrentSeasonId();
+            final prefsKey = 'last_shown_tier_pts_${seasonId}_${user.uid}';
+            final lastShownTier = _prefs?.getString(prefsKey) ?? '';
+            final isPromoted =
+                QuizTierUtils.tierRankIndex(tierAfter) >
+                QuizTierUtils.tierRankIndex(tierBefore);
 
-            final lastShownTier =
-                _prefs?.getString('last_shown_tier_${user.uid}') ?? '';
-
-            if (lastShownTier != tierAfter && tierBefore != tierAfter) {
+            if (isPromoted && lastShownTier != tierAfter) {
               // 새로운 승격일 때만 오버레이 표시
-              await _prefs?.setString('last_shown_tier_${user.uid}', tierAfter);
+              await _prefs?.setString(prefsKey, tierAfter);
               setState(() {
                 _oldTier = tierBefore;
                 _newTier = tierAfter;
@@ -2669,16 +2656,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
               setState(() => _useTestQuizCollection = value);
               context.read<QuizProvider>().fetchMyHistory();
               context.read<QuizRankingProvider>().fetchRankings(true);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    value
+              LiquidGlassToast.show(context, value
                         ? '테스트 모드 ON: 이제 퀴즈 결과가 quiz_results_test에 저장됩니다.'
-                        : '테스트 모드 OFF: 운영 컬렉션(quiz_results)을 사용합니다.',
-                  ),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
+                        : '테스트 모드 OFF: 운영 컬렉션(quiz_results)을 사용합니다.', duration: const Duration(seconds: 2));
             },
           ),
         ],

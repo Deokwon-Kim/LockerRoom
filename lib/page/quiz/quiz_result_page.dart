@@ -28,7 +28,7 @@ import 'package:provider/provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class QuizResultPage extends StatefulWidget {
   final QuizResultModel result;
@@ -62,6 +62,7 @@ class _QuizResultPageState extends State<QuizResultPage>
   // 티어 관련 상태
   String _oldTier = "";
   String _newTier = "";
+  int _preQuizScore = 0;
   int _postQuizScore = 0;
   bool _showTierUpOverlay = false;
   final bool _debugForceTierUp = false; // 티어 상승 디버깅 (필요 시 true로)
@@ -144,6 +145,7 @@ class _QuizResultPageState extends State<QuizResultPage>
         final int preScore = rankProvider
             .getOverallScore(currentUserId)
             .clamp(0, 1 << 30);
+        _preQuizScore = preScore;
         final int postScore =
             preScore +
             (widget.result.mode == 'threeOut' ? widget.result.score : 0);
@@ -269,16 +271,7 @@ class _QuizResultPageState extends State<QuizResultPage>
 
   // 뱃지 획득 축하 다이얼로그
   void _showBadgeUnlockToast(String message) {
-    toastification.show(
-      context: context,
-      alignment: Alignment.topCenter,
-      autoCloseDuration: Duration(seconds: 4),
-      type: ToastificationType.success,
-      style: ToastificationStyle.fillColored,
-      title: Text(message, style: TextStyle(fontWeight: FontWeight.bold)),
-      icon: Icon(Icons.military_tech, color: Colors.white),
-      showProgressBar: false,
-    );
+    LiquidGlassToast.show(context, message, type: LiquidGlassToastType.success, duration: Duration(seconds: 4));
   }
 
   @override
@@ -409,12 +402,13 @@ class _QuizResultPageState extends State<QuizResultPage>
                                         FirebaseAuth.instance.currentUser?.uid;
 
                                     if (uid != null) {
-                                      // 1. Provider 최신 점수로 현재 티어 계산 (가장 신뢰도 높음)
+                                      // 1. Provider 최신 서버 점수를 우선 신뢰 (이중 합산 방지)
                                       final serverScore = latestRankProvider
                                           .getOverallScore(uid);
-                                      // Cloud Function 반영 지연 시 클라이언트 예상 포인트(_postQuizScore)로 즉시 승급 판정
+                                      // 서버 점수가 initState 시점보다 이미 증가했으면 서버 값 그대로 사용,
+                                      // 아직 반영 전(serverScore == _preQuizScore)일 때만 이번 판 점수 반영
                                       final effectiveScore =
-                                          serverScore > _postQuizScore
+                                          serverScore > _preQuizScore
                                           ? serverScore
                                           : _postQuizScore;
                                       final actualCurrentTier =
@@ -1707,13 +1701,7 @@ class _QuizResultPageState extends State<QuizResultPage>
   }
 
   void _showToast(String message) {
-    toastification.show(
-      context: context,
-      alignment: Alignment.bottomCenter,
-      autoCloseDuration: Duration(seconds: 2),
-      type: ToastificationType.success,
-      title: Text(message),
-    );
+    LiquidGlassToast.show(context, message, type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
   }
 
   String _getScoreMessage(String grade) {
