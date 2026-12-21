@@ -1,12 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
-import 'package:toastification/toastification.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/provider/comment_provider.dart';
 import 'package:lockerroom/provider/feed_provider.dart';
 import 'package:lockerroom/provider/market_feed_provider.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({super.key});
@@ -197,14 +197,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           // 모든 라우트 제거하고 AuthWrapper로 돌아가기
           Navigator.of(context).popUntil((route) => route.isFirst);
 
-          toastification.show(
-            context: context,
-            type: ToastificationType.info,
-            style: ToastificationStyle.flat,
-            alignment: Alignment.bottomCenter,
-            autoCloseDuration: Duration(seconds: 2),
-            title: Text('비밀번호가 변경되었습니다. 다시 로그인해주세요.'),
-          );
+          LiquidGlassToast.show(context, '비밀번호가 변경되었습니다. 다시 로그인해주세요.', duration: Duration(seconds: 2));
         }
       } catch (e) {
         setState(() {

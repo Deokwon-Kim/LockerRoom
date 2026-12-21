@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
-import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
-import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
-import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart';
 import 'package:lockerroom/page/intution_record/ticker_camera_scan_page.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
@@ -17,13 +14,14 @@ void showAddIntutionOptionsSheet(BuildContext context) {
 
   showModalBottomSheet(
     context: context,
+    isScrollControlled: true,
     backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) {
       return SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -139,141 +137,6 @@ void showAddIntutionOptionsSheet(BuildContext context) {
                       builder: (_) => const IntutionRecordUploadPage(),
                     ),
                   );
-                },
-              ),
-
-              const SizedBox(height: 8),
-
-              // 옵션 3: 야구 떡메 만들기
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: sheetContext.isDarkMode
-                        ? const Color(0xFF78350F).withValues(alpha: 0.35)
-                        : const Color(0xFFFEFCE8),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.note_alt_outlined,
-                    color: sheetContext.isDarkMode
-                        ? const Color(0xFFFCD34D)
-                        : BLACK,
-                  ),
-                ),
-                title: Text(
-                  '야구 다이어리',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: sheetContext.textPrimary,
-                  ),
-                ),
-                subtitle: Text(
-                  '다이아몬드 북 · 스코어보드 · 선발 라인업 · 직관 일기',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: sheetContext.textSecondary,
-                  ),
-                ),
-                trailing: Icon(
-                  Icons.chevron_right,
-                  color: sheetContext.textMuted,
-                ),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const BaseballMemoBookListPage(),
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 8),
-
-              // 옵션 4: 야구 네컷 만들기
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: sheetContext.isDarkMode
-                        ? const Color(0xFF581C87).withValues(alpha: 0.35)
-                        : const Color(0xFFF3E8FF),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.photo_filter_outlined,
-                    color: sheetContext.isDarkMode
-                        ? const Color(0xFFD8B4FE)
-                        : BLACK,
-                  ),
-                ),
-                title: Text(
-                  '야구 네컷 만들기',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: sheetContext.textPrimary,
-                  ),
-                ),
-                subtitle: Text(
-                  '구단 네컷 프레임 + 어록·푸드 스티커',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: sheetContext.textSecondary,
-                  ),
-                ),
-                trailing: Icon(
-                  Icons.chevron_right,
-                  color: sheetContext.textMuted,
-                ),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const BaseballFourCutStudioPage(),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: sheetContext.isDarkMode
-                        ? const Color(0xFF065F46).withValues(alpha: 0.35)
-                        : const Color(0xFFECFDF5),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.collections_bookmark_outlined,
-                    color: sheetContext.isDarkMode
-                        ? const Color(0xFF6EE7B7)
-                        : const Color(0xFF047857),
-                  ),
-                ),
-                title: Text(
-                  '내 네컷 보관함',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: sheetContext.textPrimary,
-                  ),
-                ),
-                subtitle: Text(
-                  '저장한 야구 네컷 모아보기 · 다시 꾸미기',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: sheetContext.textSecondary,
-                  ),
-                ),
-                trailing: Icon(
-                  Icons.chevron_right,
-                  color: sheetContext.textMuted,
-                ),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  FourCutArchivePage.openEntry(context);
                 },
               ),
             ],

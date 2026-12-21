@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class FindPasswordPage extends StatefulWidget {
   const FindPasswordPage({super.key});
@@ -32,25 +32,11 @@ class _FindPasswordPageState extends State<FindPasswordPage> {
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       if (mounted) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.success,
-          style: ToastificationStyle.flat,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: Duration(seconds: 2),
-          title: Text('비밀번호 재설정 이메일이 전송되었습니다.'),
-        );
+        LiquidGlassToast.show(context, '비밀번호 재설정 이메일이 전송되었습니다.', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
       }
     } catch (e) {
       if (mounted) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          style: ToastificationStyle.flat,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: Duration(seconds: 2),
-          title: Text('이메일 전송 실패: ${e.toString()}'),
-        );
+        LiquidGlassToast.show(context, '이메일 전송 실패: ${e.toString()}', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
       }
     }
   }

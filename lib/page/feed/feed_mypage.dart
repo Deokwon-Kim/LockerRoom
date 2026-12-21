@@ -27,7 +27,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class FeedMypage extends StatefulWidget {
   final PostModel post;
@@ -805,13 +805,7 @@ class _FeedMypageState extends State<FeedMypage> {
                         if (!mounted) return;
                         Navigator.pop(context);
                         Navigator.pop(context);
-                        toastification.show(
-                          context: context,
-                          type: ToastificationType.success,
-                          alignment: Alignment.bottomCenter,
-                          autoCloseDuration: Duration(seconds: 2),
-                          title: Text('${userNickName}님을 차단했습니다'),
-                        );
+                        LiquidGlassToast.show(context, '${userNickName}님을 차단했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                       },
                       child: Container(
                         padding: EdgeInsets.symmetric(vertical: 14),
@@ -1415,13 +1409,7 @@ class UserPostsTab extends StatelessWidget {
                         content: '게시물을 삭제 하시겠습니까?',
                         onConfirm: () async {
                           await feedProvider.deletePost(post);
-                          toastification.show(
-                            context: context,
-                            type: ToastificationType.success,
-                            alignment: Alignment.bottomCenter,
-                            autoCloseDuration: Duration(seconds: 2),
-                            title: Text('게시물을 삭제했습니다'),
-                          );
+                          LiquidGlassToast.show(context, '게시물을 삭제했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                         },
                       ),
                     );
@@ -1459,13 +1447,7 @@ class UserPostsTab extends StatelessWidget {
                   onTap: () {
                     final reporter = FirebaseAuth.instance.currentUser;
                     if (reporter == null) {
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.error,
-                        alignment: Alignment.bottomCenter,
-                        autoCloseDuration: Duration(seconds: 2),
-                        title: Text('로그인이 필요합니다'),
-                      );
+                      LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                       return;
                     }
                     Navigator.pop(context); // 바텀시트 닫기
@@ -1661,13 +1643,7 @@ class UserPostsTab extends StatelessWidget {
               try {
                 final user = FirebaseAuth.instance.currentUser;
                 if (user == null) {
-                  toastification.show(
-                    context: context,
-                    type: ToastificationType.error,
-                    alignment: Alignment.bottomCenter,
-                    autoCloseDuration: Duration(seconds: 2),
-                    title: Text('로그인이 필요합니다'),
-                  );
+                  LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                   return;
                 }
 
@@ -1679,22 +1655,10 @@ class UserPostsTab extends StatelessWidget {
                 );
 
                 Navigator.pop(context);
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.success,
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: Duration(seconds: 2),
-                  title: Text('신고가 접수되었습니다'),
-                );
+                LiquidGlassToast.show(context, '신고가 접수되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
               } catch (e) {
                 Navigator.pop(context);
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.error,
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: Duration(seconds: 2),
-                  title: Text('신고 중 오류가 발생했습니다'),
-                );
+                LiquidGlassToast.show(context, '신고 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
               }
             },
             child: Text('신고하기', style: TextStyle(color: Colors.red)),
@@ -1823,13 +1787,7 @@ class UserPostsTab extends StatelessWidget {
                         );
                         Navigator.pop(context);
                         Navigator.pop(context);
-                        toastification.show(
-                          context: context,
-                          type: ToastificationType.success,
-                          alignment: Alignment.bottomCenter,
-                          autoCloseDuration: Duration(seconds: 2),
-                          title: Text('${userNickName}님을 차단했습니다'),
-                        );
+                        LiquidGlassToast.show(context, '${userNickName}님을 차단했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                       },
                       child: Container(
                         padding: EdgeInsets.symmetric(vertical: 14),
@@ -2141,13 +2099,7 @@ class UserMarketPostsTab extends StatelessWidget {
                         content: '게시물을 삭제 하시겠습니까?',
                         onConfirm: () async {
                           await marketFeedProvider.deletePost(marketPost);
-                          toastification.show(
-                            context: context,
-                            type: ToastificationType.success,
-                            alignment: Alignment.bottomCenter,
-                            autoCloseDuration: Duration(seconds: 2),
-                            title: Text('게시물을 삭제했습니다'),
-                          );
+                          LiquidGlassToast.show(context, '게시물을 삭제했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                         },
                       ),
                     );
@@ -2183,13 +2135,7 @@ class UserMarketPostsTab extends StatelessWidget {
                   onTap: () {
                     final reporter = FirebaseAuth.instance.currentUser;
                     if (reporter == null) {
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.error,
-                        alignment: Alignment.bottomCenter,
-                        autoCloseDuration: Duration(seconds: 2),
-                        title: Text('로그인이 필요합니다'),
-                      );
+                      LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                       return;
                     }
                     Navigator.pop(context);
@@ -2389,13 +2335,7 @@ class UserMarketPostsTab extends StatelessWidget {
               try {
                 final user = FirebaseAuth.instance.currentUser;
                 if (user == null) {
-                  toastification.show(
-                    context: context,
-                    type: ToastificationType.error,
-                    alignment: Alignment.bottomCenter,
-                    autoCloseDuration: Duration(seconds: 2),
-                    title: Text('로그인이 필요합니다'),
-                  );
+                  LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                   return;
                 }
                 await marketFeedProvider.reportMarketPost(
@@ -2405,22 +2345,10 @@ class UserMarketPostsTab extends StatelessWidget {
                   reason: reason,
                 );
                 Navigator.pop(context);
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.success,
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: Duration(seconds: 2),
-                  title: Text('신고가 접수되었습니다'),
-                );
+                LiquidGlassToast.show(context, '신고가 접수되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
               } catch (e) {
                 Navigator.pop(context);
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.error,
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: Duration(seconds: 2),
-                  title: Text('신고 중 오류가 발생했습니다'),
-                );
+                LiquidGlassToast.show(context, '신고 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
               }
             },
             child: Text('신고하기', style: TextStyle(color: Colors.red)),
@@ -2513,13 +2441,7 @@ class UserMarketPostsTab extends StatelessWidget {
                         );
                         Navigator.pop(context);
                         Navigator.pop(context);
-                        toastification.show(
-                          context: context,
-                          type: ToastificationType.success,
-                          alignment: Alignment.bottomCenter,
-                          autoCloseDuration: Duration(seconds: 2),
-                          title: Text('\${userNickName}님을 차단했습니다'),
-                        );
+                        LiquidGlassToast.show(context, '\${userNickName}님을 차단했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                       },
                       child: Container(
                         padding: EdgeInsets.symmetric(vertical: 14),

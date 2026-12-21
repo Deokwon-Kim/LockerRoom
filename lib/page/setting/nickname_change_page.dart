@@ -6,7 +6,7 @@ import 'package:lockerroom/page/alert/confirm_diallog.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class NicknameChangePage extends StatefulWidget {
   const NicknameChangePage({super.key});
@@ -94,27 +94,13 @@ class _NicknameChangePageState extends State<NicknameChangePage> {
         });
       }
       Navigator.pop(context);
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        style: ToastificationStyle.flat,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: Duration(seconds: 2),
-        title: Text('닉네임이 변경되었습니다.'),
-      );
+      LiquidGlassToast.show(context, '닉네임이 변경되었습니다.', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          style: ToastificationStyle.flat,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: Duration(seconds: 2),
-          title: Text('닉네임 변경 실패: ${e.toString()}'),
-        );
+        LiquidGlassToast.show(context, '닉네임 변경 실패: ${e.toString()}', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
       }
       // print("닉네임 변경 실패: $e");
     }

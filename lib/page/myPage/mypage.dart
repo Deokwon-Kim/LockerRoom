@@ -13,7 +13,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/page/myPage/quiz_trophy_page.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class Mypage extends StatefulWidget {
   final String userId;
@@ -87,22 +87,10 @@ class _MypageState extends State<Mypage> {
                         await provider.pickImage();
                         if (user != null && provider.image != null) {
                           await provider.uploadImage(user.uid);
-                          toastification.show(
-                            context: context,
-                            type: ToastificationType.success,
-                            alignment: Alignment.bottomCenter,
-                            autoCloseDuration: const Duration(seconds: 2),
-                            title: Text('프로필 사진을 업로드했습니다'),
-                          );
+                          LiquidGlassToast.show(context, '프로필 사진을 업로드했습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
                         }
                       } catch (e) {
-                        toastification.show(
-                          context: context,
-                          type: ToastificationType.error,
-                          alignment: Alignment.bottomCenter,
-                          autoCloseDuration: const Duration(seconds: 2),
-                          title: Text('업로드 실패: $e'),
-                        );
+                        LiquidGlassToast.show(context, '업로드 실패: $e', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
                       }
                     },
                   ),
@@ -130,25 +118,13 @@ class _MypageState extends State<Mypage> {
                               onConfirm: () async {
                                 try {
                                   await provider.deleteProfileImage(user!.uid);
-                                  toastification.show(
-                                    context: context,
-                                    type: ToastificationType.success,
-                                    alignment: Alignment.bottomCenter,
-                                    autoCloseDuration: const Duration(
+                                  LiquidGlassToast.show(context, '프로필 사진을 삭제했습니다', type: LiquidGlassToastType.success, duration: const Duration(
                                       seconds: 2,
-                                    ),
-                                    title: Text('프로필 사진을 삭제했습니다'),
-                                  );
+                                    ));
                                 } catch (e) {
-                                  toastification.show(
-                                    context: context,
-                                    type: ToastificationType.error,
-                                    alignment: Alignment.bottomCenter,
-                                    autoCloseDuration: const Duration(
+                                  LiquidGlassToast.show(context, '삭제 실패: $e', type: LiquidGlassToastType.error, duration: const Duration(
                                       seconds: 2,
-                                    ),
-                                    title: Text('삭제 실패: $e'),
-                                  );
+                                    ));
                                 }
                               },
                             );

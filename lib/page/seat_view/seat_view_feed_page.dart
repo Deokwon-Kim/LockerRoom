@@ -15,7 +15,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class SeatViewFeedPage extends StatefulWidget {
   final String? initialStadium;
@@ -942,12 +942,7 @@ class _SeatViewCommentSheetState extends State<_SeatViewCommentSheet> {
       });
     } catch (_) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('댓글 등록에 실패했습니다'),
-      );
+      LiquidGlassToast.show(context, '댓글 등록에 실패했습니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     } finally {
       if (mounted) setState(() => _isSending = false);
     }

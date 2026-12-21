@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 enum ChampionType { individual, team, unified }
 
@@ -138,21 +139,7 @@ class _ChampionOverlayState extends State<ChampionOverlay>
 
   void _showStatusSnack(String message, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: isError
-            ? const Color(0xFF991B1B)
-            : const Color(0xFF151926),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    LiquidGlassToast.show(context, message);
   }
 
   Future<void> _saveAwardImage() async {

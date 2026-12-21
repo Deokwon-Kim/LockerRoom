@@ -23,7 +23,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class BaseballMemoStudioResult {
   final BaseballMemoData memoData;
@@ -156,12 +156,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
 
     if (await DailyRoutineService.instance.consumeSpecialFreePass()) {
       if (mounted) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.success,
-          title: const Text('✨ 오늘의 루틴 SPECIAL 프리패스를 사용했어요!'),
-          description: const Text('광고 없이 무료로 저장·공유됩니다.'),
-        );
+        LiquidGlassToast.show(context, '✨ 오늘의 루틴 SPECIAL 프리패스를 사용했어요!', description: '광고 없이 무료로 저장·공유됩니다.', type: LiquidGlassToastType.success);
       }
       return true;
     }
@@ -194,12 +189,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
     if (watchAd != true || !mounted) return false;
     final rewarded = await RewardedAdService.instance.showRewardedAd();
     if (!rewarded && mounted) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.info,
-        title: const Text('광고를 불러오지 못했습니다'),
-        description: const Text('잠시 후 다시 시도해주세요.'),
-      );
+      LiquidGlassToast.show(context, '광고를 불러오지 못했습니다', description: '잠시 후 다시 시도해주세요.');
     }
     return rewarded;
   }
@@ -241,19 +231,10 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
       if (file == null || !mounted) return;
       await Gal.putImage(file.path);
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        title: const Text('굿노트용 고화질 PNG를 저장했어요!'),
-        autoCloseDuration: const Duration(seconds: 2),
-      );
+      LiquidGlassToast.show(context, '굿노트용 고화질 PNG를 저장했어요!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
     } catch (_) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        title: const Text('PNG 저장에 실패했습니다'),
-      );
+      LiquidGlassToast.show(context, 'PNG 저장에 실패했습니다', type: LiquidGlassToastType.error);
     } finally {
       if (mounted) setState(() => _isExporting = false);
     }
@@ -270,20 +251,11 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
       await Gal.putImage(file.path);
       await DailyRoutineService.instance.markStudioDone();
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        title: const Text('갤러리에 야구 다이어리를 저장했어요!'),
-        autoCloseDuration: const Duration(seconds: 2),
-      );
+      LiquidGlassToast.show(context, '갤러리에 야구 다이어리를 저장했어요!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
       await _showOneTapLoungeShareSheet(file);
     } catch (e) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        title: const Text('저장에 실패했습니다'),
-      );
+      LiquidGlassToast.show(context, '저장에 실패했습니다', type: LiquidGlassToastType.error);
     } finally {
       if (mounted) setState(() => _isExporting = false);
     }
@@ -349,11 +321,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                     Navigator.pop(ctx);
                     final uid = FirebaseAuth.instance.currentUser?.uid;
                     if (uid == null || uid.isEmpty) {
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.info,
-                        title: const Text('로그인 후 라운지에 공유할 수 있어요'),
-                      );
+                      LiquidGlassToast.show(context, '로그인 후 라운지에 공유할 수 있어요');
                       return;
                     }
                     final userProvider = context.read<UserProvider>();
@@ -367,11 +335,7 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                           '${_memoData.date} ${_memoData.stadium} 직관 다이어리 ✨\n$autoTags',
                     );
                     DailyRoutineService.instance.markLoungeDone();
-                    toastification.show(
-                      context: context,
-                      type: ToastificationType.success,
-                      title: const Text('라운지 피드에 업로드를 시작했어요!'),
-                    );
+                    LiquidGlassToast.show(context, '라운지 피드에 업로드를 시작했어요!', type: LiquidGlassToastType.success);
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: teamColor,

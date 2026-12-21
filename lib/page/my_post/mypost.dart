@@ -15,7 +15,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class MypostPage extends StatelessWidget {
   const MypostPage({super.key});
@@ -536,13 +536,7 @@ class MyPostWidget extends StatelessWidget {
                       content: '게시물을 삭제 하시겠습니까?',
                       onConfirm: () async {
                         await feedProvider.deletePost(post);
-                        toastification.show(
-                          context: context,
-                          type: ToastificationType.success,
-                          alignment: Alignment.bottomCenter,
-                          autoCloseDuration: Duration(seconds: 2),
-                          title: Text('게시물을 삭제했습니다'),
-                        );
+                        LiquidGlassToast.show(context, '게시물을 삭제했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                       },
                     ),
                   );

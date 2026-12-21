@@ -10,7 +10,7 @@ import 'package:lockerroom/page/intution_record/intution_record_detail_page.dart
 import 'package:lockerroom/provider/intution_record_provider.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class RecordCard extends StatelessWidget {
   final Map<String, dynamic> data;
@@ -101,31 +101,13 @@ class RecordCard extends StatelessWidget {
                   if (!context.mounted) return;
 
                   if (success) {
-                    toastification.show(
-                      context: context,
-                      type: ToastificationType.success,
-                      alignment: Alignment.bottomCenter,
-                      autoCloseDuration: Duration(seconds: 2),
-                      title: Text('직관기록이 삭제되었습니다'),
-                    );
+                    LiquidGlassToast.show(context, '직관기록이 삭제되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                   } else {
-                    toastification.show(
-                      context: context,
-                      type: ToastificationType.error,
-                      alignment: Alignment.bottomCenter,
-                      autoCloseDuration: Duration(seconds: 2),
-                      title: Text('직관기록 삭제에 실패했습니다'),
-                    );
+                    LiquidGlassToast.show(context, '직관기록 삭제에 실패했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                   }
                 } catch (e) {
                   if (context.mounted) {
-                    toastification.show(
-                      context: context,
-                      type: ToastificationType.error,
-                      alignment: Alignment.bottomCenter,
-                      autoCloseDuration: Duration(seconds: 2),
-                      title: Text('삭제 중 오류가 발생했습니다'),
-                    );
+                    LiquidGlassToast.show(context, '삭제 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                   }
                 }
               },

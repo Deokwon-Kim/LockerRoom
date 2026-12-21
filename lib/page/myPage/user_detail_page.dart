@@ -14,7 +14,7 @@ import 'package:lockerroom/provider/follow_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class UserDetailPage extends StatefulWidget {
   final String userId;
@@ -858,13 +858,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
                         if (!mounted) return;
                         Navigator.pop(context);
                         Navigator.pop(context);
-                        toastification.show(
-                          context: context,
-                          type: ToastificationType.success,
-                          alignment: Alignment.bottomCenter,
-                          autoCloseDuration: Duration(seconds: 2),
-                          title: Text('${userNickName}님을 차단했습니다'),
-                        );
+                        LiquidGlassToast.show(context, '${userNickName}님을 차단했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                       },
                       child: Container(
                         padding: EdgeInsets.symmetric(vertical: 14),
@@ -1116,23 +1110,11 @@ class _UserDetailPageState extends State<UserDetailPage> {
 
                             if (context.mounted) {
                               Navigator.pop(context);
-                              toastification.show(
-                                context: context,
-                                type: ToastificationType.success,
-                                alignment: Alignment.bottomCenter,
-                                autoCloseDuration: Duration(seconds: 2),
-                                title: Text('사용자 신고가 접수되었습니다'),
-                              );
+                              LiquidGlassToast.show(context, '사용자 신고가 접수되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                             }
                           } catch (e) {
                             if (context.mounted) {
-                              toastification.show(
-                                context: context,
-                                type: ToastificationType.error,
-                                alignment: Alignment.bottomCenter,
-                                autoCloseDuration: Duration(seconds: 2),
-                                title: Text('신고 접수 중 오류가 발생했습니다'),
-                              );
+                              LiquidGlassToast.show(context, '신고 접수 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                             }
                           }
                         },

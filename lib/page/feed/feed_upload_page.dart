@@ -15,7 +15,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class FeedUploadPage extends StatefulWidget {
   final VoidCallback? onUploaded;
@@ -141,13 +141,7 @@ class _UploadPageState extends State<FeedUploadPage> {
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context); // 로딩 다이얼로그 닫기
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: const Duration(seconds: 4),
-          title: Text(e.toString().replaceAll('Exception:', '')),
-        );
+        LiquidGlassToast.show(context, e.toString().replaceAll('Exception:', ''), type: LiquidGlassToastType.error, duration: const Duration(seconds: 4));
       }
     }
   }

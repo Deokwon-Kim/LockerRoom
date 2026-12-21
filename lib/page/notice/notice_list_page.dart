@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/notice/feature_announcement_admin_page.dart';
 import 'package:lockerroom/page/notice/notice_page.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class NoticeListPage extends StatefulWidget {
   const NoticeListPage({super.key});
@@ -152,25 +152,11 @@ class _NoticeListPageState extends State<NoticeListPage> {
                             .doc(doc.id)
                             .delete();
                         if (mounted) {
-                          toastification.show(
-                            context: context,
-                            style: ToastificationStyle.flat,
-                            type: ToastificationType.success,
-                            autoCloseDuration: Duration(seconds: 3),
-                            alignment: Alignment.bottomCenter,
-                            title: Text('공지사항이 삭제되었습니다.'),
-                          );
+                          LiquidGlassToast.show(context, '공지사항이 삭제되었습니다.', type: LiquidGlassToastType.success, duration: Duration(seconds: 3));
                         }
                       } catch (e) {
                         if (mounted) {
-                          toastification.show(
-                            context: context,
-                            style: ToastificationStyle.flat,
-                            type: ToastificationType.error,
-                            autoCloseDuration: Duration(seconds: 3),
-                            alignment: Alignment.bottomCenter,
-                            title: Text('공지사항 삭제에 실패했습니다.'),
-                          );
+                          LiquidGlassToast.show(context, '공지사항 삭제에 실패했습니다.', type: LiquidGlassToastType.error, duration: Duration(seconds: 3));
                         }
                       }
                     } else {
@@ -186,25 +172,11 @@ class _NoticeListPageState extends State<NoticeListPage> {
                             });
 
                         if (mounted) {
-                          toastification.show(
-                            context: context,
-                            style: ToastificationStyle.flat,
-                            type: ToastificationType.success,
-                            autoCloseDuration: Duration(seconds: 3),
-                            alignment: Alignment.bottomCenter,
-                            title: Text('공지사항이 수정되었습니다.'),
-                          );
+                          LiquidGlassToast.show(context, '공지사항이 수정되었습니다.', type: LiquidGlassToastType.success, duration: Duration(seconds: 3));
                         }
                       } catch (e) {
                         if (mounted) {
-                          toastification.show(
-                            context: context,
-                            style: ToastificationStyle.flat,
-                            type: ToastificationType.error,
-                            autoCloseDuration: Duration(seconds: 3),
-                            alignment: Alignment.bottomCenter,
-                            title: Text('공지사항 수정에 실패했습니다.'),
-                          );
+                          LiquidGlassToast.show(context, '공지사항 수정에 실패했습니다.', type: LiquidGlassToastType.error, duration: Duration(seconds: 3));
                         }
                       }
                     }

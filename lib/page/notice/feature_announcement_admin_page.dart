@@ -9,6 +9,7 @@ import 'package:lockerroom/services/feature_announcement_service.dart';
 import 'package:lockerroom/widgets/feature_announcement_dialog.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class FeatureAnnouncementAdminPage extends StatefulWidget {
   const FeatureAnnouncementAdminPage({super.key});
@@ -395,9 +396,7 @@ class _FeatureAnnouncementCreatePageState
   Future<void> _submit() async {
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('공지 제목을 입력해 주세요.')),
-      );
+      LiquidGlassToast.show(context, '공지 제목을 입력해 주세요.');
       return;
     }
 
@@ -410,13 +409,7 @@ class _FeatureAnnouncementCreatePageState
     if (!isUpdateOnlyNotice) {
       for (final f in _features) {
         if (f.media.isEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                '각 기능에 사진/동영상을 추가하거나, 구버전 업데이트 전용 공지라면 대상 앱 버전을 입력해 주세요.',
-              ),
-            ),
-          );
+          LiquidGlassToast.show(context, '각 기능에 사진/동영상을 추가하거나, 구버전 업데이트 전용 공지라면 대상 앱 버전을 입력해 주세요.');
           return;
         }
       }
@@ -511,9 +504,7 @@ class _FeatureAnnouncementCreatePageState
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('업로드 중 오류가 발생했습니다: $e')),
-      );
+      LiquidGlassToast.show(context, '업로드 중 오류가 발생했습니다: $e');
     } finally {
       if (mounted) setState(() => _isUploading = false);
     }

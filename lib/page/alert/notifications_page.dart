@@ -18,7 +18,7 @@ import 'package:lockerroom/page/seat_view/seat_view_feed_page.dart';
 import 'package:lockerroom/provider/notification_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -208,23 +208,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                     } else {
                                       // 게시물이 삭제된 경우
                                       if (!context.mounted) return;
-                                      toastification.show(
-                                        context: context,
-                                        type: ToastificationType.error,
-                                        alignment: Alignment.bottomCenter,
-                                        autoCloseDuration: Duration(seconds: 2),
-                                        title: Text('게시물을 찾을 수 없습니다'),
-                                      );
+                                      LiquidGlassToast.show(context, '게시물을 찾을 수 없습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                                     }
                                   } catch (e) {
                                     if (!context.mounted) return;
-                                    toastification.show(
-                                      context: context,
-                                      type: ToastificationType.error,
-                                      alignment: Alignment.bottomCenter,
-                                      autoCloseDuration: Duration(seconds: 2),
-                                      title: Text('오류가 발생했습니다'),
-                                    );
+                                    LiquidGlassToast.show(context, '오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                                   }
                                 } else if (isSeatViewComment) {
                                   Navigator.push(
@@ -277,23 +265,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                     } else {
                                       // 마켓 게시물이 삭제 된 경우
                                       if (!context.mounted) return;
-                                      toastification.show(
-                                        context: context,
-                                        type: ToastificationType.error,
-                                        alignment: Alignment.bottomCenter,
-                                        autoCloseDuration: Duration(seconds: 2),
-                                        title: Text('게시물을 찾을 수 없습니다'),
-                                      );
+                                      LiquidGlassToast.show(context, '게시물을 찾을 수 없습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                                     }
                                   } catch (e) {
                                     if (!context.mounted) return;
-                                    toastification.show(
-                                      context: context,
-                                      type: ToastificationType.error,
-                                      alignment: Alignment.bottomCenter,
-                                      autoCloseDuration: Duration(seconds: 2),
-                                      title: Text('오류가 발생했습니다'),
-                                    );
+                                    LiquidGlassToast.show(context, '오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                                   }
                                 } else if (isSeatViewComment) {
                                   Navigator.push(
@@ -355,23 +331,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                     }
                                   } else {
                                     if (!context.mounted) return;
-                                    toastification.show(
-                                      context: context,
-                                      type: ToastificationType.error,
-                                      alignment: Alignment.bottomCenter,
-                                      autoCloseDuration: Duration(seconds: 2),
-                                      title: Text('댓글을 찾을 수 없습니다'),
-                                    );
+                                    LiquidGlassToast.show(context, '댓글을 찾을 수 없습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                                   }
                                 } catch (e) {
                                   if (!context.mounted) return;
-                                  toastification.show(
-                                    context: context,
-                                    type: ToastificationType.error,
-                                    alignment: Alignment.bottomCenter,
-                                    autoCloseDuration: Duration(seconds: 2),
-                                    title: Text('오류가 발생했습니다'),
-                                  );
+                                  LiquidGlassToast.show(context, '오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                                 }
                               } else if (n.meetupId != null &&
                                   n.meetupId!.isNotEmpty) {
@@ -403,23 +367,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                   } else {
                                     // 모임이 삭제된 경우
                                     if (!context.mounted) return;
-                                    toastification.show(
-                                      context: context,
-                                      type: ToastificationType.error,
-                                      alignment: Alignment.bottomCenter,
-                                      autoCloseDuration: Duration(seconds: 2),
-                                      title: Text('모임을 찾을 수 없습니다'),
-                                    );
+                                    LiquidGlassToast.show(context, '모임을 찾을 수 없습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                                   }
                                 } catch (e) {
                                   if (!context.mounted) return;
-                                  toastification.show(
-                                    context: context,
-                                    type: ToastificationType.error,
-                                    alignment: Alignment.bottomCenter,
-                                    autoCloseDuration: Duration(seconds: 2),
-                                    title: Text('오류가 발생했습니다'),
-                                  );
+                                  LiquidGlassToast.show(context, '오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                                 }
                               }
                             },
@@ -732,22 +684,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                     try {
                                       await provider.deleteNotification(n.id);
                                       if (!mounted) return;
-                                      toastification.show(
-                                        context: context,
-                                        type: ToastificationType.success,
-                                        alignment: Alignment.bottomCenter,
-                                        autoCloseDuration: Duration(seconds: 2),
-                                        title: Text('알림이 삭제되었습니다'),
-                                      );
+                                      LiquidGlassToast.show(context, '알림이 삭제되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                                     } catch (e) {
                                       if (!mounted) return;
-                                      toastification.show(
-                                        context: context,
-                                        type: ToastificationType.error,
-                                        alignment: Alignment.bottomCenter,
-                                        autoCloseDuration: Duration(seconds: 2),
-                                        title: Text('알림 삭제에 실패했습니다'),
-                                      );
+                                      LiquidGlassToast.show(context, '알림 삭제에 실패했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                                     }
                                   },
                                   backgroundColor: RED_DANGER_TEXT_50,

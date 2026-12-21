@@ -11,7 +11,7 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/seat_view_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 /// 좌석 시야 상세페이지 (원본 비율 뷰어 + 핀치 줌 확대 + 후기 + 인라인 댓글)
 class SeatViewDetailPage extends StatefulWidget {
@@ -78,12 +78,7 @@ class _SeatViewDetailPageState extends State<SeatViewDetailPage> {
       FocusScope.of(context).unfocus();
     } catch (_) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('댓글 등록에 실패했습니다'),
-      );
+      LiquidGlassToast.show(context, '댓글 등록에 실패했습니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     } finally {
       if (mounted) setState(() => _isSending = false);
     }

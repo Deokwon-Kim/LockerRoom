@@ -12,7 +12,7 @@ import 'package:lockerroom/model/scanned_ticket_data.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:lockerroom/services/schedule_service.dart';
 import 'package:lockerroom/services/ticket_parser_service.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class TicketScanProvider extends ChangeNotifier {
   static const MethodChannel _visionOcrChannel = MethodChannel(
@@ -434,13 +434,7 @@ class TicketScanProvider extends ChangeNotifier {
   // --- [직관 기록 화면으로 최종 데이터 전달] ---
   void applyToRecord(BuildContext context) {
     if (_selectedMatchedGame == null || selectedDate == null) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('일치하는 경기를 선택해 주세요.'),
-      );
+      LiquidGlassToast.show(context, '일치하는 경기를 선택해 주세요.', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
       return;
     }
     DateTime finalGameDate = selectedDate!;

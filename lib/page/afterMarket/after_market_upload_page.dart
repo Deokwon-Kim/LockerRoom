@@ -6,6 +6,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/const/priceFormatter.dart';
 import 'package:lockerroom/provider/market_upload_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class AfterMarketUploadPage extends StatefulWidget {
   final VoidCallback? onUploaded;
@@ -71,12 +72,7 @@ class _AfterMarketUploadPageState extends State<AfterMarketUploadPage> {
                         final remaining =
                             MarketUploadProvider.maxImages - currentCount;
                         if (remaining <= 0) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('이미지는 최대 5장까지 선택할 수 있어요.'),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
+                          LiquidGlassToast.show(context, '이미지는 최대 5장까지 선택할 수 있어요.', duration: Duration(seconds: 2));
                           return;
                         }
                         pickImageBottomSheet(context, marketUploadProvider);

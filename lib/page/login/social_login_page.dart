@@ -7,6 +7,7 @@ import 'package:lockerroom/provider/social_login_provider.dart';
 import 'package:lockerroom/main.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class SocialLoginPage extends StatefulWidget {
   const SocialLoginPage({super.key});
@@ -41,12 +42,7 @@ class _SocialLoginPageState extends State<SocialLoginPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('로그인에 실패했습니다. 다시 시도해주세요.'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        LiquidGlassToast.show(context, '로그인에 실패했습니다. 다시 시도해주세요.');
       }
     } finally {
       if (mounted) {

@@ -6,7 +6,7 @@ import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_scan_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 export 'package:lockerroom/model/scanned_ticket_data.dart';
 
@@ -162,13 +162,7 @@ class TicketScandSheet extends StatelessWidget {
                   );
                   Navigator.pop(context, resultData);
                 } else {
-                  toastification.show(
-                    context: context,
-                    type: ToastificationType.error,
-                    alignment: Alignment.bottomCenter,
-                    autoCloseDuration: Duration(seconds: 2),
-                    title: Text('일치하는 경기를 선택해주세요.'),
-                  );
+                  LiquidGlassToast.show(context, '일치하는 경기를 선택해주세요.', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                 }
               },
               child: Text(

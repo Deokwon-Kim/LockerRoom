@@ -21,7 +21,7 @@ import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 /// 스튜디오 도크형 티켓북 꾸미기 화면 (v2)
 class TicketBookCustomizePage extends StatefulWidget {
@@ -211,11 +211,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
     if (needsPro) {
       if (await DailyRoutineService.instance.consumeSpecialFreePass()) {
         if (mounted) {
-          toastification.show(
-            context: context,
-            type: ToastificationType.success,
-            title: const Text('✨ SPECIAL 프리패스로 무료 저장했어요!'),
-          );
+          LiquidGlassToast.show(context, '✨ SPECIAL 프리패스로 무료 저장했어요!', type: LiquidGlassToastType.success);
         }
       } else {
         if (!mounted) return;
@@ -249,13 +245,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
         final rewarded = await RewardedAdService.instance.showRewardedAd();
         if (!mounted) return;
         if (!rewarded) {
-          toastification.show(
-            context: context,
-            type: ToastificationType.info,
-            title: const Text('광고를 불러오지 못했습니다'),
-            description: const Text('잠시 후 다시 시도해주세요.'),
-            autoCloseDuration: const Duration(seconds: 2),
-          );
+          LiquidGlassToast.show(context, '광고를 불러오지 못했습니다', description: '잠시 후 다시 시도해주세요.', duration: const Duration(seconds: 2));
           return;
         }
       }
@@ -286,14 +276,7 @@ class _TicketBookCustomizePageState extends State<TicketBookCustomizePage>
       label: '${_draft.photoPageLayout.label} · ${_draft.photoSlotStyle.label}',
     );
     if (!mounted) return;
-    toastification.show(
-      context: context,
-      type: ToastificationType.success,
-      title: Text(
-        widget.initialPhotoMode ? '포토북 꾸미기가 적용되었습니다!' : '티켓북 꾸미기가 적용되었습니다!',
-      ),
-      autoCloseDuration: const Duration(seconds: 2),
-    );
+    LiquidGlassToast.show(context, widget.initialPhotoMode ? '포토북 꾸미기가 적용되었습니다!' : '티켓북 꾸미기가 적용되었습니다!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
     Navigator.pop(context);
   }
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class NoticeEditPage extends StatefulWidget {
   final String? initialTitle;
@@ -39,14 +39,7 @@ class _NoticeEditPageState extends State<NoticeEditPage> {
 
   void _completeWriting() {
     if (_titleController.text.isEmpty || _contentController.text.isEmpty) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        style: ToastificationStyle.flat,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: Duration(seconds: 2),
-        title: Text('제목과 내용을 모두 입력해주세요.'),
-      );
+      LiquidGlassToast.show(context, '제목과 내용을 모두 입력해주세요.', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
       return;
     }
 

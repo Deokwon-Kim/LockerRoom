@@ -7,7 +7,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 /// 공유 이미지 하단에 들어가는 ILU 앱 전용 워터마크 바
 class IluWatermarkFooter extends StatelessWidget {
@@ -154,14 +154,9 @@ Future<void> showIluWatermarkShareSheet({
                                       if (path != null) {
                                         await Gal.putImage(path);
                                         if (ctx.mounted) {
-                                          toastification.show(
-                                            context: ctx,
-                                            type: ToastificationType.success,
-                                            autoCloseDuration: const Duration(
+                                          LiquidGlassToast.show(ctx, '갤러리에 저장되었습니다', type: LiquidGlassToastType.success, duration: const Duration(
                                               seconds: 2,
-                                            ),
-                                            title: const Text('갤러리에 저장되었습니다'),
-                                          );
+                                            ));
                                         }
                                       }
                                     } finally {

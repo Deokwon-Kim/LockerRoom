@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/provider/block_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class BlockListPage extends StatefulWidget {
   const BlockListPage({super.key});
@@ -270,13 +270,7 @@ class _BlockListPageState extends State<BlockListPage> {
               );
               if (!mounted) return;
               Navigator.pop(context);
-              toastification.show(
-                context: context,
-                type: ToastificationType.success,
-                alignment: Alignment.bottomCenter,
-                autoCloseDuration: const Duration(seconds: 2),
-                title: Text('${userName}님의 차단이 해제되었습니다'),
-              );
+              LiquidGlassToast.show(context, '${userName}님의 차단이 해제되었습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
             },
             child: Text(
               '해제',

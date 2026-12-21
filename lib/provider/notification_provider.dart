@@ -10,6 +10,7 @@ import 'package:lockerroom/model/post_model.dart';
 import 'package:lockerroom/page/feed/feed_detail_page.dart';
 import 'package:lockerroom/model/meetup_model.dart';
 import 'package:lockerroom/page/meetup/meetup_detail_page.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class NotificationProvider extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -384,23 +385,11 @@ class NotificationProvider extends ChangeNotifier {
             );
           } else {
             if (!context.mounted) return;
-            toastification.show(
-              context: context,
-              type: ToastificationType.error,
-              alignment: Alignment.bottomCenter,
-              autoCloseDuration: Duration(seconds: 2),
-              title: Text('게시물을 찾을 수 없습니다'),
-            );
+            LiquidGlassToast.show(context, '게시물을 찾을 수 없습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
           }
         } catch (e) {
           if (!context.mounted) return;
-          toastification.show(
-            context: context,
-            type: ToastificationType.error,
-            alignment: Alignment.bottomCenter,
-            autoCloseDuration: Duration(seconds: 2),
-            title: Text('오류가 발생했습니다'),
-          );
+          LiquidGlassToast.show(context, '오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
         }
       }
     } else if (commentLike && n.commentId != null && n.commentId!.isNotEmpty) {
@@ -432,23 +421,11 @@ class NotificationProvider extends ChangeNotifier {
           }
         } else {
           if (!context.mounted) return;
-          toastification.show(
-            context: context,
-            type: ToastificationType.error,
-            alignment: Alignment.bottomCenter,
-            autoCloseDuration: Duration(seconds: 2),
-            title: Text('댓글을 찾을 수 없습니다'),
-          );
+          LiquidGlassToast.show(context, '댓글을 찾을 수 없습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
         }
       } catch (e) {
         if (!context.mounted) return;
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: Duration(seconds: 2),
-          title: Text('오류가 발생했습니다'),
-        );
+        LiquidGlassToast.show(context, '오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
       }
     } else if (n.type == 'team_news') {
       final raw = _rawNotificationData[n.id];

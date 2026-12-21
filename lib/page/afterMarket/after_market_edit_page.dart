@@ -5,7 +5,7 @@ import 'package:lockerroom/provider/marketFeedEdit_provider.dart';
 import 'package:lockerroom/provider/market_feed_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class AfterMarketEditPage extends StatefulWidget {
   final MarketPostModel marketPost;
@@ -84,14 +84,7 @@ class _AfterMarketEditPageState extends State<AfterMarketEditPage> {
                             );
 
                             Navigator.pop(context);
-                            toastification.show(
-                              context: context,
-                              type: ToastificationType.success,
-                              style: ToastificationStyle.flat,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('게시물 수정이 완료되었습니다.'),
-                            );
+                            LiquidGlassToast.show(context, '게시물 수정이 완료되었습니다.', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                           }
                         },
                   child: mfp.isUploading

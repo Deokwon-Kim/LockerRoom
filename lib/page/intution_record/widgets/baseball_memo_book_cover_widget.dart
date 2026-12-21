@@ -324,18 +324,25 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'VOL.${book.createdAt.year}',
-                    style: TextStyle(
-                      fontSize: compact ? 7.5 : 9.5,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF64748B),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'VOL.${book.createdAt.year}',
+                        style: TextStyle(
+                          fontSize: compact ? 7.0 : 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF64748B),
+                        ),
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 4),
                   Text(
                     'ILU',
                     style: TextStyle(
-                      fontSize: compact ? 7.5 : 9.5,
+                      fontSize: compact ? 7.0 : 9.5,
                       fontWeight: FontWeight.w900,
                       color: const Color(0xFF0F172A),
                     ),
@@ -363,6 +370,7 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
               ),
             ),
             Container(
+              width: double.infinity,
               padding: EdgeInsets.symmetric(
                 horizontal: compact ? 6 : 8,
                 vertical: compact ? 4 : 6,
@@ -374,18 +382,19 @@ class BaseballMemoBookCoverWidget extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Flexible(
+                  Expanded(
                     child: Text(
                       book.teamName.isEmpty ? 'BASEBALL' : book.teamName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: compact ? 8.5 : 10.5,
+                        fontSize: compact ? 8.0 : 10.5,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                       ),
                     ),
                   ),
+                  const SizedBox(width: 2),
                   Icon(
                     Icons.arrow_forward_rounded,
                     size: compact ? 9 : 11,

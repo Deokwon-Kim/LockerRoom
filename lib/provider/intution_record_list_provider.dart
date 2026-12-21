@@ -13,9 +13,11 @@ class IntutionRecordListProvider extends ChangeNotifier {
   bool _autoSetYear = true;
 
   bool get isLoading => _isLoading;
+  bool get hasSubscribed => _sub != null;
   bool get isDescending => _isDescending;
   int? get selectedYear => _selectedYear;
   bool get autoSetYear => _autoSetYear;
+  Set<String> get allRecordedGameIds => _docs.map((d) => d.id).toSet();
 
   List<Map<String, dynamic>> get records {
     final allRecords = _docs.map((d) => d.data()).toList();

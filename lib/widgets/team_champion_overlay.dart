@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class TeamChampionOverlay extends StatefulWidget {
   final String teamName;
@@ -133,13 +134,7 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
 
   void _showToast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1E293B),
-      ),
-    );
+    LiquidGlassToast.show(context, message);
   }
 
   Future<void> _saveAwardImage() async {

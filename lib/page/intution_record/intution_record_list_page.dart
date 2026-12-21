@@ -6,17 +6,14 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/attendance_model.dart';
 import 'package:lockerroom/page/intution_record/_record_card.dart';
 import 'package:lockerroom/page/intution_record/_ticket_stub_tile.dart';
-import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
-import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_detail_page.dart';
-import 'package:lockerroom/page/intution_record/ticket_book_page.dart';
 import 'package:lockerroom/page/intution_record/widgets/add_intution_options_sheet.dart';
 import 'package:lockerroom/provider/intution_record_list_provider.dart';
 import 'package:lockerroom/provider/intution_record_provider.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class IntutionRecordListPage extends StatefulWidget {
   const IntutionRecordListPage({super.key});
@@ -121,29 +118,6 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
           scrolledUnderElevation: 0,
           actions: [
             IconButton(
-              tooltip: '네컷 보관함',
-              onPressed: () => FourCutArchivePage.openEntry(context),
-              icon: Icon(
-                Icons.collections_bookmark_outlined,
-                size: 22,
-                color: context.textPrimary,
-              ),
-            ),
-            IconButton(
-              tooltip: '직관 티켓북',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const TicketBookPage()),
-                );
-              },
-              icon: Icon(
-                Icons.menu_book_rounded,
-                size: 24,
-                color: context.textPrimary,
-              ),
-            ),
-            IconButton(
               onPressed: () => _showAddOptionsSheet(context),
               icon: Icon(
                 Icons.add_rounded,
@@ -156,8 +130,6 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
         body: Column(
           children: [
             _HeaderView(),
-            const SizedBox(height: 8),
-            const _CreativeStudioStrip(),
             const SizedBox(height: 8),
             _FilterBar(
               isTicketGridMode: _isTicketGridMode,
@@ -315,20 +287,11 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
                                           .read<IntutionRecordProvider>()
                                           .deleteRecord(attendance);
                                       if (!context.mounted) return;
-                                      toastification.show(
-                                        context: context,
-                                        type: ok
-                                            ? ToastificationType.success
-                                            : ToastificationType.error,
-                                        autoCloseDuration: const Duration(
-                                          seconds: 2,
-                                        ),
-                                        title: Text(
-                                          ok
+                                      LiquidGlassToast.show(context, ok
                                               ? '직관기록이 삭제되었습니다'
-                                              : '직관기록 삭제에 실패했습니다',
-                                        ),
-                                      );
+                                              : '직관기록 삭제에 실패했습니다', type: LiquidGlassToastType.success, duration: const Duration(
+                                          seconds: 2,
+                                        ));
                                     },
                                   ),
                                 );
@@ -389,20 +352,11 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
                                           .read<IntutionRecordProvider>()
                                           .deleteRecord(attendance);
                                       if (!context.mounted) return;
-                                      toastification.show(
-                                        context: context,
-                                        type: ok
-                                            ? ToastificationType.success
-                                            : ToastificationType.error,
-                                        autoCloseDuration: const Duration(
-                                          seconds: 2,
-                                        ),
-                                        title: Text(
-                                          ok
+                                      LiquidGlassToast.show(context, ok
                                               ? '직관기록이 삭제되었습니다'
-                                              : '직관기록 삭제에 실패했습니다',
-                                        ),
-                                      );
+                                              : '직관기록 삭제에 실패했습니다', type: LiquidGlassToastType.success, duration: const Duration(
+                                          seconds: 2,
+                                        ));
                                     },
                                   ),
                             );
@@ -456,131 +410,6 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
 
   void _showAddOptionsSheet(BuildContext context) {
     showAddIntutionOptionsSheet(context);
-  }
-}
-
-class _CreativeStudioStrip extends StatelessWidget {
-  const _CreativeStudioStrip();
-
-  @override
-  Widget build(BuildContext context) {
-    final teamColor =
-        context.watch<TeamProvider>().selectedTeam?.color ?? BUTTON;
-    final items = [
-      (
-        emoji: '🎫',
-        title: '티켓북',
-        sub: '티켓 수집',
-        tint: const Color(0xFFEFF6FF),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const TicketBookPage(initialIsPhotoBook: false),
-          ),
-        ),
-      ),
-      (
-        emoji: '📸',
-        title: '포토북',
-        sub: '사진 소장',
-        tint: const Color(0xFFFFF1F3),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const TicketBookPage(initialIsPhotoBook: true),
-          ),
-        ),
-      ),
-      (
-        emoji: '📋',
-        title: '다이어리',
-        sub: '스코어·일기',
-        tint: const Color(0xFFFEFCE8),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const BaseballMemoBookListPage()),
-        ),
-      ),
-      (
-        emoji: '🎞️',
-        title: '야구네컷',
-        sub: '네컷 보관함',
-        tint: const Color(0xFFF3E8FF),
-        onTap: () => FourCutArchivePage.openEntry(context),
-      ),
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: List.generate(items.length, (i) {
-          final item = items[i];
-          return Expanded(
-            child: GestureDetector(
-              onTap: item.onTap,
-              child: Container(
-                margin: EdgeInsets.only(right: i < items.length - 1 ? 8 : 0),
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: teamColor.withValues(alpha: 0.14),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: item.tint,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        item.emoji,
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: context.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      item.sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        color: context.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
   }
 }
 

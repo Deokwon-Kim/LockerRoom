@@ -7,6 +7,7 @@ import 'package:lockerroom/page/intution_record/widgets/baseball_memo_sheet_widg
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:provider/provider.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class DevInsightsPage extends StatefulWidget {
   const DevInsightsPage({super.key});
@@ -75,21 +76,10 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
       if (!mounted) return;
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '기존 데이터 동기화 완료 (다이어리 ${meta.diaryBooks}권 · 속지 ${meta.diarySheets}장 · 직관 ${meta.attendances}건 · 네컷 ${meta.fourCuts}건 · 퀴즈 ${meta.quizzes}건)',
-          ),
-        ),
-      );
+      LiquidGlassToast.show(context, '기존 데이터 동기화 완료 (다이어리 ${meta.diaryBooks}권 · 속지 ${meta.diarySheets}장 · 직관 ${meta.attendances}건 · 네컷 ${meta.fourCuts}건 · 퀴즈 ${meta.quizzes}건)');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('동기화 실패: $e'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      LiquidGlassToast.show(context, '동기화 실패: $e');
     } finally {
       if (mounted) {
         setState(() {

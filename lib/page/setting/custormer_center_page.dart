@@ -14,9 +14,9 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/notification_provider.dart';
 import 'package:lockerroom/provider/block_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:lockerroom/main.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class CustormerCenterPage extends StatelessWidget {
   const CustormerCenterPage({super.key});
@@ -141,13 +141,7 @@ class CustormerCenterPage extends StatelessWidget {
                         await up.deleteEmailAccount(password!);
                       }
 
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.success,
-                        alignment: Alignment.bottomCenter,
-                        autoCloseDuration: Duration(seconds: 2),
-                        title: Text('회원 탈퇴 완료'),
-                      );
+                      LiquidGlassToast.show(context, '회원 탈퇴 완료', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
 
                       // 3. AuthWrapper로 돌아가기
                       if (context.mounted) {
@@ -160,13 +154,7 @@ class CustormerCenterPage extends StatelessWidget {
                       }
                     } catch (e) {
                       // print('회원탈퇴 에러: $e');
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.error,
-                        alignment: Alignment.bottomCenter,
-                        autoCloseDuration: Duration(seconds: 2),
-                        title: Text('회원 탈퇴 실패: ${e.toString()}'),
-                      );
+                      LiquidGlassToast.show(context, '회원 탈퇴 실패: ${e.toString()}', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                     }
 
                     // print('✓ BlockProvider 구독 취소됨');
@@ -331,21 +319,9 @@ Future<void> _submitMigrationRequestAndWait(
   final data = resultSnap.data() ?? {};
   if (!context.mounted) return;
   if (data['status'] == 'completed') {
-    toastification.show(
-      context: context,
-      type: ToastificationType.success,
-      alignment: Alignment.bottomCenter,
-      autoCloseDuration: const Duration(seconds: 3),
-      title: const Text('데이터 이관이 완료되었습니다! 앱을 다시 시작해 주세요.'),
-    );
+    LiquidGlassToast.show(context, '데이터 이관이 완료되었습니다! 앱을 다시 시작해 주세요.', type: LiquidGlassToastType.success, duration: const Duration(seconds: 3));
   } else {
-    toastification.show(
-      context: context,
-      type: ToastificationType.error,
-      alignment: Alignment.bottomCenter,
-      autoCloseDuration: const Duration(seconds: 3),
-      title: Text(data['errorMessage']?.toString() ?? '데이터 이관에 실패했습니다.'),
-    );
+    LiquidGlassToast.show(context, data['errorMessage']?.toString() ?? '데이터 이관에 실패했습니다.', type: LiquidGlassToastType.error, duration: const Duration(seconds: 3));
   }
 }
 
@@ -422,13 +398,7 @@ void _showAppleMigrationDialog(BuildContext context, User? user) {
                     TextButton(
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: uid));
-                        toastification.show(
-                          context: context,
-                          type: ToastificationType.info,
-                          alignment: Alignment.bottomCenter,
-                          autoCloseDuration: const Duration(seconds: 2),
-                          title: const Text('새 앱 UID가 복사되었습니다.'),
-                        );
+                        LiquidGlassToast.show(context, '새 앱 UID가 복사되었습니다.', duration: const Duration(seconds: 2));
                       },
                       child: const Text('복사'),
                     ),

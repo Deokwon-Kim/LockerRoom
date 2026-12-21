@@ -9,7 +9,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/baseball_memo_book_service.dart';
 import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class BaseballMemoBookDetailPage extends StatefulWidget {
   final BaseballMemoBook book;
@@ -179,11 +179,7 @@ class _BaseballMemoBookDetailPageState
     );
     setState(() => _currentIndex = nextIndex);
     if (mounted) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.info,
-        title: const Text('다이어리 페이지를 삭제했어요'),
-      );
+      LiquidGlassToast.show(context, '다이어리 페이지를 삭제했어요');
     }
   }
 
@@ -219,11 +215,7 @@ class _BaseballMemoBookDetailPageState
     if (updated == null || !mounted) return;
     await _persistBook(updated);
     if (!mounted) return;
-    toastification.show(
-      context: context,
-      type: ToastificationType.success,
-      title: const Text('다이어리 표지·정보를 수정했어요!'),
-    );
+    LiquidGlassToast.show(context, '다이어리 표지·정보를 수정했어요!', type: LiquidGlassToastType.success);
   }
 
   @override

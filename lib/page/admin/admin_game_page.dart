@@ -7,6 +7,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class AdminGamePage extends StatefulWidget {
   const AdminGamePage({super.key});
@@ -170,17 +171,11 @@ class _AdminGamePageState extends State<AdminGamePage> {
 
                 await batch.commit();
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('주말 경기 시간 변경, 9/10 두산-키움 및 9/11 기아-SSG 경기 추가 완료!'),
-                    ),
-                  );
+                  LiquidGlassToast.show(context, '주말 경기 시간 변경, 9/10 두산-키움 및 9/11 기아-SSG 경기 추가 완료!');
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text('에러 발생: $e')));
+                  LiquidGlassToast.show(context, '에러 발생: $e');
                 }
               }
             },
@@ -716,9 +711,7 @@ class _AdminGamePageState extends State<AdminGamePage> {
                           final gt = gameTypeController.text.trim();
 
                           if (hTeam.isEmpty || aTeam.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('홈팀과 원정팀을 입력해 주세요.')),
-                            );
+                            LiquidGlassToast.show(context, '홈팀과 원정팀을 입력해 주세요.');
                             return;
                           }
 
@@ -779,19 +772,11 @@ class _AdminGamePageState extends State<AdminGamePage> {
                             }
                             if (context.mounted) {
                               Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    '새 경기($hTeam vs $aTeam)가 Firestore에 추가되었습니다!\n앱 업데이트 없이 모든 유저에게 즉시 반영됩니다.',
-                                  ),
-                                ),
-                              );
+                              LiquidGlassToast.show(context, '새 경기($hTeam vs $aTeam)가 Firestore에 추가되었습니다!\n앱 업데이트 없이 모든 유저에게 즉시 반영됩니다.');
                             }
                           } catch (e) {
                             if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('추가 실패: $e')),
-                              );
+                              LiquidGlassToast.show(context, '추가 실패: $e');
                             }
                           }
                         },
@@ -1101,9 +1086,7 @@ class _AdminGamePageState extends State<AdminGamePage> {
       await docRef.set(payload, SetOptions(merge: true));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('업데이트 실패: $e')));
+        LiquidGlassToast.show(context, '업데이트 실패: $e');
       }
     }
   }

@@ -330,108 +330,215 @@ class _RollingNewsCardState extends State<_RollingNewsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final article = widget.articles[_currentIndex % widget.articles.length];
+    final total = widget.articles.length;
+    final activeIdx = _currentIndex % total;
+    final article = widget.articles[activeIdx];
+    final dotCount = total > 4 ? 4 : total;
+    final activeDot = activeIdx % dotCount;
+    final accent = context.readableColor(widget.teamColor);
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () => openNewsArticle(context, article),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-        decoration: BoxDecoration(
-          color: context.surfaceAltColor,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: context.borderColor),
-        ),
-        child: ClipRect(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 450),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) {
-              final isIncoming = child.key == ValueKey(article.id);
-              final offsetAnimation = Tween<Offset>(
-                begin: isIncoming
-                    ? const Offset(0, 1.0)
-                    : const Offset(0, -1.0),
-                end: Offset.zero,
-              ).animate(animation);
-              return SlideTransition(
-                position: offsetAnimation,
-                child: FadeTransition(opacity: animation, child: child),
-              );
-            },
-            child: Row(
-              key: ValueKey(article.id),
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          NewsCategoryBadge(category: article.category),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              '${article.source} · ${article.relativeTimeText}',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: context.textMuted,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: context
-                                  .readableColor(widget.teamColor)
-                                  .withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '${_currentIndex + 1}/${widget.articles.length}',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: context.readableColor(widget.teamColor),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
-                      Text(
-                        article.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: context.textPrimary,
-                          height: 1.38,
-                        ),
-                      ),
-                    ],
+    final subArticles = <TeamNewsModel>[];
+    if (total > 1) {
+      for (int i = 1; i <= 2 && i < total; i++) {
+        subArticles.add(widget.articles[(activeIdx + i) % total]);
+      }
+    }
+
+    return Column(
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => openNewsArticle(context, article),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  widget.teamColor.withValues(
+                    alpha: context.isDarkMode ? 0.18 : 0.07,
                   ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                  color: context.textMuted,
+                  context.cardColor,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: context.borderColor,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRect(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 380),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      final isIncoming = child.key == ValueKey(article.id);
+                      final offsetAnimation = Tween<Offset>(
+                        begin: isIncoming
+                            ? const Offset(0, 0.35)
+                            : const Offset(0, -0.35),
+                        end: Offset.zero,
+                      ).animate(animation);
+                      return SlideTransition(
+                        position: offsetAnimation,
+                        child: FadeTransition(
+                          opacity: animation,
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Column(
+                      key: ValueKey(article.id),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            NewsCategoryBadge(category: article.category),
+                            const SizedBox(width: 7),
+                            Expanded(
+                              child: Text(
+                                article.relativeTimeText,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.textMuted,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: context.textMuted,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          article.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: context.textPrimary,
+                            height: 1.4,
+                            letterSpacing: -0.25,
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                article.source,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.textMuted,
+                                ),
+                              ),
+                            ),
+                            if (dotCount > 1)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: List.generate(dotCount, (i) {
+                                  final isOn = i == activeDot;
+                                  return GestureDetector(
+                                    onTap: () {
+                                      setState(() => _currentIndex = i);
+                                      _timer?.cancel();
+                                      _startTimer();
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 220,
+                                      ),
+                                      margin: const EdgeInsets.only(left: 4),
+                                      width: isOn ? 18 : 6,
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        color: isOn
+                                            ? accent
+                                            : context.borderColor,
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         ),
-      ),
+        if (subArticles.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          for (int i = 0; i < subArticles.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: context.dividerColor),
+            InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => openNewsArticle(context, subArticles[i]),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            subArticles[i].title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.2,
+                              fontWeight: FontWeight.w700,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${subArticles[i].category.label} · ${subArticles[i].relativeTimeText} · ${subArticles[i].source}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.2,
+                              fontWeight: FontWeight.w600,
+                              color: context.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: context.textMuted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ],
     );
   }
 }

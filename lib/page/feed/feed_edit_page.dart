@@ -14,7 +14,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/network_video_player.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class FeedEditPage extends StatefulWidget {
   final PostModel post;
@@ -130,13 +130,7 @@ class _FeedEditPageState extends State<FeedEditPage> {
   }
 
   void _showLimitToast() {
-    toastification.show(
-      context: context,
-      type: ToastificationType.info,
-      alignment: Alignment.bottomCenter,
-      autoCloseDuration: const Duration(seconds: 2),
-      title: const Text('미디어는 최대 5개까지 첨부할 수 있습니다.'),
-    );
+    LiquidGlassToast.show(context, '미디어는 최대 5개까지 첨부할 수 있습니다.', duration: const Duration(seconds: 2));
   }
 
   Future<void> _savePost(
@@ -145,13 +139,7 @@ class _FeedEditPageState extends State<FeedEditPage> {
   ) async {
     final trimmedText = _captionEditController.text.trim();
     if (trimmedText.isEmpty && feedEditProvider.items.isEmpty) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.warning,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('내용 또는 미디어를 입력해 주세요.'),
-      );
+      LiquidGlassToast.show(context, '내용 또는 미디어를 입력해 주세요.', type: LiquidGlassToastType.warning, duration: const Duration(seconds: 2));
       return;
     }
 
@@ -182,22 +170,9 @@ class _FeedEditPageState extends State<FeedEditPage> {
       );
       feedProvider.updateLocalPost(updatedPost);
       Navigator.pop(context);
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        style: ToastificationStyle.flat,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('게시물 수정이 완료되었습니다.'),
-      );
+      LiquidGlassToast.show(context, '게시물 수정이 완료되었습니다.', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
     } else {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('게시물 수정에 실패했습니다.'),
-      );
+      LiquidGlassToast.show(context, '게시물 수정에 실패했습니다.', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 

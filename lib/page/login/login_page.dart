@@ -2,8 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/const/custome_button.dart';
-import 'package:toastification/toastification.dart';
 import 'package:lockerroom/main.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -49,14 +49,7 @@ class _LoginPageState extends State<LoginPage> {
 
   void _showErrorToast(String message) {
     if (!mounted) return;
-    toastification.show(
-      context: context,
-      type: ToastificationType.error,
-      style: ToastificationStyle.flat,
-      alignment: Alignment.bottomCenter,
-      autoCloseDuration: const Duration(seconds: 2),
-      title: Text(message),
-    );
+    LiquidGlassToast.show(context, message, type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
   }
 
   // 로그인 함수

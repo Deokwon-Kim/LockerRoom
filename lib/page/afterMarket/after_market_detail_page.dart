@@ -13,7 +13,7 @@ import 'package:lockerroom/provider/comment_provider.dart';
 import 'package:lockerroom/provider/market_feed_provider.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class AfterMarketDetailPage extends StatefulWidget {
   final MarketPostModel marketPost;
@@ -833,13 +833,7 @@ class _AfterMarketDetailPageState extends State<AfterMarketDetailPage> {
                           } else if (value == 'report') {
                             final reporter = FirebaseAuth.instance.currentUser;
                             if (reporter == null) {
-                              toastification.show(
-                                context: context,
-                                type: ToastificationType.error,
-                                alignment: Alignment.bottomCenter,
-                                autoCloseDuration: Duration(seconds: 2),
-                                title: Text('로그인이 필요합니다'),
-                              );
+                              LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                               return;
                             }
                             _showMarketCommentReportDialog(
@@ -1293,13 +1287,7 @@ class _AfterMarketDetailPageState extends State<AfterMarketDetailPage> {
                 final user = FirebaseAuth.instance.currentUser;
                 if (user == null) {
                   if (!mounted) return;
-                  toastification.show(
-                    context: context,
-                    type: ToastificationType.error,
-                    alignment: Alignment.bottomCenter,
-                    autoCloseDuration: Duration(seconds: 2),
-                    title: Text('로그인이 필요합니다'),
-                  );
+                  LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
 
                   return;
                 }
@@ -1313,23 +1301,11 @@ class _AfterMarketDetailPageState extends State<AfterMarketDetailPage> {
 
                 if (!mounted) return;
                 Navigator.pop(context);
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.success,
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: Duration(seconds: 2),
-                  title: Text('신고가 접수되었습니다'),
-                );
+                LiquidGlassToast.show(context, '신고가 접수되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
               } catch (e) {
                 if (!mounted) return;
                 Navigator.pop(context);
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.error,
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: Duration(seconds: 2),
-                  title: Text('신고 중 오류가 발생했습니다'),
-                );
+                LiquidGlassToast.show(context, '신고 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
               }
             },
             child: Text('신고하기', style: TextStyle(color: Colors.red)),
@@ -1432,13 +1408,7 @@ class _AfterMarketDetailPageState extends State<AfterMarketDetailPage> {
 
                           // 토스트 메시지 표시 (페이지 닫기 전)
                           try {
-                            toastification.show(
-                              context: pageContext,
-                              type: ToastificationType.success,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('게시물을 삭제했습니다'),
-                            );
+                            LiquidGlassToast.show(pageContext, '게시물을 삭제했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                           } catch (e) {
                             // context가 유효하지 않은 경우 무시
                             print('토스트 표시 실패: $e');
@@ -1491,13 +1461,7 @@ class _AfterMarketDetailPageState extends State<AfterMarketDetailPage> {
                   onTap: () {
                     final reporter = FirebaseAuth.instance.currentUser;
                     if (reporter == null) {
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.error,
-                        alignment: Alignment.bottomCenter,
-                        autoCloseDuration: Duration(seconds: 2),
-                        title: Text('로그인이 필요합니다'),
-                      );
+                      LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                       return;
                     }
                     Navigator.pop(context); // 바텀시트 닫기
@@ -1735,13 +1699,7 @@ class _AfterMarketDetailPageState extends State<AfterMarketDetailPage> {
                             final user = FirebaseAuth.instance.currentUser;
                             if (user == null) {
                               Navigator.pop(context);
-                              toastification.show(
-                                context: context,
-                                type: ToastificationType.error,
-                                alignment: Alignment.bottomCenter,
-                                autoCloseDuration: Duration(seconds: 2),
-                                title: Text('로그인이 필요합니다'),
-                              );
+                              LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                               return;
                             }
 
@@ -1754,22 +1712,10 @@ class _AfterMarketDetailPageState extends State<AfterMarketDetailPage> {
 
                             if (!mounted) return;
                             Navigator.pop(context);
-                            toastification.show(
-                              context: context,
-                              type: ToastificationType.success,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('신고가 접수되었습니다'),
-                            );
+                            LiquidGlassToast.show(context, '신고가 접수되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                           } catch (e) {
                             Navigator.pop(context);
-                            toastification.show(
-                              context: context,
-                              type: ToastificationType.error,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('신고 중 오류가 발생했습니다'),
-                            );
+                            LiquidGlassToast.show(context, '신고 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                           }
                         },
                         child: Container(
@@ -1924,25 +1870,13 @@ class _AfterMarketDetailPageState extends State<AfterMarketDetailPage> {
                           );
                           Future.delayed(Duration.zero, () {
                             Navigator.pop(bottomSheetContext);
-                            toastification.show(
-                              context: bottomSheetContext,
-                              type: ToastificationType.success,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('${userNickName}님을 차단했습니다'),
-                            );
+                            LiquidGlassToast.show(bottomSheetContext, '${userNickName}님을 차단했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                           });
                           if (!mounted) return;
                         } catch (e) {
                           Future.delayed(Duration.zero, () {
                             Navigator.pop(bottomSheetContext);
-                            toastification.show(
-                              context: bottomSheetContext,
-                              type: ToastificationType.error,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('차단 중 오류가 발생했습니다'),
-                            );
+                            LiquidGlassToast.show(bottomSheetContext, '차단 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                           });
                           if (!mounted) return;
                         }

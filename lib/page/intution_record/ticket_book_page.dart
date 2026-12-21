@@ -32,7 +32,7 @@ import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class TicketBookPage extends StatefulWidget {
   final bool initialIsPhotoBook;
@@ -741,41 +741,17 @@ class _TicketBookPageState extends State<TicketBookPage>
     _cancelMultiUpload = false;
 
     if (wasCancelled) {
-      toastification.show(
-        context: context,
-        type: savedCount > 0
-            ? ToastificationType.info
-            : ToastificationType.warning,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text(
-          savedCount > 0 ? '$savedCount장 저장 후 중단되었습니다.' : '사진 불러오기가 중단되었습니다.',
-        ),
-      );
+      LiquidGlassToast.show(context, savedCount > 0 ? '$savedCount장 저장 후 중단되었습니다.' : '사진 불러오기가 중단되었습니다.', type: LiquidGlassToastType.warning, duration: const Duration(seconds: 2));
     } else if (savedCount > 0) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text(
-          savedCount == 1
+      LiquidGlassToast.show(context, savedCount == 1
               ? '포토북 P.${lastSavedSlot + 1} 슬롯에 저장되었습니다!'
               : wasTruncatedByLimit
               ? '무료 남은 슬롯 ${savedCount}장이 저장되었습니다! (20장 도달)'
               : failedCount > 0
               ? '$savedCount장 저장 완료 ($failedCount장 실패)'
-              : '포토북에 $savedCount장의 사진이 저장되었습니다!',
-        ),
-      );
+              : '포토북에 $savedCount장의 사진이 저장되었습니다!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
     } else {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text(ticketProvider.errorMessage ?? '사진 저장에 실패했습니다'),
-      );
+      LiquidGlassToast.show(context, ticketProvider.errorMessage ?? '사진 저장에 실패했습니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 
@@ -1055,13 +1031,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                 ElevatedButton(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    toastification.show(
-                      context: context,
-                      type: ToastificationType.info,
-                      alignment: Alignment.bottomCenter,
-                      autoCloseDuration: const Duration(seconds: 2),
-                      title: const Text('ILU PRO 인앱결제는 곧 오픈될 예정입니다!'),
-                    );
+                    LiquidGlassToast.show(context, 'ILU PRO 인앱결제는 곧 오픈될 예정입니다!', duration: const Duration(seconds: 2));
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: teamColor,
@@ -1259,12 +1229,7 @@ class _TicketBookPageState extends State<TicketBookPage>
     memoCtrl.dispose();
 
     if (saved == true && mounted) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        title: const Text('티켓북에 티켓이 보관되었습니다!'),
-        autoCloseDuration: const Duration(seconds: 2),
-      );
+      LiquidGlassToast.show(context, '티켓북에 티켓이 보관되었습니다!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
       if (!_isBookOpen) _openBook();
     }
   }
@@ -2751,13 +2716,7 @@ class _TicketBookPageState extends State<TicketBookPage>
     final rewarded = await RewardedAdService.instance.showRewardedAd();
     if (!mounted) return;
     if (!rewarded) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.info,
-        title: const Text('광고를 불러오지 못했습니다'),
-        description: const Text('잠시 후 다시 시도해주세요.'),
-        autoCloseDuration: const Duration(seconds: 2),
-      );
+      LiquidGlassToast.show(context, '광고를 불러오지 못했습니다', description: '잠시 후 다시 시도해주세요.', duration: const Duration(seconds: 2));
       return;
     }
 
@@ -2766,14 +2725,7 @@ class _TicketBookPageState extends State<TicketBookPage>
     setState(() {
       _spreadIdx = ticketProvider.unlockedTicketPages - 1;
     });
-    toastification.show(
-      context: context,
-      type: ToastificationType.success,
-      title: Text(
-        '새 속지 PAGE ${ticketProvider.unlockedTicketPages.toString().padLeft(2, '0')} (+8포켓)이 추가되었습니다!',
-      ),
-      autoCloseDuration: const Duration(seconds: 2),
-    );
+    LiquidGlassToast.show(context, '새 속지 PAGE ${ticketProvider.unlockedTicketPages.toString().padLeft(2, '0')} (+8포켓)이 추가되었습니다!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
   }
 
   Future<bool> _ensureGridProUnlocked(String featureName) async {
@@ -2806,24 +2758,13 @@ class _TicketBookPageState extends State<TicketBookPage>
     final rewarded = await RewardedAdService.instance.showRewardedAd();
     if (!mounted) return false;
     if (!rewarded) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.info,
-        title: const Text('광고를 불러오지 못했습니다'),
-        description: const Text('잠시 후 다시 시도해주세요.'),
-        autoCloseDuration: const Duration(seconds: 2),
-      );
+      LiquidGlassToast.show(context, '광고를 불러오지 못했습니다', description: '잠시 후 다시 시도해주세요.', duration: const Duration(seconds: 2));
       return false;
     }
     await context.read<TicketBookProvider>().unlockGridPro();
     if (mounted) {
       setState(() => _gridProUnlocked = true);
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        title: const Text('스페셜 컬렉션 기능이 해금되었습니다!'),
-        autoCloseDuration: const Duration(seconds: 2),
-      );
+      LiquidGlassToast.show(context, '스페셜 컬렉션 기능이 해금되었습니다!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
     }
     return true;
   }

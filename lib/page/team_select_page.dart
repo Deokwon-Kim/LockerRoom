@@ -6,6 +6,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class TeamSelectPage extends StatefulWidget {
   final bool isChanging;
@@ -25,9 +26,7 @@ class _TeamSelectPageState extends State<TeamSelectPage> {
     final userId = FirebaseAuth.instance.currentUser?.uid;
 
     if (userId == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('로그인 상태를 확인할 수 없습니다.')));
+      LiquidGlassToast.show(context, '로그인 상태를 확인할 수 없습니다.');
       return;
     }
 
@@ -51,9 +50,7 @@ class _TeamSelectPageState extends State<TeamSelectPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('팀 저장에 실패했습니다. 잠시 후 다시 시도해주세요.')),
-        );
+        LiquidGlassToast.show(context, '팀 저장에 실패했습니다. 잠시 후 다시 시도해주세요.');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);

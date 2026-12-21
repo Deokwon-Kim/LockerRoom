@@ -8,7 +8,7 @@ import 'package:lockerroom/model/seat_view_model.dart';
 import 'package:lockerroom/provider/seat_view_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class SeatViewUploadPage extends StatefulWidget {
   final String? initialStadium;
@@ -193,32 +193,17 @@ class _SeatViewUploadPageState extends State<SeatViewUploadPage> {
       });
     } catch (_) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('일부 사진을 불러오지 못했습니다. 다른 사진을 선택해주세요.'),
-      );
+      LiquidGlassToast.show(context, '일부 사진을 불러오지 못했습니다. 다른 사진을 선택해주세요.', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 
   Future<void> _submit() async {
     if (_seatController.text.trim().isEmpty) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.warning,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('좌석 정보(블럭·열)를 입력해주세요'),
-      );
+      LiquidGlassToast.show(context, '좌석 정보(블럭·열)를 입력해주세요', type: LiquidGlassToastType.warning, duration: const Duration(seconds: 2));
       return;
     }
     if (_existingImageUrls.isEmpty && _images.isEmpty) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.warning,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('시야 사진을 1장 이상 선택해주세요'),
-      );
+      LiquidGlassToast.show(context, '시야 사진을 1장 이상 선택해주세요', type: LiquidGlassToastType.warning, duration: const Duration(seconds: 2));
       return;
     }
 
@@ -248,20 +233,10 @@ class _SeatViewUploadPageState extends State<SeatViewUploadPage> {
 
     if (!mounted) return;
     if (ok) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text(_isEditing ? '좌석 시야가 수정되었습니다!' : '좌석 시야가 공유되었습니다!'),
-      );
+      LiquidGlassToast.show(context, _isEditing ? '좌석 시야가 수정되었습니다!' : '좌석 시야가 공유되었습니다!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
       Navigator.pop(context);
     } else {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text(_isEditing ? '수정 중 오류가 발생했습니다' : '업로드 중 오류가 발생했습니다'),
-      );
+      LiquidGlassToast.show(context, _isEditing ? '수정 중 오류가 발생했습니다' : '업로드 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 

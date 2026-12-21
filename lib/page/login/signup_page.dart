@@ -5,7 +5,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/login/terms_gate_page.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -207,27 +207,13 @@ class _SignupPageState extends State<SignupPage> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
     if (success) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        style: ToastificationStyle.flat,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text('회원가입 성공! 닉네임: ${userProvider.currentUser?.displayName}'),
-      );
+      LiquidGlassToast.show(context, '회원가입 성공! 닉네임: ${userProvider.currentUser?.displayName}', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const TermsGatePage()),
       );
     } else {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        style: ToastificationStyle.flat,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text('회원가입 실패! ${userProvider.errorMessage ?? '알 수 없는 오류'}'),
-      );
+      LiquidGlassToast.show(context, '회원가입 실패! ${userProvider.errorMessage ?? '알 수 없는 오류'}', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 

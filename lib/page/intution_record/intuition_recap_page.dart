@@ -15,7 +15,7 @@ import 'package:lockerroom/widgets/kbo_footprint_map.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class IntuitionRecapPage extends StatefulWidget {
   final List<Map<String, dynamic>> records;
@@ -193,22 +193,10 @@ class _IntuitionRecapPageState extends State<IntuitionRecapPage>
         },
       );
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('직관 여정 이미지를 갤러리에 저장했어요!'),
-      );
+      LiquidGlassToast.show(context, '직관 여정 이미지를 갤러리에 저장했어요!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
     } catch (e) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text('저장 실패: $e'),
-      );
+      LiquidGlassToast.show(context, '저장 실패: $e', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 
@@ -246,13 +234,7 @@ class _IntuitionRecapPageState extends State<IntuitionRecapPage>
       );
     } catch (e) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text('공유 실패: $e'),
-      );
+      LiquidGlassToast.show(context, '공유 실패: $e', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 
@@ -391,13 +373,7 @@ class _IntuitionRecapPageState extends State<IntuitionRecapPage>
       } else {
         await Gal.putVideo(mp4Path);
         if (!mounted) return;
-        toastification.show(
-          context: context,
-          type: ToastificationType.success,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: const Duration(seconds: 2),
-          title: const Text('직관 여정 동영상을 갤러리에 저장했어요!'),
-        );
+        LiquidGlassToast.show(context, '직관 여정 동영상을 갤러리에 저장했어요!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
       }
     } catch (e) {
       if (mounted) {
@@ -406,13 +382,7 @@ class _IntuitionRecapPageState extends State<IntuitionRecapPage>
           _isCapturing = false;
           _controller.value = savedValue;
         });
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: const Duration(seconds: 3),
-          title: Text('동영상 생성 실패: $e'),
-        );
+        LiquidGlassToast.show(context, '동영상 생성 실패: $e', type: LiquidGlassToastType.error, duration: const Duration(seconds: 3));
       }
     }
   }

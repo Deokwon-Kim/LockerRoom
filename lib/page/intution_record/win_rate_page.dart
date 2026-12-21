@@ -23,7 +23,7 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class WinRatePage extends StatefulWidget {
   const WinRatePage({super.key});
@@ -676,13 +676,7 @@ class _WinRatePageState extends State<WinRatePage> {
       );
       return GestureDetector(
         onTap: () {
-          toastification.show(
-            context: context,
-            type: ToastificationType.info,
-            alignment: Alignment.bottomCenter,
-            autoCloseDuration: const Duration(seconds: 2),
-            title: Text('앞으로 $remaining경기만 더 기록하면 KBO 발자취 리캡이 열려요!'),
-          );
+          LiquidGlassToast.show(context, '앞으로 $remaining경기만 더 기록하면 KBO 발자취 리캡이 열려요!', duration: const Duration(seconds: 2));
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -2091,13 +2085,7 @@ class _WinRatePageState extends State<WinRatePage> {
   }
 
   void _showToast(String message) {
-    toastification.show(
-      context: context,
-      alignment: Alignment.bottomCenter,
-      autoCloseDuration: Duration(seconds: 2),
-      type: ToastificationType.success,
-      title: Text(message),
-    );
+    LiquidGlassToast.show(context, message, type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
   }
 
   void _showYearPicker(BuildContext context, IntutionRecordListProvider irp) {
