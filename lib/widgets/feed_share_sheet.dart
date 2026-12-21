@@ -8,6 +8,7 @@ import 'package:lockerroom/model/post_model.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 /// 피드 게시물 외부 공유 & 이미지 저장 바텀시트
 Future<void> showFeedShareSheet(
@@ -126,9 +127,7 @@ class _FeedShareSheetState extends State<_FeedShareSheet> {
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('공유 실패: $e')),
-      );
+      LiquidGlassToast.show(context, '공유 실패: $e');
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
@@ -143,14 +142,10 @@ class _FeedShareSheetState extends State<_FeedShareSheet> {
       await Gal.putImageBytes(bytes);
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('피드 공유 카드가 갤러리에 저장되었습니다!')),
-      );
+      LiquidGlassToast.show(context, '피드 공유 카드가 갤러리에 저장되었습니다!');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('이미지 저장 실패: $e')),
-      );
+      LiquidGlassToast.show(context, '이미지 저장 실패: $e');
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
@@ -160,9 +155,7 @@ class _FeedShareSheetState extends State<_FeedShareSheet> {
     await Clipboard.setData(ClipboardData(text: _buildShareText()));
     if (!mounted) return;
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('게시물 본문과 해시태그가 복사되었습니다!')),
-    );
+    LiquidGlassToast.show(context, '게시물 본문과 해시태그가 복사되었습니다!');
   }
 
   @override

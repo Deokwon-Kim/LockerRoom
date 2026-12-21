@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/post_model.dart';
@@ -31,6 +32,7 @@ class FeedMediaGallery extends StatefulWidget {
 
 class _FeedMediaGalleryState extends State<FeedMediaGallery> {
   static final Map<String, double> _ratioCache = {};
+  static final Set<String> _loadedUrls = {};
   final Set<String> _resolving = {};
 
   @override
@@ -54,7 +56,9 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
       if (_ratioCache.containsKey(url) || _resolving.contains(url)) continue;
 
       _resolving.add(url);
-      final stream = NetworkImage(url).resolve(ImageConfiguration.empty);
+      final stream = CachedNetworkImageProvider(url).resolve(
+        ImageConfiguration.empty,
+      );
       late ImageStreamListener listener;
       listener = ImageStreamListener(
         (ImageInfo info, bool _) {
@@ -63,6 +67,7 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
           if (w > 0 && h > 0) {
             _ratioCache[url] = w / h;
           }
+          _loadedUrls.add(url);
           _resolving.remove(url);
           stream.removeListener(listener);
           if (mounted) setState(() {});
@@ -93,25 +98,44 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
     );
   }
 
+  void _cacheVideoRatio(String url, double ratio) {
+    if (ratio <= 0 || !ratio.isFinite) return;
+    final prev = _ratioCache[url];
+    if (prev != null && (prev - ratio).abs() < 0.01) return;
+    _ratioCache[url] = ratio;
+    if (mounted) setState(() {});
+  }
+
   Widget _buildSingleMedia(BuildContext context, double availableWidth) {
     final url = widget.post.mediaUrls[0];
     final isVideo = MediaUtils.isVideoFromPost(widget.post, 0);
 
     if (isVideo) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(widget.borderRadius),
-        child: AspectRatio(
-          aspectRatio: 16 / 9,
+      final rawRatio = _ratioCache[url] ?? (4 / 3);
+      final clampedRatio = rawRatio.clamp(0.55, 2.0);
+      double targetWidth = availableWidth;
+      double targetHeight = targetWidth / clampedRatio;
+
+      if (targetHeight > widget.maxSingleHeight) {
+        targetHeight = widget.maxSingleHeight;
+        targetWidth = targetHeight * clampedRatio;
+      }
+
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(widget.borderRadius),
           child: GestureDetector(
             onTap: () => _openVideo(context, url),
             child: NetworkVideoPlayer(
               videoUrl: url,
-              width: availableWidth,
-              height: availableWidth * 9 / 16,
+              width: targetWidth,
+              height: targetHeight,
               fit: BoxFit.cover,
               autoPlay: true,
               muted: true,
               showControls: false,
+              onAspectRatioResolved: (ratio) => _cacheVideoRatio(url, ratio),
             ),
           ),
         ),
@@ -134,13 +158,22 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
         onTap: () => _openImageViewer(context, 0),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(widget.borderRadius),
-          child: Image.network(
-            url,
+          child: CachedNetworkImage(
+            imageUrl: url,
             width: targetWidth,
             height: targetHeight,
             fit: BoxFit.cover,
-            loadingBuilder: (context, child, loadingProgress) {
-              if (loadingProgress == null) return child;
+            fadeInDuration: Duration.zero,
+            fadeOutDuration: Duration.zero,
+            useOldImageOnUrlChange: true,
+            placeholder: (context, _) {
+              if (_loadedUrls.contains(url)) {
+                return Container(
+                  width: targetWidth,
+                  height: targetHeight,
+                  color: context.surfaceAltColor,
+                );
+              }
               return Container(
                 width: targetWidth,
                 height: targetHeight.clamp(160.0, 260.0),
@@ -150,7 +183,7 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
                 ),
               );
             },
-            errorBuilder: (context, error, stackTrace) {
+            errorWidget: (context, _, _) {
               return Container(
                 width: targetWidth,
                 height: 200,
@@ -176,6 +209,7 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
       height: itemHeight,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        cacheExtent: 1200,
         itemCount: widget.post.mediaUrls.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
@@ -183,9 +217,11 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
           final isVideo = MediaUtils.isVideoFromPost(widget.post, index);
 
           if (isVideo) {
-            final videoWidth = (itemHeight * 1.25).clamp(
-              180.0,
-              availableWidth * 0.85,
+            final rawRatio = _ratioCache[url] ?? 0.8;
+            final clampedRatio = rawRatio.clamp(0.58, 1.65);
+            final videoWidth = (itemHeight * clampedRatio).clamp(
+              145.0,
+              availableWidth * 0.86,
             );
             return GestureDetector(
               onTap: () => _openVideo(context, url),
@@ -199,6 +235,8 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
                   autoPlay: true,
                   muted: true,
                   showControls: false,
+                  onAspectRatioResolved: (ratio) =>
+                      _cacheVideoRatio(url, ratio),
                 ),
               ),
             );
@@ -215,13 +253,22 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
             onTap: () => _openImageViewer(context, index),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(widget.borderRadius - 2),
-              child: Image.network(
-                url,
+              child: CachedNetworkImage(
+                imageUrl: url,
                 width: itemWidth,
                 height: itemHeight,
                 fit: BoxFit.cover,
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
+                fadeInDuration: Duration.zero,
+                fadeOutDuration: Duration.zero,
+                useOldImageOnUrlChange: true,
+                placeholder: (context, _) {
+                  if (_loadedUrls.contains(url)) {
+                    return Container(
+                      width: itemWidth,
+                      height: itemHeight,
+                      color: context.surfaceAltColor,
+                    );
+                  }
                   return Container(
                     width: itemWidth,
                     height: itemHeight,
@@ -233,7 +280,7 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
                     ),
                   );
                 },
-                errorBuilder: (context, error, stackTrace) {
+                errorWidget: (context, _, _) {
                   return Container(
                     width: itemWidth,
                     height: itemHeight,

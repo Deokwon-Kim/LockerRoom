@@ -22,73 +22,73 @@ class DailyPollTopic {
   static const List<({String q, String a, String b})> _topics = [
     (
       q: '직관 갈 때 가장 먼저 챙기는 건?',
-      a: '유니폼 & 응원도구 👕',
-      b: '티켓 & 보조배터리 🔋',
+      a: '유니폼 & 응원도구',
+      b: '티켓 & 보조배터리',
     ),
     (
       q: '야구장 먹거리 최강 조합은?',
-      a: '치킨 + 맥주/콜라 🍗',
-      b: '떡볶이 + 순대/어묵 🍢',
+      a: '치킨 + 맥주/콜라',
+      b: '떡볶이 + 순대/어묵',
     ),
     (
       q: '내가 더 선호하는 직관 좌석은?',
-      a: '응원 열기 가득 내야 응원석 🔥',
-      b: '편하게 관람하는 테이블·외야석 🪑',
+      a: '응원 열기 가득 내야 응원석',
+      b: '편하게 관람하는 테이블·외야석',
     ),
     (
       q: '더 짜릿한 승리 순간은?',
-      a: '9회말 끝내기 역전승 🎉',
-      b: '선발 투수 완봉승 압승 ⚾',
+      a: '9회말 끝내기 역전승',
+      b: '선발 투수 완봉승 압승',
     ),
     (
       q: '올 시즌 가장 기대되는 포인트는?',
-      a: '가을야구 포스트시즌 진출 🏆',
-      b: '신인·유망주 포텐 폭발 🌟',
+      a: '가을야구 포스트시즌 진출',
+      b: '신인·유망주 포텐 폭발',
     ),
     (
       q: '직관 전 루틴, 나는 어느 쪽?',
-      a: '구장 일찍 가서 굿즈·포토존 투어 📸',
-      b: '경기 시작 딱 맞춰 입장하기 ⏰',
+      a: '구장 일찍 가서 굿즈·포토존 투어',
+      b: '경기 시작 딱 맞춰 입장하기',
     ),
     (
       q: '유니폼 마킹 고를 때 기준은?',
-      a: '팀을 대표하는 간판 스타 ⭐',
-      b: '나만의 숨은 최애·루키 💎',
+      a: '팀을 대표하는 간판 스타',
+      b: '나만의 숨은 최애·루키',
     ),
     (
       q: '비 오는 날 우천취소 예감될 땐?',
-      a: '그래도 혹시 몰라 구장 근처 대기 ☔',
-      b: '미리 집에서 집관 준비하기 🛋️',
+      a: '그래도 혹시 몰라 구장 근처 대기',
+      b: '미리 집에서 집관 준비하기',
     ),
     (
       q: '더 좋아하는 경기 스타일은?',
-      a: '홈런 펑펑 터지는 화끈한 타격전 💥',
-      b: '숨 막히는 1점 차 투수전 🛡️',
+      a: '홈런 펑펑 터지는 화끈한 타격전',
+      b: '숨 막히는 1점 차 투수전',
     ),
     (
       q: '직관 기록 남길 때 나는?',
-      a: '라인업·스코어 꼼꼼히 다이어리 ✍️',
-      b: '야구네컷·포토북 사진 위주 📸',
+      a: '라인업·스코어 꼼꼼히 다이어리',
+      b: '야구네컷·포토북 사진 위주',
     ),
     (
       q: '선호하는 경기 시간대는?',
-      a: '노을 지는 주말 낮·오후 경기 🌤️',
-      b: '시원한 평일 저녁 야간 경기 🌙',
+      a: '노을 지는 주말 낮·오후 경기',
+      b: '시원한 평일 저녁 야간 경기',
     ),
     (
       q: '원정 직관 갈 때 가장 설레는 건?',
-      a: '타 구장 맛집·시그니처 메뉴 탐방 🍔',
-      b: '원정석 우리 팬들 떼창 응원 📣',
+      a: '타 구장 맛집·시그니처 메뉴 탐방',
+      b: '원정석 우리 팬들 떼창 응원',
     ),
     (
       q: '야구 입문 친구에게 추천하고 싶은 건?',
-      a: '응원가 따라 부르기 쉬운 응원석 🎶',
-      b: '경기 흐름 한눈에 보는 중앙석 👀',
+      a: '응원가 따라 부르기 쉬운 응원석',
+      b: '경기 흐름 한눈에 보는 중앙석',
     ),
     (
       q: '경기 중 가장 소름 돋는 순간은?',
-      a: '만루 찬스 대타 적시타! 👏',
-      b: '9회 2사 만루 삼진 마무리! 🔥',
+      a: '만루 찬스 대타 적시타',
+      b: '9회 2사 만루 삼진 마무리',
     ),
   ];
 
@@ -195,30 +195,40 @@ class _DailyPollCardWidgetState extends State<DailyPollCardWidget> {
     }
   }
 
+  String _stripEmoji(String raw) {
+    final cleaned = raw.replaceAll(
+      RegExp(
+        r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]',
+        unicode: true,
+      ),
+      '',
+    );
+    return cleaned.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+  }
+
   @override
   Widget build(BuildContext context) {
     final teamColor =
         context.watch<TeamProvider>().selectedTeam?.color ?? BUTTON;
     final readableTeam = context.readableColor(teamColor);
+    final isDark = context.isDarkMode;
     final totalVotes = _countA + _countB;
     final total = totalVotes.clamp(1, 999999);
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            teamColor.withValues(alpha: context.isDarkMode ? 0.18 : 0.08),
-            context.cardColor,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: readableTeam.withValues(alpha: 0.28),
-        ),
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: context.borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: BLACK.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,20 +236,38 @@ class _DailyPollCardWidgetState extends State<DailyPollCardWidget> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '⚾ 오늘의 떡밥 투표',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w900,
-                  color: context.textPrimary,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: teamColor.withValues(alpha: isDark ? 0.26 : 0.09),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 14,
+                      color: readableTeam,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '오늘의 투표',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: context.textPrimary,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: teamColor.withValues(
-                    alpha: context.isDarkMode ? 0.24 : 0.12,
-                  ),
+                  color: teamColor.withValues(alpha: isDark ? 0.24 : 0.09),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -253,19 +281,34 @@ class _DailyPollCardWidgetState extends State<DailyPollCardWidget> {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 11),
           Text(
-            _question,
+            _stripEmoji(_question),
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: context.textSecondary,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: context.textPrimary,
+              letterSpacing: -0.3,
             ),
           ),
           const SizedBox(height: 10),
-          _optionTile(0, _optA, _countA, total, teamColor, readableTeam),
-          const SizedBox(height: 8),
-          _optionTile(1, _optB, _countB, total, teamColor, readableTeam),
+          _optionTile(
+            0,
+            _stripEmoji(_optA),
+            _countA,
+            total,
+            teamColor,
+            readableTeam,
+          ),
+          const SizedBox(height: 7),
+          _optionTile(
+            1,
+            _stripEmoji(_optB),
+            _countB,
+            total,
+            teamColor,
+            readableTeam,
+          ),
         ],
       ),
     );
@@ -281,62 +324,82 @@ class _DailyPollCardWidgetState extends State<DailyPollCardWidget> {
   ) {
     final voted = _votedIdx != null;
     final isMine = _votedIdx == idx;
+    final isDark = context.isDarkMode;
     final pct = ((count / total) * 100).round();
+    final barFill = isMine
+        ? teamColor.withValues(alpha: isDark ? 0.30 : 0.12)
+        : (isDark
+              ? WHITE.withValues(alpha: 0.08)
+              : const Color(0xFFE5E9F0).withValues(alpha: 0.85));
 
     return GestureDetector(
       onTap: () => _vote(idx),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Stack(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: context.surfaceAltColor,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isMine ? readableTeam : context.borderColor,
-                  width: isMine ? 1.6 : 1,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: isDark ? context.surfaceAltColor : const Color(0xFFF6F8FB),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: isMine ? readableTeam : Colors.transparent,
+              width: isMine ? 1.3 : 1.0,
+            ),
+          ),
+          child: Stack(
+            children: [
+              if (voted)
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.easeOutCubic,
+                      widthFactor: (count / total).clamp(0.0, 1.0),
+                      child: IgnorePointer(child: Container(color: barFill)),
+                    ),
+                  ),
                 ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 11,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: isMine
+                              ? FontWeight.w800
+                              : FontWeight.w700,
+                          color: isMine ? readableTeam : context.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      voted ? '$pct%' : '선택',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
-                        color: isMine ? readableTeam : context.textPrimary,
+                        color: isMine
+                            ? readableTeam
+                            : (voted
+                                  ? context.textPrimary
+                                  : context.textMuted),
                       ),
                     ),
-                  ),
-                  Text(
-                    voted ? '$pct%' : '선택',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: isMine ? readableTeam : context.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (voted)
-              Positioned.fill(
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: (count / total).clamp(0.0, 1.0),
-                  child: IgnorePointer(
-                    child: Container(
-                      color: readableTeam.withValues(alpha: isMine ? 0.16 : 0.07),
-                    ),
-                  ),
+                  ],
                 ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );

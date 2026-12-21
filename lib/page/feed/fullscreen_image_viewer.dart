@@ -2,8 +2,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:toastification/toastification.dart';
 import 'package:flutter/services.dart';
 
 class FullscreenImageViewer extends StatefulWidget {
@@ -25,14 +25,15 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
   late int _currentIndex;
   late List<TransformationController> _transformationControllers;
   bool _isDownloading = false;
+  bool _showOverlays = true;
 
   void _showToast(String message, {bool isSuccess = true}) {
-    toastification.show(
-      context: context,
-      title: Text(message),
-      autoCloseDuration: const Duration(seconds: 2),
-      type: isSuccess ? ToastificationType.success : ToastificationType.error,
-      style: ToastificationStyle.flat,
+    LiquidGlassToast.show(
+      context,
+      message,
+      type: isSuccess
+          ? LiquidGlassToastType.success
+          : LiquidGlassToastType.warning,
     );
   }
 
@@ -108,56 +109,30 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
 
   @override
   Widget build(BuildContext context) {
+    final topPad = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          '${_currentIndex + 1} / ${widget.imageUrls.length}',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: _isDownloading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.download, color: Colors.white),
-            onPressed: _downloadImage,
-          ),
-        ],
-      ),
-      body: PageView.builder(
-        controller: _pageController,
-        onPageChanged: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-          // 이전 페이지의 줌 초기화
-          if (index > 0) _resetZoom(index - 1);
-          if (index < widget.imageUrls.length - 1) _resetZoom(index + 1);
-        },
-        itemCount: widget.imageUrls.length,
-        itemBuilder: (context, index) {
-          return GestureDetector(
-            onDoubleTap: () {
-              final controller = _transformationControllers[index];
-              if (controller.value.getMaxScaleOnAxis() == 1.0) {
-                controller.value = Matrix4.identity()
-                  ..translate(0.0, 0.0)
+      body: Stack(
+        children: [
+          GestureDetector(
+            onTap: () => setState(() => _showOverlays = !_showOverlays),
+            child: PageView.builder(
+              controller: _pageController,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentIndex = index;
+                });
+                if (index > 0) _resetZoom(index - 1);
+                if (index < widget.imageUrls.length - 1) _resetZoom(index + 1);
+              },
+              itemCount: widget.imageUrls.length,
+              itemBuilder: (context, index) {
+                return GestureDetector(
+                  onDoubleTap: () {
+                    final controller = _transformationControllers[index];
+                    if (controller.value.getMaxScaleOnAxis() == 1.0) {
+                      controller.value = Matrix4.identity()
+                        ..translate(0.0, 0.0)
                   ..scale(2.0);
               } else {
                 controller.value = Matrix4.identity();
@@ -203,6 +178,71 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
             ),
           );
         },
+      ),
+          ),
+          Positioned(
+            top: topPad + 12,
+            left: 16,
+            right: 16,
+            child: IgnorePointer(
+              ignoring: !_showOverlays,
+              child: AnimatedOpacity(
+                opacity: _showOverlays ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 220),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    LiquidGlassCircleButton(
+                      size: 40,
+                      photoMode: true,
+                      onTap: () => Navigator.pop(context),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                    LiquidGlassSurface(
+                      photoMode: true,
+                      borderRadius: 999,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 7,
+                      ),
+                      child: Text(
+                        '${_currentIndex + 1} / ${widget.imageUrls.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    LiquidGlassCircleButton(
+                      size: 40,
+                      photoMode: true,
+                      onTap: _downloadImage,
+                      child: _isDownloading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.download_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

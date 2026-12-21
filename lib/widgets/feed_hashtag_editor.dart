@@ -256,37 +256,27 @@ class FeedHashtagChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (hashtags.isEmpty) return const SizedBox.shrink();
-    final isDark = context.isDarkMode;
     final readableAccent = context.readableColor(accentColor);
 
     return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+      spacing: 8,
+      runSpacing: 4,
       children: hashtags.map((tag) {
-        final chip = Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: readableAccent.withValues(alpha: isDark ? 0.18 : 0.10),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: readableAccent.withValues(alpha: isDark ? 0.36 : 0.24),
-            ),
-          ),
-          child: Text(
-            '#$tag',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: readableAccent,
-              height: 1.25,
-            ),
+        final label = Text(
+          '#$tag',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: readableAccent,
+            height: 1.3,
           ),
         );
 
-        if (onTapTag == null) return chip;
+        if (onTapTag == null) return label;
         return GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () => onTapTag!(tag),
-          child: chip,
+          child: label,
         );
       }).toList(),
     );

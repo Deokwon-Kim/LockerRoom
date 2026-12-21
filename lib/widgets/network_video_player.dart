@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class NetworkVideoPlayer extends StatefulWidget {
   final String videoUrl;
@@ -13,6 +14,7 @@ class NetworkVideoPlayer extends StatefulWidget {
   final bool autoPlay;
   final bool showControls;
   final bool muted;
+  final ValueChanged<double>? onAspectRatioResolved;
 
   const NetworkVideoPlayer({
     Key? key,
@@ -23,6 +25,7 @@ class NetworkVideoPlayer extends StatefulWidget {
     this.autoPlay = true,
     this.showControls = false,
     this.muted = true,
+    this.onAspectRatioResolved,
   }) : super(key: key);
 
   @override
@@ -84,6 +87,10 @@ class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
       await _controller!.initialize();
 
       if (mounted) {
+        final ratio = _controller!.value.aspectRatio;
+        if (ratio > 0 && ratio.isFinite) {
+          widget.onAspectRatioResolved?.call(ratio);
+        }
         setState(() {
           _isInitialized = true;
           _isLoading = false;
@@ -224,17 +231,15 @@ class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
             ),
           ),
           // 재생 아이콘 오버레이
-          Positioned(
-            bottom: 8,
-            right: 8,
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.7),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Icon(
-                Icons.play_arrow,
+          const Positioned(
+            bottom: 10,
+            right: 10,
+            child: LiquidGlassSurface(
+              photoMode: true,
+              borderRadius: 999,
+              padding: EdgeInsets.all(6),
+              child: Icon(
+                Icons.play_arrow_rounded,
                 color: Colors.white,
                 size: 20,
               ),
@@ -272,15 +277,15 @@ class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
                     child: Center(
                       child: AnimatedOpacity(
                         opacity: _isPlaying ? 0.0 : 1.0,
-                        duration: const Duration(milliseconds: 300),
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.7),
-                            borderRadius: BorderRadius.circular(50),
-                          ),
+                        duration: const Duration(milliseconds: 260),
+                        child: LiquidGlassSurface(
+                          photoMode: true,
+                          borderRadius: 999,
+                          padding: const EdgeInsets.all(14),
                           child: Icon(
-                            _isPlaying ? Icons.pause : Icons.play_arrow,
+                            _isPlaying
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
                             color: Colors.white,
                             size: 30,
                           ),
@@ -293,21 +298,18 @@ class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
             // 무음 표시 아이콘
             if (widget.muted)
               Positioned(
-                top: 8,
-                right: 8,
-                child: GestureDetector(
+                top: 10,
+                right: 10,
+                child: LiquidGlassCircleButton(
+                  size: 32,
+                  photoMode: true,
                   onTap: _toggleMute,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.7),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Icon(
-                      _isMuted ? Icons.volume_off : Icons.volume_up,
-                      color: Colors.white,
-                      size: 16,
-                    ),
+                  child: Icon(
+                    _isMuted
+                        ? Icons.volume_off_rounded
+                        : Icons.volume_up_rounded,
+                    color: Colors.white,
+                    size: 16,
                   ),
                 ),
               ),

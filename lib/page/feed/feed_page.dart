@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ import 'package:lockerroom/widgets/daily_poll_card_widget.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:lockerroom/widgets/feed_share_sheet.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
+import 'package:lockerroom/widgets/sparkle_like_button.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
 import 'package:lockerroom/page/feed/feed_detail_page.dart';
 import 'package:lockerroom/page/feed/feed_edit_page.dart';
@@ -23,7 +26,6 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/block_provider.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 
 class FeedPage extends StatefulWidget {
@@ -40,7 +42,7 @@ class _FeedPageState extends State<FeedPage> {
   VoidCallback? _blockListener;
   String _selectedFilter = '전체';
   bool _showSavedOnly = false;
-  final List<String> _filters = ['전체', '인기글 🔥', '직관모임 🤝', '사진/영상 📸'];
+  final List<String> _filters = ['전체', '인기글', '직관모임', '사진·영상'];
 
   @override
   void initState() {
@@ -80,13 +82,13 @@ class _FeedPageState extends State<FeedPage> {
         ? posts.where((p) => _feedProvider.isSaved(p.id)).toList()
         : posts;
     switch (_selectedFilter) {
-      case '인기글 🔥':
+      case '인기글':
         final popular = source.where((p) => p.likesCount > 0).toList()
           ..sort((a, b) => b.likesCount.compareTo(a.likesCount));
         return popular.isNotEmpty ? popular : source;
-      case '직관모임 🤝':
+      case '직관모임':
         return source.where((p) => p.meetupId != null).toList();
-      case '사진/영상 📸':
+      case '사진·영상':
         return source.where((p) => p.mediaUrls.isNotEmpty).toList();
       default:
         return source;
@@ -183,48 +185,18 @@ class _FeedPageState extends State<FeedPage> {
       ),
       body: Column(
         children: [
-          // 상단 카테고리 필터 칩 바
+          // 상단 카테고리 리퀴드 글래스 세그먼트 바
           Container(
             width: double.infinity,
             color: context.cardColor,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: _filters.map((filter) {
-                  final isSelected = _selectedFilter == filter;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: GestureDetector(
-                      onTap: () => setState(() => _selectedFilter = filter),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected ? teamColor : context.bgColor,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isSelected ? teamColor : context.borderColor,
-                          ),
-                        ),
-                        child: Text(
-                          filter,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.w600,
-                            color: isSelected ? WHITE : GRAYSCALE_LABEL_600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+            child: LiquidGlassSegmentBar(
+              labels: _filters,
+              selectedIndex: _filters.indexOf(_selectedFilter).clamp(
+                0,
+                _filters.length - 1,
               ),
+              onChanged: (i) => setState(() => _selectedFilter = _filters[i]),
             ),
           ),
           Divider(height: 1, color: context.dividerColor),
@@ -344,6 +316,17 @@ class _FeedPageState extends State<FeedPage> {
                   feedProvider.filteredPosts,
                 );
 
+                // 화면에 보이기 전에 상위 작성자 프로필을 미리 구독해 스크롤 깜빡임 방지
+                if (allPosts.isNotEmpty) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted) return;
+                    final prof = context.read<ProfileProvider>();
+                    for (final p in allPosts.take(25)) {
+                      prof.subscribeUserProfile(p.userId);
+                    }
+                  });
+                }
+
                 if (allPosts.isEmpty) {
                   return Center(
                     child: Column(
@@ -369,7 +352,7 @@ class _FeedPageState extends State<FeedPage> {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.only(top: 4, bottom: 24),
+                  padding: const EdgeInsets.only(top: 4, bottom: 104),
                   itemCount: allPosts.length + 1,
                   itemBuilder: (context, index) {
                     if (index == 0) {
@@ -534,17 +517,39 @@ class _PostWidgetState extends State<PostWidget> {
                           ),
                         );
                       },
-                      child: CircleAvatar(
-                        radius: 19,
-                        backgroundImage: url != null ? NetworkImage(url) : null,
-                        backgroundColor: GRAYSCALE_LABEL_200,
-                        child: url == null
-                            ? const Icon(
-                                Icons.person,
-                                color: GRAYSCALE_LABEL_600,
-                                size: 20,
-                              )
-                            : null,
+                      child: ClipOval(
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          color: GRAYSCALE_LABEL_200,
+                          child: (url != null && url.isNotEmpty)
+                              ? CachedNetworkImage(
+                                  imageUrl: url,
+                                  width: 38,
+                                  height: 38,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 120,
+                                  memCacheHeight: 120,
+                                  fadeInDuration: Duration.zero,
+                                  fadeOutDuration: Duration.zero,
+                                  useOldImageOnUrlChange: true,
+                                  placeholder: (_, _) => const Icon(
+                                    Icons.person,
+                                    color: GRAYSCALE_LABEL_600,
+                                    size: 20,
+                                  ),
+                                  errorWidget: (_, _, _) => const Icon(
+                                    Icons.person,
+                                    color: GRAYSCALE_LABEL_600,
+                                    size: 20,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.person,
+                                  color: GRAYSCALE_LABEL_600,
+                                  size: 20,
+                                ),
+                        ),
                       ),
                     );
                   },
@@ -596,8 +601,8 @@ class _PostWidgetState extends State<PostWidget> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: (userTeam?.color ?? selectedColor)
-                                        .withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(6),
+                                        .withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
                                     userTeam?.symplename ?? teamName,
@@ -889,11 +894,12 @@ class _PostWidgetState extends State<PostWidget> {
 
             const SizedBox(height: 14),
 
-            // 5. 하단 액션 바 (알약형 좋아요 / 댓글 버튼)
+            // 5. 하단 액션 바 (컨테이너 제거 미니멀 스타일 + 스파클 버스트 좋아요)
             Row(
               children: [
-                InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                SparkleLikeButton(
+                  isLiked: isLiked,
+                  count: widget.post.likesCount,
                   onTap: currentUserId == null
                       ? null
                       : () => widget.feedProvider.toggleLikeAndNotify(
@@ -902,46 +908,15 @@ class _PostWidgetState extends State<PostWidget> {
                           currentUserId: currentUserId,
                           postOwnerId: widget.post.userId,
                         ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isLiked
-                          ? Colors.red.withValues(alpha: 0.12)
-                          : context.surfaceAltColor,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isLiked ? Icons.favorite : Icons.favorite_border,
-                          size: 16,
-                          color: isLiked ? Colors.red : context.textSecondary,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          '${widget.post.likesCount}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: isLiked ? Colors.red : context.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 14),
                 Consumer<CommentProvider>(
                   builder: (context, commentProvider, child) {
                     final comments = commentProvider.getComments(
                       widget.post.id,
                     );
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(20),
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () {
                         Navigator.push(
                           context,
@@ -951,30 +926,26 @@ class _PostWidgetState extends State<PostWidget> {
                           ),
                         );
                       },
-                      child: Container(
+                      child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: context.surfaceAltColor,
-                          borderRadius: BorderRadius.circular(20),
+                          horizontal: 2,
+                          vertical: 4,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               CupertinoIcons.chat_bubble,
-                              size: 15,
+                              size: 18,
                               color: context.textSecondary,
                             ),
                             const SizedBox(width: 5),
                             Text(
                               '${comments.length}',
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: context.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: context.textSecondary,
                               ),
                             ),
                           ],
@@ -983,9 +954,9 @@ class _PostWidgetState extends State<PostWidget> {
                     );
                   },
                 ),
-                const SizedBox(width: 8),
-                InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                const SizedBox(width: 14),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () {
                     final teamColor =
                         context.read<TeamProvider>().selectedTeam?.color ??
@@ -996,18 +967,14 @@ class _PostWidgetState extends State<PostWidget> {
                       accentColor: teamColor,
                     );
                   },
-                  child: Container(
+                  child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.surfaceAltColor,
-                      borderRadius: BorderRadius.circular(20),
+                      horizontal: 2,
+                      vertical: 4,
                     ),
                     child: Icon(
                       Icons.ios_share_rounded,
-                      size: 16,
+                      size: 19,
                       color: context.textSecondary,
                     ),
                   ),
@@ -1019,15 +986,11 @@ class _PostWidgetState extends State<PostWidget> {
                     final accentColor =
                         context.read<TeamProvider>().selectedTeam?.color ??
                         BUTTON;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(20),
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () async {
                         if (currentUserId == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('로그인 후 게시물을 저장할 수 있습니다.'),
-                            ),
-                          );
+                          LiquidGlassToast.show(context, '로그인 후 게시물을 저장할 수 있습니다.');
                           return;
                         }
                         try {
@@ -1037,38 +1000,25 @@ class _PostWidgetState extends State<PostWidget> {
                                 userId: currentUserId,
                               );
                           if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                nowSaved ? '저장함에 게시물을 담았어요!' : '저장에서 해제되었습니다.',
-                              ),
-                              duration: const Duration(milliseconds: 1400),
-                            ),
-                          );
+                          LiquidGlassToast.show(context, nowSaved ? '저장함에 게시물을 담았어요!' : '저장에서 해제되었습니다.', duration: const Duration(milliseconds: 1400));
                         } catch (e) {
                           if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('저장 처리 실패: $e')),
-                          );
+                          LiquidGlassToast.show(context, '저장 처리 실패: $e');
                         }
                       },
-                      child: Container(
+                      child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSaved
-                              ? accentColor.withValues(alpha: 0.12)
-                              : context.surfaceAltColor,
-                          borderRadius: BorderRadius.circular(20),
+                          horizontal: 2,
+                          vertical: 4,
                         ),
                         child: Icon(
                           isSaved
                               ? Icons.bookmark_rounded
                               : Icons.bookmark_border_rounded,
-                          size: 17,
-                          color: isSaved ? accentColor : context.textSecondary,
+                          size: 20,
+                          color: isSaved
+                              ? context.readableColor(accentColor)
+                              : context.textSecondary,
                         ),
                       ),
                     );
@@ -1160,13 +1110,7 @@ class _PostWidgetState extends State<PostWidget> {
                         content: '게시물을 삭제 하시겠습니까?',
                         onConfirm: () async {
                           await widget.feedProvider.deletePost(widget.post);
-                          toastification.show(
-                            context: context,
-                            type: ToastificationType.success,
-                            alignment: Alignment.bottomCenter,
-                            autoCloseDuration: Duration(seconds: 2),
-                            title: Text('게시물을 삭제했습니다'),
-                          );
+                          LiquidGlassToast.show(context, '게시물을 삭제했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                         },
                       ),
                     );
@@ -1204,13 +1148,7 @@ class _PostWidgetState extends State<PostWidget> {
                   onTap: () {
                     final reporter = FirebaseAuth.instance.currentUser;
                     if (reporter == null) {
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.error,
-                        alignment: Alignment.bottomCenter,
-                        autoCloseDuration: Duration(seconds: 2),
-                        title: Text('로그인이 필요합니다'),
-                      );
+                      LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                       return;
                     }
                     Navigator.pop(context); // 바텀시트 닫기
@@ -1448,13 +1386,7 @@ class _PostWidgetState extends State<PostWidget> {
                             final user = FirebaseAuth.instance.currentUser;
                             if (user == null) {
                               Navigator.pop(context);
-                              toastification.show(
-                                context: context,
-                                type: ToastificationType.error,
-                                alignment: Alignment.bottomCenter,
-                                autoCloseDuration: Duration(seconds: 2),
-                                title: Text('로그인이 필요합니다'),
-                              );
+                              LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                               return;
                             }
 
@@ -1467,22 +1399,10 @@ class _PostWidgetState extends State<PostWidget> {
 
                             if (!mounted) return;
                             Navigator.pop(context);
-                            toastification.show(
-                              context: context,
-                              type: ToastificationType.success,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('신고가 접수되었습니다'),
-                            );
+                            LiquidGlassToast.show(context, '신고가 접수되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                           } catch (e) {
                             Navigator.pop(context);
-                            toastification.show(
-                              context: context,
-                              type: ToastificationType.error,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('신고 중 오류가 발생했습니다'),
-                            );
+                            LiquidGlassToast.show(context, '신고 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                           }
                         },
                         child: Container(
@@ -1636,13 +1556,7 @@ class _PostWidgetState extends State<PostWidget> {
                           );
                           Future.delayed(Duration.zero, () {
                             Navigator.pop(bottomSheetContext);
-                            toastification.show(
-                              context: bottomSheetContext,
-                              type: ToastificationType.success,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('${userNickName}님을 차단했습니다'),
-                            );
+                            LiquidGlassToast.show(bottomSheetContext, '${userNickName}님을 차단했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                           });
                           if (!mounted) return;
                         } catch (e) {
@@ -1650,13 +1564,7 @@ class _PostWidgetState extends State<PostWidget> {
                             Navigator.pop(bottomSheetContext);
                           });
                           if (!mounted) return;
-                          toastification.show(
-                            context: bottomSheetContext,
-                            type: ToastificationType.error,
-                            alignment: Alignment.bottomCenter,
-                            autoCloseDuration: Duration(seconds: 2),
-                            title: Text('차단 중 오류가 발생했습니다'),
-                          );
+                          LiquidGlassToast.show(bottomSheetContext, '차단 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                         }
                       },
                       child: Container(

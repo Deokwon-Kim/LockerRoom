@@ -1,7 +1,11 @@
+import 'dart:ui';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_link_previewer/flutter_link_previewer.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/comment_model.dart';
@@ -9,24 +13,22 @@ import 'package:lockerroom/model/meetup_model.dart';
 import 'package:lockerroom/model/post_model.dart';
 import 'package:lockerroom/widgets/attendance_feed_card.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
+import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:lockerroom/widgets/feed_share_sheet.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
+import 'package:lockerroom/widgets/sparkle_like_button.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
 import 'package:lockerroom/page/feed/feed_edit_page.dart';
 import 'package:lockerroom/page/feed/feed_mypage.dart';
 import 'package:lockerroom/page/feed/feed_search_page.dart';
-import 'package:lockerroom/page/feed/fullscreen_image_viewer.dart';
-import 'package:lockerroom/page/feed/fullscreen_video_player.dart';
 import 'package:lockerroom/page/meetup/meetup_detail_page.dart';
 import 'package:lockerroom/provider/block_provider.dart';
 import 'package:lockerroom/provider/comment_provider.dart';
 import 'package:lockerroom/provider/feed_provider.dart';
 import 'package:lockerroom/provider/meetup_provider.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
-import 'package:lockerroom/utils/media_utils.dart';
-import 'package:lockerroom/widgets/network_video_player.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
-import 'package:toastification/toastification.dart';
 
 class FeedDetailPage extends StatefulWidget {
   final PostModel post;
@@ -49,10 +51,19 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
   String? _replyToUserId;
   final Map<String, bool> _replyVisibility = {}; // 답글 표시/ 숨김 상태관리
   late PostModel _currentPost; // 현재 게시물 상태 관리
+  bool _hasCommentText = false;
+
+  void _onCommentTextChanged() {
+    final hasText = _commentsController.text.trim().isNotEmpty;
+    if (hasText != _hasCommentText && mounted) {
+      setState(() => _hasCommentText = hasText);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _commentsController.addListener(_onCommentTextChanged);
     _feedProvider = context.read<FeedProvider>();
     // 현재 게시물 초기화
     _currentPost = widget.post;
@@ -89,6 +100,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
     if (_blockProvider != null && _blockListener != null) {
       _blockProvider!.removeListener(_blockListener!);
     }
+    _commentsController.removeListener(_onCommentTextChanged);
     _commentsController.dispose();
     super.dispose();
   }
@@ -187,29 +199,32 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
               right: 15.0,
               bottom: 15.0,
             ),
-            child: Card(
-              color: context.cardColor,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: context.cardColor,
+                    borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: context.borderColor),
+                boxShadow: [
+                  BoxShadow(
+                    color: BLACK.withValues(alpha: 0.04),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
               child: Padding(
-                padding: const EdgeInsets.all(15.0),
+                padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 작성자 + 프로필
+                    // 작성자 + 프로필 (라운지 피드와 동일)
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => FeedMypage(
-                                  post: _currentPost,
-                                  targetUserId: _currentPost.userId,
-                                ),
-                              ),
-                            );
-                          },
+                        Expanded(
                           child: Consumer<ProfileProvider>(
                             builder: (context, profileProvider, child) {
                               final url = profileProvider
@@ -219,78 +234,145 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                       .post
                                       .userId] ??
                                   widget.post.userNickName;
+                              final teamName =
+                                  profileProvider.userTeams[_currentPost.userId];
+                              final userTeam =
+                                  teamName != null && teamName.isNotEmpty
+                                  ? context
+                                      .read<TeamProvider>()
+                                      .findTeamByName(teamName)
+                                  : null;
 
-                              return Row(
-                                children: [
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => FeedMypage(
-                                            post: _currentPost,
-                                            targetUserId: _currentPost.userId,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    child: CircleAvatar(
-                                      radius: 25,
-                                      backgroundImage: url != null
-                                          ? NetworkImage(url)
-                                          : null,
-                                      backgroundColor: GRAYSCALE_LABEL_300,
-                                      child: url == null
-                                          ? const Icon(
-                                              Icons.person,
-                                              color: Colors.black,
-                                              size: 25,
-                                            )
-                                          : null,
+                              return GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => FeedMypage(
+                                        post: _currentPost,
+                                        targetUserId: _currentPost.userId,
+                                      ),
                                     ),
-                                  ),
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          left: 10,
-                                          top: 8,
-                                        ),
-                                        child: Text(
-                                          nickName,
-                                          style: TextStyle(
-                                            color: context.textPrimary,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
+                                  );
+                                },
+                                child: Row(
+                                  children: [
+                                    ClipOval(
+                                      child: Container(
+                                        width: 38,
+                                        height: 38,
+                                        color: GRAYSCALE_LABEL_200,
+                                        child: (url != null && url.isNotEmpty)
+                                            ? CachedNetworkImage(
+                                                imageUrl: url,
+                                                width: 38,
+                                                height: 38,
+                                                fit: BoxFit.cover,
+                                                memCacheWidth: 120,
+                                                memCacheHeight: 120,
+                                                fadeInDuration: Duration.zero,
+                                                fadeOutDuration: Duration.zero,
+                                                useOldImageOnUrlChange: true,
+                                                placeholder: (_, _) =>
+                                                    const Icon(
+                                                      Icons.person,
+                                                      color: GRAYSCALE_LABEL_600,
+                                                      size: 20,
+                                                    ),
+                                                errorWidget: (_, _, _) =>
+                                                    const Icon(
+                                                      Icons.person,
+                                                      color: GRAYSCALE_LABEL_600,
+                                                      size: 20,
+                                                    ),
+                                              )
+                                            : const Icon(
+                                                Icons.person,
+                                                color: GRAYSCALE_LABEL_600,
+                                                size: 20,
+                                              ),
                                       ),
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          left: 10.0,
-                                        ),
-                                        child: Text(
-                                          timeAgo(_currentPost.createdAt),
-                                          style: TextStyle(
-                                            color: context.textMuted,
-                                            fontSize: 13,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  nickName,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: context.textPrimary,
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (teamName != null &&
+                                                  teamName.isNotEmpty) ...[
+                                                const SizedBox(width: 6),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        (userTeam?.color ??
+                                                                selectedColor)
+                                                            .withValues(
+                                                              alpha: 0.10,
+                                                            ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          999,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    userTeam?.symplename ??
+                                                        teamName,
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color:
+                                                          userTeam?.color ??
+                                                          selectedColor,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
                                           ),
-                                        ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            timeAgo(_currentPost.createdAt),
+                                            style: const TextStyle(
+                                              color: GRAYSCALE_LABEL_400,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                ],
+                                    ),
+                                  ],
+                                ),
                               );
                             },
                           ),
                         ),
-
-                        Spacer(),
-
-                        IconButton(
-                          onPressed: () {
+                        InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () {
                             _showPostOptionBottomSheet(
                               context,
                               _currentPost,
@@ -298,18 +380,26 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                               isOwner,
                             );
                           },
-                          icon: Icon(
-                            Icons.more_horiz,
-                            color: context.textPrimary,
+                          child: const Padding(
+                            padding: EdgeInsets.all(6.0),
+                            child: Icon(
+                              Icons.more_horiz,
+                              color: GRAYSCALE_LABEL_500,
+                              size: 20,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     // 본문
                     Text(
                       _currentPost.text,
-                      style: TextStyle(color: context.textPrimary),
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.48,
+                        color: context.textPrimary,
+                      ),
                     ),
                     if (_currentPost.hashtags.isNotEmpty) ...[
                       const SizedBox(height: 10),
@@ -584,204 +674,18 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                         ),
                       ),
                     ],
-                    SizedBox(height: 8),
-                    // 이미지/ 영상 슬라이드
-                    if (_currentPost.mediaUrls.isNotEmpty)
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final bool isSingle =
-                              _currentPost.mediaUrls.length == 1;
-                          final double availableWidth = constraints.maxWidth;
-
-                          // 싱글 이미지: 원본 비율 유지
-                          if (isSingle) {
-                            final url = _currentPost.mediaUrls[0];
-                            final isVideo = MediaUtils.isVideoFromPost(
-                              _currentPost,
-                              0,
-                            );
-
-                            return ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: isVideo
-                                  ? AspectRatio(
-                                      aspectRatio: 16 / 9,
-                                      child: GestureDetector(
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) =>
-                                                  FullscreenVideoPlayer(
-                                                    videoUrl: url,
-                                                  ),
-                                            ),
-                                          );
-                                        },
-                                        child: NetworkVideoPlayer(
-                                          videoUrl: url,
-                                          width: availableWidth,
-                                          height: availableWidth * 9 / 16,
-                                          fit: BoxFit.contain,
-                                          autoPlay: true,
-                                          muted: true,
-                                          showControls: false,
-                                        ),
-                                      ),
-                                    )
-                                  : GestureDetector(
-                                      onTap: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) =>
-                                                FullscreenImageViewer(
-                                                  imageUrls:
-                                                      _currentPost.mediaUrls,
-                                                  initialIndex: 0,
-                                                ),
-                                          ),
-                                        );
-                                      },
-                                      child: ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          maxHeight: 500, // 최대 높이 제한
-                                        ),
-                                        child: Image.network(
-                                          url,
-                                          width: availableWidth,
-                                          fit: BoxFit.contain,
-                                          loadingBuilder:
-                                              (
-                                                context,
-                                                child,
-                                                loadingProgress,
-                                              ) {
-                                                if (loadingProgress == null)
-                                                  return child;
-                                                return Container(
-                                                  height: 200,
-                                                  child: Center(
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                          color: selectedColor,
-                                                        ),
-                                                  ),
-                                                );
-                                              },
-                                          errorBuilder:
-                                              (context, error, stackTrace) {
-                                                return Container(
-                                                  height: 200,
-                                                  color: GRAYSCALE_LABEL_200,
-                                                  child: Center(
-                                                    child: Icon(
-                                                      Icons.broken_image,
-                                                      color:
-                                                          GRAYSCALE_LABEL_500,
-                                                    ),
-                                                  ),
-                                                );
-                                              },
-                                        ),
-                                      ),
-                                    ),
-                            );
-                          } else {
-                            // 멀티 이미지: 슬라이더 형태
-                            final double listHeight = availableWidth * 0.7;
-                            final double itemWidth = availableWidth * 0.7;
-
-                            return SizedBox(
-                              height: listHeight,
-                              child: ListView.builder(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: _currentPost.mediaUrls.length,
-                                itemBuilder: (_, i) {
-                                  final url = _currentPost.mediaUrls[i];
-                                  final isVideo = MediaUtils.isVideoFromPost(
-                                    _currentPost,
-                                    i,
-                                  );
-                                  return Padding(
-                                    padding: EdgeInsets.only(right: 8),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: isVideo
-                                          ? GestureDetector(
-                                              onTap: () {
-                                                Navigator.push(
-                                                  context,
-                                                  MaterialPageRoute(
-                                                    builder: (context) =>
-                                                        FullscreenVideoPlayer(
-                                                          videoUrl: url,
-                                                        ),
-                                                  ),
-                                                );
-                                              },
-                                              child: NetworkVideoPlayer(
-                                                videoUrl: url,
-                                                width: itemWidth,
-                                                height: listHeight,
-                                                fit: BoxFit.cover,
-                                                autoPlay: true,
-                                                muted: true,
-                                                showControls: false,
-                                              ),
-                                            )
-                                          : GestureDetector(
-                                              onTap: () {
-                                                Navigator.push(
-                                                  context,
-                                                  MaterialPageRoute(
-                                                    builder: (context) =>
-                                                        FullscreenImageViewer(
-                                                          imageUrls:
-                                                              _currentPost
-                                                                  .mediaUrls,
-                                                          initialIndex: i,
-                                                        ),
-                                                  ),
-                                                );
-                                              },
-                                              child: Image.network(
-                                                url,
-                                                height: listHeight,
-                                                width: itemWidth,
-                                                fit: BoxFit.cover,
-                                                loadingBuilder:
-                                                    (
-                                                      context,
-                                                      child,
-                                                      loadingProgress,
-                                                    ) {
-                                                      if (loadingProgress ==
-                                                          null)
-                                                        return child;
-                                                      return SizedBox(
-                                                        height: listHeight,
-                                                        width: itemWidth,
-                                                        child: Center(
-                                                          child:
-                                                              CircularProgressIndicator(
-                                                                color:
-                                                                    selectedColor,
-                                                              ),
-                                                        ),
-                                                      );
-                                                    },
-                                              ),
-                                            ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            );
-                          }
-                        },
+                    const SizedBox(height: 12),
+                    // 이미지/동영상 원본 비율 갤러리 (라운지 피드와 동일)
+                    if (_currentPost.mediaUrls.isNotEmpty) ...[
+                      FeedMediaGallery(
+                        post: _currentPost,
+                        accentColor: selectedColor,
+                        maxSingleHeight: 500,
+                        multiItemHeight: 260,
                       ),
-                    // 좋아요, 댓글버튼 (실시간 반영)
+                      const SizedBox(height: 14),
+                    ],
+                    // 좋아요, 댓글, 공유, 저장 버튼 (라운지 피드와 동일한 미니멀 스타일)
                     StreamBuilder<DocumentSnapshot>(
                       stream: FirebaseFirestore.instance
                           .collection('posts')
@@ -790,7 +694,6 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                       builder: (context, snap) {
                         final currentUserId =
                             FirebaseAuth.instance.currentUser?.uid;
-                        // 스냅샷 데이터가 준비되지 않은 경우 기존 값 사용
                         List<String> likedBy = _currentPost.likedBy;
                         int likesCount = _currentPost.likesCount;
                         if (snap.hasData && snap.data!.exists) {
@@ -807,45 +710,59 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
 
                         return Row(
                           children: [
-                            IconButton(
-                              onPressed: () => feedProvider.toggleLikeAndNotify(
-                                postId: _currentPost.id,
-                                post: _currentPost,
-                                currentUserId: currentUserId!,
-                                postOwnerId: _currentPost.userId,
-                              ),
-                              icon: Icon(
-                                isLiked
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                color: isLiked ? Colors.red : null,
-                              ),
+                            SparkleLikeButton(
+                              isLiked: isLiked,
+                              count: likesCount,
+                              onTap: currentUserId == null
+                                  ? null
+                                  : () => feedProvider.toggleLikeAndNotify(
+                                      postId: _currentPost.id,
+                                      post: _currentPost,
+                                      currentUserId: currentUserId,
+                                      postOwnerId: _currentPost.userId,
+                                    ),
                             ),
-                            Transform.translate(
-                              offset: Offset(-10, 0),
-                              child: Text('$likesCount'),
-                            ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  onPressed: () {},
-                                  icon: Icon(CupertinoIcons.chat_bubble),
+                            const SizedBox(width: 14),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _commentFocusNode.requestFocus(),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                  vertical: 4,
                                 ),
-                                Consumer<CommentProvider>(
-                                  builder: (context, cp, _) {
-                                    final count = cp
-                                        .getComments(_currentPost.id)
-                                        .length;
-                                    return Transform.translate(
-                                      offset: Offset(-5, 0),
-                                      child: Text('$count'),
-                                    );
-                                  },
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      CupertinoIcons.chat_bubble,
+                                      size: 18,
+                                      color: context.textSecondary,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Consumer<CommentProvider>(
+                                      builder: (context, cp, _) {
+                                        final count = cp
+                                            .getComments(_currentPost.id)
+                                            .length;
+                                        return Text(
+                                          '$count',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: context.textSecondary,
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
-                            IconButton(
-                              onPressed: () {
+                            const SizedBox(width: 14),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
                                 final teamColor =
                                     context
                                         .read<TeamProvider>()
@@ -858,7 +775,17 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                   accentColor: teamColor,
                                 );
                               },
-                              icon: const Icon(Icons.ios_share_rounded),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                  vertical: 4,
+                                ),
+                                child: Icon(
+                                  Icons.ios_share_rounded,
+                                  size: 19,
+                                  color: context.textSecondary,
+                                ),
+                              ),
                             ),
                             const Spacer(),
                             Builder(
@@ -872,18 +799,11 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                         .selectedTeam
                                         ?.color ??
                                     BUTTON;
-                                return IconButton(
-                                  onPressed: () async {
+                                return GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () async {
                                     if (currentUserId == null) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        const SnackBar(
-                                          content: Text(
-                                            '로그인 후 게시물을 저장할 수 있습니다.',
-                                          ),
-                                        ),
-                                      );
+                                      LiquidGlassToast.show(context, '로그인 후 게시물을 저장할 수 있습니다.');
                                       return;
                                     }
                                     try {
@@ -893,34 +813,30 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                             userId: currentUserId,
                                           );
                                       if (!context.mounted) return;
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            nowSaved
+                                      LiquidGlassToast.show(context, nowSaved
                                                 ? '저장함에 게시물을 담았어요!'
-                                                : '저장에서 해제되었습니다.',
-                                          ),
-                                          duration: const Duration(
+                                                : '저장에서 해제되었습니다.', duration: const Duration(
                                             milliseconds: 1400,
-                                          ),
-                                        ),
-                                      );
+                                          ));
                                     } catch (e) {
                                       if (!context.mounted) return;
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(content: Text('저장 처리 실패: $e')),
-                                      );
+                                      LiquidGlassToast.show(context, '저장 처리 실패: $e');
                                     }
                                   },
-                                  icon: Icon(
-                                    isSaved
-                                        ? Icons.bookmark_rounded
-                                        : Icons.bookmark_border_rounded,
-                                    color: isSaved ? accentColor : null,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                      vertical: 4,
+                                    ),
+                                    child: Icon(
+                                      isSaved
+                                          ? Icons.bookmark_rounded
+                                          : Icons.bookmark_border_rounded,
+                                      size: 20,
+                                      color: isSaved
+                                          ? context.readableColor(accentColor)
+                                          : context.textSecondary,
+                                    ),
                                   ),
                                 );
                               },
@@ -929,97 +845,151 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                         );
                       },
                     ),
-                    if (_currentPost.mediaUrls.isNotEmpty)
-                      Builder(
-                        builder: (context) {
-                          int videoCount = 0;
-                          int imageCount = 0;
-
-                          for (
-                            int i = 0;
-                            i < _currentPost.mediaUrls.length;
-                            i++
-                          ) {
-                            if (MediaUtils.isVideoFromPost(_currentPost, i)) {
-                              videoCount++;
-                            } else {
-                              imageCount++;
-                            }
-                          }
-
-                          String mediaText;
-                          if (videoCount > 0 && imageCount > 0) {
-                            mediaText = '이미지 $imageCount개, 동영상 $videoCount개';
-                          } else if (videoCount > 0) {
-                            mediaText = '$videoCount개의 동영상';
-                          } else {
-                            mediaText = '$imageCount개의 이미지';
-                          }
-
-                          return Text(
-                            mediaText,
-                            style: TextStyle(
-                              color: GRAYSCALE_LABEL_500,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          );
-                        },
-                      ),
-                    SizedBox(height: 10),
-                    Consumer<CommentProvider>(
-                      builder: (context, cp, _) {
-                        final count = cp.getComments(_currentPost.id).length;
-                        return Text(
-                          '$count개의 댓글',
-                          style: TextStyle(fontWeight: FontWeight.w500),
-                        );
-                      },
-                    ),
-                    SizedBox(height: 10),
-                    Consumer<CommentProvider>(
-                      builder: (context, commentProvider, child) {
-                        final comments = commentProvider.getComments(
-                          _currentPost.id,
-                        );
-                        if (comments.isEmpty) {
-                          return Center(child: Text('댓글이 없습니다.'));
-                        }
-
-                        // 댓글과 답글을 구분
-                        final parentComments = comments
-                            .where((c) => c.reComments.isEmpty)
-                            .toList();
-                        final replyComments = comments
-                            .where((c) => c.reComments.isNotEmpty)
-                            .toList();
-                        return ListView.builder(
-                          shrinkWrap: true,
-                          physics: NeverScrollableScrollPhysics(),
-
-                          itemCount: parentComments.length,
-                          itemBuilder: (context, index) {
-                            final c = parentComments[index];
-                            final replies = replyComments
-                                .where((r) => r.reComments == c.id)
-                                .toList();
-                            return _commentsWidgets(
-                              c,
-                              replies,
-                              currentUserId,
-                              commentProvider,
-                              context,
-                            );
-                          },
-                        );
-                      },
-                    ),
                   ],
                 ),
               ),
             ),
-          ),
+            const SizedBox(height: 12),
+            // 독립 에디토리얼 댓글 카드
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: context.cardColor,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: context.borderColor),
+                boxShadow: [
+                  BoxShadow(
+                    color: BLACK.withValues(alpha: 0.04),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Consumer<CommentProvider>(
+                builder: (context, commentProvider, child) {
+                  final comments = commentProvider.getComments(
+                    _currentPost.id,
+                  );
+                  final readableTeam = context.readableColor(selectedColor);
+                  final isDark = context.isDarkMode;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            '댓글',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: context.textPrimary,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: selectedColor.withValues(
+                                alpha: isDark ? 0.24 : 0.09,
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${comments.length}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: readableTeam,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      if (comments.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 22),
+                          child: Center(
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: context.surfaceAltColor,
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
+                                  child: Icon(
+                                    CupertinoIcons.chat_bubble,
+                                    size: 20,
+                                    color: context.textMuted,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  '아직 첫 댓글이 없어요',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: context.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '응원 한마디를 가볍게 남겨보세요.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: context.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else ...[
+                        () {
+                          final parentComments = comments
+                              .where((c) => c.reComments.isEmpty)
+                              .toList();
+                          final replyComments = comments
+                              .where((c) => c.reComments.isNotEmpty)
+                              .toList();
+                          return ListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: parentComments.length,
+                            itemBuilder: (context, index) {
+                              final c = parentComments[index];
+                              final replies = replyComments
+                                  .where((r) => r.reComments == c.id)
+                                  .toList();
+                              return _commentsWidgets(
+                                c,
+                                replies,
+                                currentUserId,
+                                commentProvider,
+                                context,
+                              );
+                            },
+                          );
+                        }(),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
         ),
+      ),
+      ),
       ),
       bottomNavigationBar: AnimatedPadding(
         padding: EdgeInsets.only(
@@ -1027,102 +997,236 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
         ),
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOut,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    focusNode: _commentFocusNode,
-                    controller: _commentsController,
-                    cursorColor: BUTTON,
-                    cursorHeight: 18,
-                    minLines: 1,
-                    maxLines: 3,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: TextInputAction.newline,
-                    enableIMEPersonalizedLearning: true,
-                    style: TextStyle(decoration: TextDecoration.none),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 10,
-                      ),
-                      labelText: _replyParentId == null
-                          ? '댓글을 입력해주세요'
-                          : (_replyToUserName != null
-                                ? '${_replyToUserName}님에게 답글'
-                                : '답글을 입력하세요'),
-                      labelStyle: TextStyle(color: Colors.grey, fontSize: 13),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: GRAYSCALE_LABEL_400),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: GRAYSCALE_LABEL_400),
+        child: Builder(
+          builder: (context) {
+            final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+            final bottomInset = MediaQuery.of(context).padding.bottom;
+            final bottomPad = keyboardOpen
+                ? 8.0
+                : (bottomInset > 0
+                      ? (bottomInset * 0.45).clamp(12.0, 18.0)
+                      : 12.0);
+            return Padding(
+              padding: EdgeInsets.fromLTRB(14, 0, 14, bottomPad),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_replyParentId != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: LiquidGlassSurface(
+                        borderRadius: 999,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _replyToUserName != null
+                                    ? '@$_replyToUserName님에게 답글 작성 중'
+                                    : '답글 작성 중',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.readableColor(selectedColor),
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setState(() {
+                                _replyParentId = null;
+                                _replyToUserName = null;
+                                _replyToUserId = null;
+                              }),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: context.readableColor(selectedColor),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                SizedBox(width: 10),
-                GestureDetector(
-                  onTap: () async {
-                    final text = _commentsController.text.trim();
-                    if (text.isEmpty) return;
-                    final currentUser = FirebaseAuth.instance.currentUser!;
-                    final comment = CommentModel(
-                      id: '', // Firestore에서 자동생성
-                      postId: _currentPost.id,
-                      userId: currentUser.uid,
-                      userName: currentUser.displayName ?? '익명',
-                      text: text,
-                      reComments: _replyParentId ?? '',
-                      createdAt: DateTime.now(),
-                      likesCount: 0,
-                    );
-                    await context.read<CommentProvider>().addCommentAndNotify(
-                      postId: _currentPost.id,
-                      comment: comment,
-                      currentUserId: currentUser.uid,
-                      postOwnerId: _currentPost.userId,
-                      parentCommentOwnerId: _replyParentId == null
-                          ? null
-                          : _replyToUserId,
-                    );
-                    if (!mounted) return;
-                    _commentsController.clear();
-                    setState(() {
-                      _replyParentId = null;
-                      _replyToUserName = null;
-                      _replyToUserId = null;
-                    });
-                    // 전송 후에도 맨 아래로 스크롤
-                    // Future.delayed(const Duration(milliseconds: 80), () {
-                    //   if (!_scrollController.hasClients) return;
-                    //   _scrollController.animateTo(
-                    //     _scrollController.position.maxScrollExtent,
-                    //     duration: const Duration(milliseconds: 250),
-                    //     curve: Curves.easeOut,
-                    //   );
-                    // });
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-                    decoration: BoxDecoration(
-                      color: BUTTON,
-                      borderRadius: BorderRadius.circular(50),
+                  LiquidGlassSurface(
+                    borderRadius: 28,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+                    border: Border.all(
+                      color: _hasCommentText
+                          ? selectedColor.withValues(alpha: 0.55)
+                          : WHITE.withValues(
+                              alpha: context.isDarkMode ? 0.26 : 0.65,
+                            ),
+                      width: 1.0,
                     ),
-                    child: Icon(Icons.send, color: WHITE),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            focusNode: _commentFocusNode,
+                            controller: _commentsController,
+                            cursorColor: context.readableColor(selectedColor),
+                            cursorHeight: 18,
+                            minLines: 1,
+                            maxLines: 4,
+                            keyboardType: TextInputType.multiline,
+                            textInputAction: TextInputAction.newline,
+                            enableIMEPersonalizedLearning: true,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.4,
+                              color: context.textPrimary,
+                              decoration: TextDecoration.none,
+                            ),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                              ),
+                              hintText: _replyParentId == null
+                                  ? '따뜻한 댓글을 남겨보세요'
+                                  : (_replyToUserName != null
+                                        ? '@$_replyToUserName님에게 답글'
+                                        : '답글을 입력하세요'),
+                              hintStyle: TextStyle(
+                                color: context.textMuted,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                              onTap: !_hasCommentText
+                                  ? null
+                                  : () async {
+                                      final text = _commentsController.text
+                                          .trim();
+                                      if (text.isEmpty) return;
+                                      HapticFeedback.lightImpact();
+                                      final currentUser =
+                                          FirebaseAuth.instance.currentUser!;
+                                      final comment = CommentModel(
+                                        id: '',
+                                        postId: _currentPost.id,
+                                        userId: currentUser.uid,
+                                        userName:
+                                            currentUser.displayName ?? '익명',
+                                        text: text,
+                                        reComments: _replyParentId ?? '',
+                                        createdAt: DateTime.now(),
+                                        likesCount: 0,
+                                      );
+                                      await context
+                                          .read<CommentProvider>()
+                                          .addCommentAndNotify(
+                                            postId: _currentPost.id,
+                                            comment: comment,
+                                            currentUserId: currentUser.uid,
+                                            postOwnerId: _currentPost.userId,
+                                            parentCommentOwnerId:
+                                                _replyParentId == null
+                                                ? null
+                                                : _replyToUserId,
+                                          );
+                                      if (!mounted) return;
+                                      _commentsController.clear();
+                                      setState(() {
+                                        _replyParentId = null;
+                                        _replyToUserName = null;
+                                        _replyToUserId = null;
+                                      });
+                                    },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                width: 34,
+                                height: 34,
+                                margin: const EdgeInsets.only(bottom: 1),
+                                decoration: BoxDecoration(
+                                  color: _hasCommentText
+                                      ? selectedColor
+                                      : (context.isDarkMode
+                                            ? WHITE.withValues(alpha: 0.16)
+                                            : const Color(0xFFCBD5E1)),
+                                  shape: BoxShape.circle,
+                                  boxShadow: _hasCommentText
+                                      ? [
+                                          BoxShadow(
+                                            color: selectedColor.withValues(
+                                              alpha: 0.28,
+                                            ),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_upward_rounded,
+                                  color: WHITE,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                );
+              },
             ),
-          ),
-        ),
       ),
+    );
+  }
+
+  Widget _buildCommentAvatar(String userId, double size) {
+    return Consumer<ProfileProvider>(
+      builder: (context, profileProvider, child) {
+        profileProvider.subscribeUserProfile(userId);
+        final url = profileProvider.userProfiles[userId];
+        return ClipOval(
+          child: Container(
+            width: size,
+            height: size,
+            color: context.surfaceAltColor,
+            child: (url != null && url.isNotEmpty)
+                ? CachedNetworkImage(
+                    imageUrl: url,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.cover,
+                    memCacheWidth: (size * 3).round(),
+                    memCacheHeight: (size * 3).round(),
+                    fadeInDuration: Duration.zero,
+                    fadeOutDuration: Duration.zero,
+                    useOldImageOnUrlChange: true,
+                    placeholder: (_, _) => Icon(
+                      Icons.person,
+                      color: context.textMuted,
+                      size: size * 0.56,
+                    ),
+                    errorWidget: (_, _, _) => Icon(
+                      Icons.person,
+                      color: context.textMuted,
+                      size: size * 0.56,
+                    ),
+                  )
+                : Icon(
+                    Icons.person,
+                    color: context.textMuted,
+                    size: size * 0.56,
+                  ),
+          ),
+        );
+      },
     );
   }
 
@@ -1133,62 +1237,66 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
     CommentProvider commentProvider,
     BuildContext context,
   ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildCommentAvatar(c.userId, 32),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Consumer<ProfileProvider>(
-                  builder: (context, profileProvider, child) {
-                    profileProvider.subscribeUserProfile(c.userId);
-
-                    final url = profileProvider.userProfiles[c.userId];
-                    return CircleAvatar(
-                      radius: 15,
-                      backgroundImage: url != null ? NetworkImage(url) : null,
-                      backgroundColor: GRAYSCALE_LABEL_300,
-                      child: url == null
-                          ? const Icon(
-                              Icons.person,
-                              color: Colors.black,
-                              size: 20,
-                            )
-                          : null,
-                    );
-                  },
-                ),
-                SizedBox(width: 10),
-                Consumer<ProfileProvider>(
-                  builder: (context, profileProvider, child) {
-                    profileProvider.subscribeUserProfile(c.userId);
-                    final nickname =
-                        profileProvider.userNicknames[c.userId] ?? c.userName;
-                    return Text(
-                      nickname,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    );
-                  },
-                ),
-                SizedBox(width: 20),
-                Consumer<CommentProvider>(
-                  builder: (context, commentProvider, _) {
-                    final updatedComment = commentProvider
-                        .getComments(_currentPost.id)
-                        .firstWhere(
-                          (comment) => comment.id == c.id,
-                          orElse: () => c,
-                        );
-                    final bool isLiked =
-                        currentUserId != null &&
-                        updatedComment.likedBy.contains(currentUserId);
-
-                    return Row(
-                      children: [
-                        IconButton(
-                          onPressed: currentUserId != null
+                // 닉네임 · 시간 + 우측 좋아요 / 더보기
+                Row(
+                  children: [
+                    Flexible(
+                      child: Consumer<ProfileProvider>(
+                        builder: (context, profileProvider, child) {
+                          profileProvider.subscribeUserProfile(c.userId);
+                          final nickname =
+                              profileProvider.userNicknames[c.userId] ??
+                              c.userName;
+                          return Text(
+                            nickname,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: context.textPrimary,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      timeAgo(c.createdAt),
+                      style: TextStyle(fontSize: 11, color: context.textMuted),
+                    ),
+                    const Spacer(),
+                    Consumer<CommentProvider>(
+                      builder: (context, commentProvider, _) {
+                        final updatedComment = commentProvider
+                            .getComments(_currentPost.id)
+                            .firstWhere(
+                              (comment) => comment.id == c.id,
+                              orElse: () => c,
+                            );
+                        final bool isLiked =
+                            currentUserId != null &&
+                            updatedComment.likedBy.contains(currentUserId);
+                        return SparkleLikeButton(
+                          isLiked: isLiked,
+                          count: updatedComment.likesCount ?? 0,
+                          iconSize: 15,
+                          fontSize: 11,
+                          hideZeroCount: true,
+                          burstRadius: 13.5,
+                          inactiveColor: context.textMuted,
+                          onTap: currentUserId != null
                               ? () => commentProvider.commentLikeAndNotify(
                                   commentId: c.id,
                                   comment: updatedComment,
@@ -1196,92 +1304,83 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                   commentOwnerId: c.userId,
                                 )
                               : null,
-                          icon: Icon(
-                            isLiked ? Icons.favorite : Icons.favorite_border,
-                            color: isLiked ? Colors.red : null,
-                            size: 20,
+                        );
+                      },
+                    ),
+                    if (currentUserId != null)
+                      PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        color: context.cardColor,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 6, top: 2, bottom: 2),
+                          child: Icon(
+                            Icons.more_horiz,
+                            size: 16,
+                            color: context.textMuted,
                           ),
                         ),
-                        Text('${updatedComment.likesCount}'),
-                      ],
-                    );
-                  },
-                ),
-                SizedBox(width: 5),
-
-                if (currentUserId != null)
-                  PopupMenuTheme(
-                    data: PopupMenuThemeData(color: BACKGROUND_COLOR),
-                    child: PopupMenuButton<String>(
-                      icon: Icon(Icons.more_horiz),
-                      onSelected: (value) async {
-                        if (value == 'delete') {
-                          showDialog(
-                            context: context,
-                            builder: (context) => ConfirmationDialog(
-                              title: '댓글 삭제',
-                              content: '댓글을 삭제 하시겠습니까?',
-                              onConfirm: () async {
-                                await commentProvider.deleteComment(c);
-                              },
-                            ),
-                          );
-                        } else if (value == 'report') {
-                          final reporter = FirebaseAuth.instance.currentUser;
-                          if (reporter == null) {
-                            toastification.show(
+                        onSelected: (value) async {
+                          if (value == 'delete') {
+                            showDialog(
                               context: context,
-                              type: ToastificationType.error,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('로그인이 필요합니다'),
-                            );
-                            return;
-                          }
-                          _showCommentReportDialog(
-                            context,
-                            c,
-                            commentProvider,
-                            currentUserId,
-                          );
-                        } else if (value == 'block') {
-                          final uid = FirebaseAuth.instance.currentUser?.uid;
-                          if (uid == null) return;
-                          final profileProvider = context
-                              .read<ProfileProvider>();
-                          final nickname =
-                              profileProvider.userNicknames[c.userId] ??
-                              c.userName;
-                          _showBlockConfirmDialog(
-                            context,
-                            nickname,
-                            c.userId,
-                            currentUserId,
-                          );
-                        }
-                      },
-                      itemBuilder: (context) {
-                        final isOwner = c.userId == currentUserId;
-                        if (isOwner) {
-                          return [
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text(
-                                '삭제하기',
-                                style: TextStyle(color: Colors.red),
+                              builder: (context) => ConfirmationDialog(
+                                title: '댓글 삭제',
+                                content: '댓글을 삭제 하시겠습니까?',
+                                onConfirm: () async {
+                                  await commentProvider.deleteCommentCascade(c);
+                                },
                               ),
-                            ),
-                          ];
-                        } else {
+                            );
+                          } else if (value == 'report') {
+                            final reporter = FirebaseAuth.instance.currentUser;
+                            if (reporter == null) {
+                              LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
+                              return;
+                            }
+                            _showCommentReportDialog(
+                              context,
+                              c,
+                              commentProvider,
+                              currentUserId,
+                            );
+                          } else if (value == 'block') {
+                            final uid = FirebaseAuth.instance.currentUser?.uid;
+                            if (uid == null) return;
+                            final profileProvider = context
+                                .read<ProfileProvider>();
+                            final nickname =
+                                profileProvider.userNicknames[c.userId] ??
+                                c.userName;
+                            _showBlockConfirmDialog(
+                              context,
+                              nickname,
+                              c.userId,
+                              currentUserId,
+                            );
+                          }
+                        },
+                        itemBuilder: (context) {
+                          final isOwner = c.userId == currentUserId;
+                          if (isOwner) {
+                            return const [
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text(
+                                  '삭제하기',
+                                  style: TextStyle(color: Colors.red),
+                                ),
+                              ),
+                            ];
+                          }
                           return [
                             PopupMenuItem(
                               value: 'report',
                               child: Text(
                                 '신고하기',
-                                style: TextStyle(color: Colors.black),
+                                style: TextStyle(color: context.textPrimary),
                               ),
                             ),
-                            PopupMenuItem(
+                            const PopupMenuItem(
                               value: 'block',
                               child: Text(
                                 '사용자 차단',
@@ -1289,30 +1388,25 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                               ),
                             ),
                           ];
-                        }
-                      },
-                    ),
-                  ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: 40.0),
-              child: Transform.translate(
-                offset: Offset(0, -10),
-                child: Text(
-                  c.text,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
+                        },
+                      ),
+                  ],
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: 0.0),
-              child: Transform.translate(
-                offset: Offset(0, -5),
-                child: Column(
+                const SizedBox(height: 3),
+                Text(
+                  c.text,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.45,
+                    color: context.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Row(
                   children: [
-                    TextButton(
-                      onPressed: () {
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
                         final profileProvider = context.read<ProfileProvider>();
                         final nickname =
                             profileProvider.userNicknames[c.userId] ??
@@ -1324,45 +1418,49 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                         });
                         _commentFocusNode.requestFocus();
                       },
-                      child: Text(
-                        '답글달기',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: GRAYSCALE_LABEL_500,
-                          fontWeight: FontWeight.bold,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(
+                          '답글 달기',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: context.textMuted,
+                          ),
                         ),
                       ),
                     ),
                     if (replies.isNotEmpty) ...[
-                      SizedBox(width: 10),
-                      TextButton(
-                        onPressed: () {
+                      const SizedBox(width: 14),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
                           setState(() {
                             _replyVisibility[c.id] =
                                 !(_replyVisibility[c.id] ?? true);
                           });
                         },
-                        child: Transform.translate(
-                          offset: Offset(15, -15),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 (_replyVisibility[c.id] ?? true)
-                                    ? Icons.keyboard_arrow_down
-                                    : Icons.keyboard_arrow_right,
-                                size: 16,
-                                color: GRAYSCALE_LABEL_500,
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.keyboard_arrow_down_rounded,
+                                size: 15,
+                                color: context.textMuted,
                               ),
-                              SizedBox(width: 4),
+                              const SizedBox(width: 2),
                               Text(
                                 (_replyVisibility[c.id] ?? true)
                                     ? '답글 숨기기'
-                                    : '답글${replies.length}개 보기',
+                                    : '답글 ${replies.length}개 보기',
                                 style: TextStyle(
-                                  fontSize: 14,
-                                  color: GRAYSCALE_LABEL_500,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ],
@@ -1372,253 +1470,250 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                     ],
                   ],
                 ),
-              ),
-            ),
-          ],
-        ),
-        // 답글들
-        if (replies.isNotEmpty && (_replyVisibility[c.id] ?? true))
-          AnimatedContainer(
-            duration: Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-            margin: EdgeInsets.only(top: 10),
-            child: Column(
-              children: replies
-                  .map(
-                    (reply) =>
-                        _buildReply(reply, commentProvider, currentUserId, 1),
-                  )
-                  .toList(),
+                // 답글 목록 (YouTube · Instagram 스타일: 1단 고정 들여쓰기 + @멘션 표시)
+                if (replies.isNotEmpty && (_replyVisibility[c.id] ?? true))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Column(
+                      children: () {
+                        final all = commentProvider.getComments(
+                          _currentPost.id,
+                        );
+                        final List<CommentModel> flatReplies = [];
+                        void collectDescendants(String parentId) {
+                          final children = all
+                              .where((r) => r.reComments == parentId)
+                              .toList();
+                          for (final child in children) {
+                            flatReplies.add(child);
+                            collectDescendants(child.id);
+                          }
+                        }
+
+                        collectDescendants(c.id);
+
+                        final commentById = {
+                          c.id: c,
+                          for (final r in flatReplies) r.id: r,
+                        };
+
+                        return flatReplies.map((reply) {
+                          final parent = commentById[reply.reComments];
+                          final showMention =
+                              parent != null && parent.id != c.id;
+                          return _buildReply(
+                            reply,
+                            commentProvider,
+                            currentUserId,
+                            mentionUserId: showMention ? parent.userId : null,
+                            mentionFallbackName: showMention
+                                ? parent.userName
+                                : null,
+                          );
+                        }).toList();
+                      }(),
+                    ),
+                  ),
+              ],
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildReply(
     CommentModel reply,
     CommentProvider commentProvider,
-    String? currentUserId,
-    int depth,
-  ) {
+    String? currentUserId, {
+    String? mentionUserId,
+    String? mentionFallbackName,
+  }) {
     final bool isOwner = currentUserId != null && reply.userId == currentUserId;
-    final int effectiveDepth = depth > 4 ? 4 : depth;
-    final double leftPadding = effectiveDepth * 20.0;
+    final teamColor =
+        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final readableTeam = context.readableColor(teamColor);
 
     return KeyedSubtree(
       key: ValueKey(reply.id),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(width: leftPadding),
-              Container(
-                width: 24,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(width: 2, height: 28, color: GRAYSCALE_LABEL_300),
-                    Container(width: 18, height: 2, color: GRAYSCALE_LABEL_300),
-                  ],
-                ),
-              ),
-              SizedBox(width: 4),
-              Consumer<ProfileProvider>(
-                builder: (context, profileProvider, child) {
-                  profileProvider.subscribeUserProfile(reply.userId);
-                  final url = profileProvider.userProfiles[reply.userId];
-                  return CircleAvatar(
-                    radius: 12,
-                    backgroundImage: url != null ? NetworkImage(url) : null,
-                    backgroundColor: GRAYSCALE_LABEL_300,
-                    child: url == null
-                        ? const Icon(
-                            Icons.person,
-                            color: Colors.black,
-                            size: 16,
-                          )
-                        : null,
-                  );
-                },
-              ),
-              SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            reply.userName,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Consumer<CommentProvider>(
-                          builder: (context, commentProvider, _) {
-                            final updatedReply = commentProvider
-                                .getComments(_currentPost.id)
-                                .firstWhere(
-                                  (comment) => comment.id == reply.id,
-                                  orElse: () => reply,
-                                );
-                            final bool isLiked =
-                                currentUserId != null &&
-                                updatedReply.likedBy.contains(currentUserId);
-
-                            return Transform.translate(
-                              offset: Offset(0, -10),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    onPressed: currentUserId != null
-                                        ? () => commentProvider
-                                              .commentLikeAndNotify(
-                                                commentId: reply.id,
-                                                comment: updatedReply,
-                                                currentUserId: currentUserId,
-                                                commentOwnerId: reply.userId,
-                                              )
-                                        : null,
-                                    icon: Icon(
-                                      isLiked
-                                          ? Icons.favorite
-                                          : Icons.favorite_border,
-                                      color: isLiked ? Colors.red : null,
-                                    ),
-                                  ),
-                                  SizedBox(width: 2),
-                                  Text(
-                                    '${updatedReply.likesCount}',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
-                                  SizedBox(width: 5),
-                                  Visibility(
-                                    visible: isOwner,
-                                    maintainSize: true,
-                                    maintainAnimation: true,
-                                    maintainState: true,
-                                    child: PopupMenuTheme(
-                                      data: PopupMenuThemeData(
-                                        color: BACKGROUND_COLOR,
-                                      ),
-                                      child: PopupMenuButton<String>(
-                                        icon: Icon(Icons.more_horiz, size: 16),
-                                        onSelected: (value) async {
-                                          showDialog(
-                                            context: context,
-                                            builder: (context) =>
-                                                ConfirmationDialog(
-                                                  title: '답글 삭제',
-                                                  content: '답글을 삭제 하시겠습니까?',
-                                                  onConfirm: () async {
-                                                    await commentProvider
-                                                        .deleteCommentCascade(
-                                                          reply,
-                                                        );
-                                                    if (!mounted) return;
-                                                  },
-                                                ),
-                                          );
-                                        },
-                                        itemBuilder: (context) => const [
-                                          PopupMenuItem(
-                                            value: 'delete',
-                                            child: Text(
-                                              '삭제하기',
-                                              style: TextStyle(
-                                                color: Colors.red,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildCommentAvatar(reply.userId, 26),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Consumer<ProfileProvider>(
+                          builder: (context, profileProvider, child) {
+                            profileProvider.subscribeUserProfile(reply.userId);
+                            final nickname =
+                                profileProvider.userNicknames[reply.userId] ??
+                                reply.userName;
+                            return Text(
+                              nickname,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: context.textPrimary,
                               ),
                             );
                           },
                         ),
-                      ],
-                    ),
-                    Transform.translate(
-                      offset: Offset(0, -20),
-                      child: Text(
-                        reply.text,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        timeAgo(reply.createdAt),
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
+                          fontSize: 10.5,
+                          color: context.textMuted,
                         ),
                       ),
-                    ),
-                    Transform.translate(
-                      offset: Offset(0, -20),
-                      child: TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _replyParentId = reply.id;
-                            _replyToUserName = reply.userName;
-                            _replyToUserId = reply.userId;
-                          });
-                          _commentFocusNode.requestFocus();
+                      const Spacer(),
+                      Consumer<CommentProvider>(
+                        builder: (context, commentProvider, _) {
+                          final updatedReply = commentProvider
+                              .getComments(_currentPost.id)
+                              .firstWhere(
+                                (comment) => comment.id == reply.id,
+                                orElse: () => reply,
+                              );
+                          final bool isLiked =
+                              currentUserId != null &&
+                              updatedReply.likedBy.contains(currentUserId);
+                          return SparkleLikeButton(
+                            isLiked: isLiked,
+                            count: updatedReply.likesCount ?? 0,
+                            iconSize: 14,
+                            fontSize: 10.5,
+                            hideZeroCount: true,
+                            burstRadius: 12.5,
+                            inactiveColor: context.textMuted,
+                            onTap: currentUserId != null
+                                ? () => commentProvider.commentLikeAndNotify(
+                                    commentId: reply.id,
+                                    comment: updatedReply,
+                                    currentUserId: currentUserId,
+                                    commentOwnerId: reply.userId,
+                                  )
+                                : null,
+                          );
                         },
-                        child: Text(
-                          '답글달기',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: GRAYSCALE_LABEL_500,
-                            fontWeight: FontWeight.bold,
+                      ),
+                      if (isOwner)
+                        PopupMenuButton<String>(
+                          padding: EdgeInsets.zero,
+                          color: context.cardColor,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 6, top: 2, bottom: 2),
+                            child: Icon(
+                              Icons.more_horiz,
+                              size: 15,
+                              color: context.textMuted,
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Builder(
-            builder: (context) {
-              final all = commentProvider.getComments(_currentPost.id);
-              final childReplies = all
-                  .where((c) => c.reComments == reply.id)
-                  .toList();
-              if (childReplies.isEmpty) return SizedBox(height: 8);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_replyVisibility[reply.id] ?? true)
-                    AnimatedContainer(
-                      duration: Duration(milliseconds: 300),
-                      curve: Curves.easeInOut,
-                      child: Column(
-                        children: childReplies
-                            .map(
-                              (child) => _buildReply(
-                                child,
-                                commentProvider,
-                                currentUserId,
-                                depth + 1,
+                          onSelected: (value) async {
+                            showDialog(
+                              context: context,
+                              builder: (context) => ConfirmationDialog(
+                                title: '답글 삭제',
+                                content: '답글을 삭제 하시겠습니까?',
+                                onConfirm: () async {
+                                  await commentProvider.deleteCommentCascade(
+                                    reply,
+                                  );
+                                  if (!mounted) return;
+                                },
                               ),
-                            )
-                            .toList(),
+                            );
+                          },
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(
+                                '삭제하기',
+                                style: TextStyle(
+                                  color: Colors.red,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Consumer<ProfileProvider>(
+                    builder: (context, profileProvider, _) {
+                      String? mentionName;
+                      if (mentionUserId != null) {
+                        profileProvider.subscribeUserProfile(mentionUserId);
+                        mentionName =
+                            profileProvider.userNicknames[mentionUserId] ??
+                            mentionFallbackName;
+                      }
+                      return Text.rich(
+                        TextSpan(
+                          children: [
+                            if (mentionName != null && mentionName.isNotEmpty)
+                              TextSpan(
+                                text: '@$mentionName ',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: readableTeam,
+                                ),
+                              ),
+                            TextSpan(
+                              text: reply.text,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.42,
+                                color: context.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      final profileProvider = context.read<ProfileProvider>();
+                      final nickname =
+                          profileProvider.userNicknames[reply.userId] ??
+                          reply.userName;
+                      setState(() {
+                        _replyParentId = reply.id;
+                        _replyToUserName = nickname;
+                        _replyToUserId = reply.userId;
+                      });
+                      _commentFocusNode.requestFocus();
+                    },
+                    child: Text(
+                      '답글 달기',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: context.textMuted,
                       ),
                     ),
+                  ),
                 ],
-              );
-            },
-          ),
-        ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1714,23 +1809,11 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                           try {
                             await feedProvider.deletePost(_currentPost);
                             if (!mounted) return;
-                            toastification.show(
-                              context: pageContext,
-                              type: ToastificationType.success,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: const Duration(seconds: 2),
-                              title: const Text('게시물을 삭제했습니다'),
-                            );
+                            LiquidGlassToast.show(pageContext, '게시물을 삭제했습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
                             Navigator.of(pageContext).pop();
                           } catch (_) {
                             if (!mounted) return;
-                            toastification.show(
-                              context: pageContext,
-                              type: ToastificationType.error,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: const Duration(seconds: 2),
-                              title: const Text('게시물 삭제에 실패했습니다'),
-                            );
+                            LiquidGlassToast.show(pageContext, '게시물 삭제에 실패했습니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
                           }
                         },
                       ),
@@ -1769,13 +1852,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                   onTap: () {
                     final reporter = FirebaseAuth.instance.currentUser;
                     if (reporter == null) {
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.error,
-                        alignment: Alignment.bottomCenter,
-                        autoCloseDuration: Duration(seconds: 2),
-                        title: Text('로그인이 필요합니다'),
-                      );
+                      LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                       return;
                     }
                     Navigator.pop(context); // 바텀시트 닫기
@@ -2014,13 +2091,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                             final user = FirebaseAuth.instance.currentUser;
                             if (user == null) {
                               Navigator.pop(context);
-                              toastification.show(
-                                context: context,
-                                type: ToastificationType.error,
-                                alignment: Alignment.bottomCenter,
-                                autoCloseDuration: Duration(seconds: 2),
-                                title: Text('로그인이 필요합니다'),
-                              );
+                              LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                               return;
                             }
 
@@ -2033,22 +2104,10 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
 
                             if (!mounted) return;
                             Navigator.pop(context);
-                            toastification.show(
-                              context: context,
-                              type: ToastificationType.success,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('신고가 접수되었습니다'),
-                            );
+                            LiquidGlassToast.show(context, '신고가 접수되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                           } catch (e) {
                             Navigator.pop(context);
-                            toastification.show(
-                              context: context,
-                              type: ToastificationType.error,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: Duration(seconds: 2),
-                              title: Text('신고 중 오류가 발생했습니다'),
-                            );
+                            LiquidGlassToast.show(context, '신고 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                           }
                         },
                         child: Container(
@@ -2204,13 +2263,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                         if (!mounted) return;
                         Navigator.pop(context); // 피드 상세 페이지 닫기
                         if (!mounted) return;
-                        toastification.show(
-                          context: context,
-                          type: ToastificationType.success,
-                          alignment: Alignment.bottomCenter,
-                          autoCloseDuration: Duration(seconds: 2),
-                          title: Text('${userNickName}님을 차단했습니다'),
-                        );
+                        LiquidGlassToast.show(context, '${userNickName}님을 차단했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                       },
                       child: Container(
                         padding: EdgeInsets.symmetric(vertical: 14),
@@ -2397,13 +2450,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                 final user = FirebaseAuth.instance.currentUser;
                 if (user == null) {
                   if (!mounted) return;
-                  toastification.show(
-                    context: context,
-                    type: ToastificationType.error,
-                    alignment: Alignment.bottomCenter,
-                    autoCloseDuration: Duration(seconds: 2),
-                    title: Text('로그인이 필요합니다'),
-                  );
+                  LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
 
                   return;
                 }
@@ -2417,23 +2464,11 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
 
                 if (!mounted) return;
                 Navigator.pop(context);
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.success,
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: Duration(seconds: 2),
-                  title: Text('신고가 접수되었습니다'),
-                );
+                LiquidGlassToast.show(context, '신고가 접수되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
               } catch (e) {
                 if (!mounted) return;
                 Navigator.pop(context);
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.error,
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: Duration(seconds: 2),
-                  title: Text('신고 중 오류가 발생했습니다'),
-                );
+                LiquidGlassToast.show(context, '신고 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
               }
             },
             child: Text('신고하기', style: TextStyle(color: Colors.red)),
