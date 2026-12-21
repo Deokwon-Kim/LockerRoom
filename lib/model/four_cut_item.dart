@@ -51,18 +51,18 @@ class FourCutItem {
     if (teamName.isNotEmpty && opponentName.isNotEmpty) {
       return '$teamName vs $opponentName';
     }
-    if (teamName.isNotEmpty) return '$teamName 야구네컷';
-    return '나의 야구네컷';
+    if (teamName.isNotEmpty) return '$teamName inning film';
+    return '나의 inning film';
   }
 
   String get layoutDisplayLabel => switch (layout) {
-    'strip1x3' => '3컷 슬림',
-    'strip' => '2×6 스트립',
-    'grid' => '4×6 정석',
-    'grid2x3' => '6컷 세로',
+    'strip1x3' => '1×3 스트립',
+    'strip' => '1×4 스트립',
+    'grid' => '2×2 그리드',
+    'grid2x3' => '2×3 그리드',
     'landscape2x2' => '가로 2×2',
-    'landscape1plus3' => '비대칭 4컷',
-    _ => '야구네컷',
+    'landscape1plus3' => '가로 1+3',
+    _ => 'inning film',
   };
 
   factory FourCutItem.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {

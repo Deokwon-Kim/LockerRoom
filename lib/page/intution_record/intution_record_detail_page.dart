@@ -28,7 +28,7 @@ import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:lockerroom/widgets/stadium_receipt_card.dart';
 import 'package:lockerroom/widgets/team_wordmark.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class IntutionRecordDetailPage extends StatefulWidget {
   final AttendanceModel? attendanceModel;
@@ -268,22 +268,10 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
     );
     if (!mounted) return;
     if (ok) {
-      toastification.show(
-        context: context,
-        alignment: Alignment.bottomCenter,
-        type: ToastificationType.success,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('직관기록이 삭제되었습니다'),
-      );
+      LiquidGlassToast.show(context, '직관기록이 삭제되었습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
       Navigator.of(context).pop(true);
     } else {
-      toastification.show(
-        context: context,
-        alignment: Alignment.bottomCenter,
-        type: ToastificationType.error,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('직관기록 삭제에 실패했습니다'),
-      );
+      LiquidGlassToast.show(context, '직관기록 삭제에 실패했습니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 
@@ -314,21 +302,9 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
     }
 
     if (scannedSeat.isNotEmpty || scannedPrice > 0) {
-      toastification.show(
-        context: context,
-        alignment: Alignment.bottomCenter,
-        type: ToastificationType.success,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('티켓에서 좌석·금액 정보를 불러왔습니다'),
-      );
+      LiquidGlassToast.show(context, '티켓에서 좌석·금액 정보를 불러왔습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
     } else {
-      toastification.show(
-        context: context,
-        alignment: Alignment.bottomCenter,
-        type: ToastificationType.warning,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('티켓에서 좌석·금액을 인식하지 못했습니다. 직접 입력해 주세요.'),
-      );
+      LiquidGlassToast.show(context, '티켓에서 좌석·금액을 인식하지 못했습니다. 직접 입력해 주세요.', type: LiquidGlassToastType.warning, duration: const Duration(seconds: 2));
     }
   }
 
@@ -356,13 +332,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
     final oppScoreText = _oppTeamScore.text.trim();
 
     if (myScoreText.isEmpty || oppScoreText.isEmpty) {
-      toastification.show(
-        context: context,
-        alignment: Alignment.bottomCenter,
-        type: ToastificationType.error,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('점수를 입력해주세요'),
-      );
+      LiquidGlassToast.show(context, '점수를 입력해주세요', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
       return;
     }
 
@@ -370,13 +340,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
     final oppScore = int.tryParse(oppScoreText);
 
     if (myScore == null || oppScore == null) {
-      toastification.show(
-        context: context,
-        alignment: Alignment.bottomCenter,
-        type: ToastificationType.error,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('점수를 입력해주세요'),
-      );
+      LiquidGlassToast.show(context, '점수를 입력해주세요', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
       return;
     }
 
@@ -408,22 +372,10 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
 
     if (!mounted) return;
     if (success) {
-      toastification.show(
-        context: context,
-        alignment: Alignment.bottomCenter,
-        type: ToastificationType.success,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('직관기록이 수정되었습니다'),
-      );
+      LiquidGlassToast.show(context, '직관기록이 수정되었습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
       Navigator.of(context).pop(true);
     } else {
-      toastification.show(
-        context: context,
-        alignment: Alignment.bottomCenter,
-        type: ToastificationType.error,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('직관기록 수정실패'),
-      );
+      LiquidGlassToast.show(context, '직관기록 수정실패', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 
@@ -473,13 +425,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
         .read<IntutionRecordProvider>()
         .shareAttendanceToFeed(attendance);
     if (!mounted) return;
-    toastification.show(
-      context: context,
-      alignment: Alignment.bottomCenter,
-      type: ok ? ToastificationType.success : ToastificationType.error,
-      autoCloseDuration: const Duration(seconds: 2),
-      title: Text(ok ? '피드에 직관 인증을 공유했어요!' : '피드 공유에 실패했습니다'),
-    );
+    LiquidGlassToast.show(context, ok ? '피드에 직관 인증을 공유했어요!' : '피드 공유에 실패했습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
   }
 
   Future<void> _saveFourCutImageToGallery(String imageUrl) async {
@@ -495,22 +441,10 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
       await file.writeAsBytes(resp.bodyBytes);
       await Gal.putImage(file.path);
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('네컷 이미지를 갤러리에 저장했어요!'),
-      );
+      LiquidGlassToast.show(context, '네컷 이미지를 갤러리에 저장했어요!', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
     } catch (e) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('이미지 저장에 실패했습니다'),
-      );
+      LiquidGlassToast.show(context, '이미지 저장에 실패했습니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     }
   }
 
@@ -615,9 +549,9 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
                       GestureDetector(
                         onTap: () => showIluWatermarkShareSheet(
                           context: context,
-                          watermarkSubtitle: '1루부터 홈까지 · ILU 네컷스튜디오',
+                          watermarkSubtitle: '1루부터 홈까지 · inning film',
                           shareText:
-                              '📸 ${attendance.date} ${attendance.myTeam} vs ${attendance.oppTeam ?? ''} 야구네컷 #ILU',
+                              '${attendance.date} ${attendance.myTeam} vs ${attendance.oppTeam ?? ''} inning film #inningfilm',
                           shareContent: Container(
                             color: Colors.white,
                             padding: const EdgeInsets.all(14),
@@ -1574,12 +1508,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
       });
     } catch (_) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('댓글 등록에 실패했습니다'),
-      );
+      LiquidGlassToast.show(context, '댓글 등록에 실패했습니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     } finally {
       if (mounted) setState(() => _isSendingComment = false);
     }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 /// 야구네컷 프레임 비율 맞춤 가이드 카메라 페이지
 class FourCutCameraGuidePage extends StatefulWidget {
@@ -43,6 +44,7 @@ class _FourCutCameraGuidePageState extends State<FourCutCameraGuidePage>
   bool _showSilhouette = true;
   bool _autoSequence = false;
   bool _capturing = false;
+  bool _isApplyingToFrame = false;
   int? _countdown;
   Timer? _countdownTimer;
 
@@ -201,7 +203,7 @@ class _FourCutCameraGuidePageState extends State<FourCutCameraGuidePage>
       case FourCutLayout.strip1x3:
         return '4 : 3 와이드 컷';
       case FourCutLayout.strip:
-        return '4 : 3 정석 네컷';
+        return '4 : 3 네컷';
       case FourCutLayout.grid:
         return '3 : 4 세로 인물 컷';
       case FourCutLayout.grid2x3:
@@ -260,7 +262,13 @@ class _FourCutCameraGuidePageState extends State<FourCutCameraGuidePage>
 
   Future<bool> _captureCurrentSlot() async {
     final ctrl = _controller;
-    if (ctrl == null || !ctrl.value.isInitialized || _capturing) return false;
+    if (ctrl == null ||
+        !ctrl.value.isInitialized ||
+        _capturing ||
+        _isApplyingToFrame) {
+      return false;
+    }
+    final wasIncompleteBefore = _photos.any((f) => f == null);
     setState(() => _capturing = true);
     try {
       final raw = await ctrl.takePicture();
@@ -273,9 +281,16 @@ class _FourCutCameraGuidePageState extends State<FourCutCameraGuidePage>
         mirrorHorizontal: isFront,
       );
       if (!mounted) return false;
+      final updatedPhotos = List<File?>.from(_photos);
+      updatedPhotos[_activeIdx] = cropped;
+      final allFilledNow = updatedPhotos.every((f) => f != null);
+      final shouldAutoApply = wasIncompleteBefore && allFilledNow;
+
       setState(() {
         _photos[_activeIdx] = cropped;
-        if (!_autoSequence) {
+        if (shouldAutoApply) {
+          _isApplyingToFrame = true;
+        } else if (!_autoSequence) {
           final nextEmpty = _findNextEmptyAfter(_activeIdx);
           if (nextEmpty != null) {
             _activeIdx = nextEmpty;
@@ -284,12 +299,17 @@ class _FourCutCameraGuidePageState extends State<FourCutCameraGuidePage>
           }
         }
       });
+
+      if (shouldAutoApply) {
+        await Future.delayed(const Duration(milliseconds: 650));
+        if (mounted) {
+          Navigator.pop(context, _photos);
+        }
+      }
       return true;
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('촬영에 실패했습니다: $e')),
-        );
+        LiquidGlassToast.show(context, '촬영에 실패했습니다: $e');
       }
       return false;
     } finally {
@@ -369,8 +389,10 @@ class _FourCutCameraGuidePageState extends State<FourCutCameraGuidePage>
     return Scaffold(
       backgroundColor: const Color(0xFF090D16),
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
+            Column(
+              children: [
             // 상단 바
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
@@ -686,6 +708,61 @@ class _FourCutCameraGuidePageState extends State<FourCutCameraGuidePage>
                 ],
               ),
             ),
+          ],
+        ),
+            if (_isApplyingToFrame)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.72),
+                  child: Center(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 36),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 22,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF111827),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.14),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 32,
+                            height: 32,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: widget.accentColor,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            '${_photos.length}컷 촬영 완료!',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            '네컷 프레임에 자동으로 반영 중이에요...',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

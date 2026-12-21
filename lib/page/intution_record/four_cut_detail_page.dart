@@ -7,15 +7,13 @@ import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'package:lockerroom/model/four_cut_item.dart';
 import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
-import 'package:lockerroom/page/intution_record/intution_record_detail_page.dart';
-import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart';
 import 'package:lockerroom/provider/four_cut_archive_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:lockerroom/widgets/team_wordmark.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 
 /// 야구네컷 저장 뷰 상세 화면 — 기기 갤러리 저장은 완전 별도 액션으로 분리
 class FourCutDetailPage extends StatefulWidget {
@@ -63,10 +61,10 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
       final file = await _downloadCompositeToTemp(item.compositeUrl);
       if (file == null) {
         if (!mounted) return;
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          title: const Text('네컷 이미지를 불러오지 못했습니다.'),
+        LiquidGlassToast.show(
+          context,
+          '네컷 이미지를 불러오지 못했습니다.',
+          type: LiquidGlassToastType.warning,
         );
         return;
       }
@@ -76,19 +74,17 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
         item.id,
       );
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('기기 사진첩에 별도로 저장되었어요!'),
+      LiquidGlassToast.show(
+        context,
+        '사진첩에 저장했어요.',
+        type: LiquidGlassToastType.success,
       );
     } catch (_) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        title: const Text('사진첩 저장에 실패했습니다. 권한을 확인해 주세요.'),
+      LiquidGlassToast.show(
+        context,
+        '사진첩 저장에 실패했습니다. 권한을 확인해 주세요.',
+        type: LiquidGlassToastType.warning,
       );
     } finally {
       if (mounted) setState(() => _isExportingGallery = false);
@@ -103,8 +99,8 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
       if (file == null || !mounted) return;
       await showIluWatermarkShareSheet(
         context: context,
-        watermarkSubtitle: '1루부터 홈까지 · ILU 네컷스튜디오',
-        shareText: '📸 나의 야구네컷 기록 #ILU',
+        watermarkSubtitle: '1루부터 홈까지 · inning film',
+        shareText: '나의 inning film 기록 #inningfilm',
         shareContent: Container(
           color: Colors.white,
           padding: const EdgeInsets.all(14),
@@ -151,26 +147,6 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
           initialComment: cfg['comment'] as String?,
           initialConfig: cfg,
         ),
-      ),
-    );
-  }
-
-  Future<void> _openOrLinkAttendance(FourCutItem item) async {
-    if (item.isLinkedToRecord) {
-      await Navigator.push<void>(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              IntutionRecordDetailPage(gameId: item.linkedAttendanceId!),
-        ),
-      );
-      return;
-    }
-
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => IntutionRecordUploadPage(initialFourCutItem: item),
       ),
     );
   }
@@ -285,10 +261,10 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
       await context.read<FourCutArchiveProvider>().deleteFourCut(item);
       if (!mounted) return;
       Navigator.pop(context);
-      toastification.show(
-        context: context,
-        type: ToastificationType.info,
-        title: const Text('네컷 보관함에서 삭제했습니다.'),
+      LiquidGlassToast.show(
+        context,
+        '네컷 보관함에서 삭제했습니다.',
+        type: LiquidGlassToastType.info,
       );
     } finally {
       if (mounted) setState(() => _isDeleting = false);
@@ -358,26 +334,18 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
                 runSpacing: 6,
                 alignment: WrapAlignment.center,
                 children: [
-                  _metaChip(
-                    label: item.layoutDisplayLabel,
-                    bg: Colors.white,
-                    fg: const Color(0xFF334155),
-                  ),
                   if (item.gameDate.isNotEmpty)
                     _metaChip(
                       label: item.gameDate,
                       bg: Colors.white,
                       fg: const Color(0xFF334155),
                     ),
-                  _metaChip(
-                    label: item.isLinkedToRecord ? '직관기록 연결됨' : '앱 내 전용 보관',
-                    bg: item.isLinkedToRecord
-                        ? const Color(0xFFECFDF5)
-                        : const Color(0xFFF1F5F9),
-                    fg: item.isLinkedToRecord
-                        ? const Color(0xFF047857)
-                        : const Color(0xFF475569),
-                  ),
+                  if (item.isLinkedToRecord)
+                    _metaChip(
+                      label: '직관기록 연결됨',
+                      bg: const Color(0xFFECFDF5),
+                      fg: const Color(0xFF047857),
+                    ),
                   if (item.exportedToGallery)
                     _metaChip(
                       label: '사진첩 저장됨',
@@ -388,39 +356,47 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
               ),
               const SizedBox(height: 16),
 
-              // 네컷 원본 비율 뷰어 (핀치 줌 지원)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: const Color(0xFFE6EAF2)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF0E1528).withValues(alpha: 0.06),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 460),
-                  child: InteractiveViewer(
-                    minScale: 1.0,
-                    maxScale: 3.0,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: AspectRatio(
-                        aspectRatio: item.aspectRatio,
-                        child: CachedNetworkImage(
-                          imageUrl: item.compositeUrl,
-                          fit: BoxFit.contain,
-                          placeholder: (_, _) => const Center(
-                            child: CircularProgressIndicator(),
-                          ),
-                          errorWidget: (_, _, _) => const Center(
-                            child: Icon(Icons.broken_image_outlined, size: 40),
+              // 네컷 원본 비율 뷰어 (Hero 전환 · 3D 틸트 반사광 · 핀치 줌)
+              _TiltGlareCard(
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: const Color(0xFFE6EAF2)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0E1528).withValues(alpha: 0.06),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 460),
+                    child: InteractiveViewer(
+                      minScale: 1.0,
+                      maxScale: 3.0,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: AspectRatio(
+                          aspectRatio: item.aspectRatio,
+                          child: Hero(
+                            tag: 'fourcut_${item.id}',
+                            child: CachedNetworkImage(
+                              imageUrl: item.compositeUrl,
+                              fit: BoxFit.contain,
+                              placeholder: (_, _) => const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                              errorWidget: (_, _, _) => const Center(
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 40,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -470,28 +446,6 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
                     iconColor: const Color(0xFF334155),
                     titleColor: const Color(0xFF0E1528),
                     onTap: _isSharing ? null : () => _shareItem(item),
-                  ),
-                  _actionTile(
-                    icon: item.isLinkedToRecord
-                        ? Icons.event_note_rounded
-                        : Icons.edit_note_rounded,
-                    title: item.isLinkedToRecord ? '직관기록 보기' : '직관기록 쓰기',
-                    subtitle: item.isLinkedToRecord
-                        ? '연결된 경기 기록 열기'
-                        : '경기 날짜·스코어 연결',
-                    bg: item.isLinkedToRecord
-                        ? const Color(0xFFECFDF5)
-                        : Colors.white,
-                    borderColor: item.isLinkedToRecord
-                        ? const Color(0xFFA7F3D0)
-                        : const Color(0xFFE6EAF2),
-                    iconColor: item.isLinkedToRecord
-                        ? const Color(0xFF059669)
-                        : const Color(0xFF0E1528),
-                    titleColor: item.isLinkedToRecord
-                        ? const Color(0xFF065F46)
-                        : const Color(0xFF0E1528),
-                    onTap: () => _openOrLinkAttendance(item),
                   ),
                 ],
               ),
@@ -583,6 +537,139 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 포토카드/야구네컷 3D 틸트 + 반사광 래퍼 (단일 터치 반응, 핀치 줌 충돌 없음)
+class _TiltGlareCard extends StatefulWidget {
+  final Widget child;
+
+  const _TiltGlareCard({required this.child});
+
+  @override
+  State<_TiltGlareCard> createState() => _TiltGlareCardState();
+}
+
+class _TiltGlareCardState extends State<_TiltGlareCard> {
+  final Set<int> _activePointers = {};
+  double _rotX = 0.0;
+  double _rotY = 0.0;
+  Alignment _glareAlign = Alignment.center;
+  bool _dragging = false;
+
+  void _updateFromLocal(Offset localPos, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+    final px = (localPos.dx / size.width).clamp(0.0, 1.0);
+    final py = (localPos.dy / size.height).clamp(0.0, 1.0);
+    setState(() {
+      _dragging = true;
+      _rotY = (px - 0.5) * 0.26; // 약 ±7.5°
+      _rotX = -(py - 0.5) * 0.26;
+      _glareAlign = Alignment(px * 2 - 1, py * 2 - 1);
+    });
+  }
+
+  void _resetTilt() {
+    if (!_dragging && _rotX == 0 && _rotY == 0) return;
+    setState(() {
+      _dragging = false;
+      _rotX = 0.0;
+      _rotY = 0.0;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+
+    return RepaintBoundary(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Listener(
+            onPointerDown: (e) {
+              _activePointers.add(e.pointer);
+              if (_activePointers.length == 1) {
+                final box = context.findRenderObject() as RenderBox?;
+                if (box != null) {
+                  _updateFromLocal(box.globalToLocal(e.position), box.size);
+                }
+              } else {
+                _resetTilt();
+              }
+            },
+            onPointerMove: (e) {
+              if (_activePointers.length != 1) return;
+              final box = context.findRenderObject() as RenderBox?;
+              if (box != null) {
+                _updateFromLocal(box.globalToLocal(e.position), box.size);
+              }
+            },
+            onPointerUp: (e) {
+              _activePointers.remove(e.pointer);
+              if (_activePointers.isEmpty) _resetTilt();
+            },
+            onPointerCancel: (e) {
+              _activePointers.remove(e.pointer);
+              if (_activePointers.isEmpty) _resetTilt();
+            },
+            child: TweenAnimationBuilder<Matrix4>(
+              tween: Matrix4Tween(
+                begin: Matrix4.identity(),
+                end: Matrix4.identity()
+                  ..setEntry(3, 2, 0.0014)
+                  ..rotateX(_rotX)
+                  ..rotateY(_rotY)
+                  ..scaleByDouble(
+                    _dragging ? 1.015 : 1.0,
+                    _dragging ? 1.015 : 1.0,
+                    1.0,
+                    1.0,
+                  ),
+              ),
+              duration: Duration(milliseconds: _dragging ? 40 : 280),
+              curve: Curves.easeOutCubic,
+              builder: (context, matrix, child) {
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: matrix,
+                  child: child,
+                );
+              },
+              child: Stack(
+                children: [
+                  widget.child,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        opacity: _dragging ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 180),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(26),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(
+                                center: _glareAlign,
+                                radius: 0.9,
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.28),
+                                  Colors.white.withValues(alpha: 0.0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -7,7 +7,6 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:gal/gal.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -25,12 +24,13 @@ import 'package:lockerroom/provider/four_cut_archive_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
+import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:lockerroom/widgets/team_wordmark.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 enum FourCutLayout {
   strip1x3('1×3 스트립', isPro: false),
@@ -1542,12 +1542,16 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   String _selectedSticker = '🧚‍♀️ 승요 등판';
   int _activeTab = 0; // 0: 프레임, 1: 컬러·구단, 2: 스티커·문구
   bool _isExporting = false;
+  final Set<FourCutLayout> _unlockedProLayouts = {};
+  final Set<FourCutFrameDesign> _unlockedAdFreeDesigns = {};
+  final Set<String> _unlockedStickerIds = {};
   List<DakkuLayer> _dakkuLayers = [];
   String? _selectedDakkuLayerId;
   int _dakkuTabIdx = 0; // 0: 야구어록, 1: 구장푸드, 2: 실밥마테
 
   // 내 배경사진 DIY 상태
-  static const String _customPresetsPrefKey = 'four_cut_custom_photo_presets_v1';
+  static const String _customPresetsPrefKey =
+      'four_cut_custom_photo_presets_v1';
   File? _customBgFile;
   double _customBgBlur = 4.0;
   double _customBgZoom = 1.05;
@@ -1636,12 +1640,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     } else if (widget.hasLegacyCompositeOnly) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        toastification.show(
-          context: context,
-          type: ToastificationType.info,
-          alignment: Alignment.topCenter,
-          autoCloseDuration: const Duration(seconds: 3),
-          title: const Text('이전 기록은 개별 원본 컷이 없어 사진을 다시 선택해 주세요'),
+        LiquidGlassToast.show(
+          context,
+          '이전 기록은 개별 원본 컷이 없어 사진을 다시 선택해 주세요',
+          duration: const Duration(seconds: 3),
         );
       });
     }
@@ -1756,7 +1758,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         final preset = _CustomPhotoPreset.fromJson(
           Map<String, dynamic>.from(item as Map),
         );
-        if (preset.imagePath.isNotEmpty && File(preset.imagePath).existsSync()) {
+        if (preset.imagePath.isNotEmpty &&
+            File(preset.imagePath).existsSync()) {
           valid.add(preset);
         }
       }
@@ -1786,22 +1789,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     _customBgFile = file;
     _customBgBlur = p.blur.clamp(0.0, 12.0);
     _customBgZoom = p.zoom.clamp(1.0, 1.6);
-    _customBgTint =
-        _CustomPhotoTint.values[p.tintIndex.clamp(
-          0,
-          _CustomPhotoTint.values.length - 1,
-        )];
+    _customBgTint = _CustomPhotoTint
+        .values[p.tintIndex.clamp(0, _CustomPhotoTint.values.length - 1)];
     _customBgTintOpacity = p.tintOpacity.clamp(0.15, 0.85);
-    _customCutBorder =
-        _CustomCutBorder.values[p.borderIndex.clamp(
-          0,
-          _CustomCutBorder.values.length - 1,
-        )];
-    _layout =
-        FourCutLayout.values[p.layoutIndex.clamp(
-          0,
-          FourCutLayout.values.length - 1,
-        )];
+    _customCutBorder = _CustomCutBorder
+        .values[p.borderIndex.clamp(0, _CustomCutBorder.values.length - 1)];
+    _layout = FourCutLayout
+        .values[p.layoutIndex.clamp(0, FourCutLayout.values.length - 1)];
   }
 
   Future<void> _pickCustomBgPhoto() async {
@@ -1831,23 +1825,20 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   Future<void> _saveCurrentCustomPreset() async {
     final isPro = context.read<TicketBookProvider>().isPro;
     if (!isPro && _savedCustomPresets.isNotEmpty) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.info,
-        alignment: Alignment.topCenter,
-        autoCloseDuration: const Duration(seconds: 3),
-        title: const Text('무료는 DIY 보관함 1개까지 저장할 수 있어요'),
-        description: const Text('ILU PRO에서는 무제한으로 저장할 수 있어요!'),
+      LiquidGlassToast.show(
+        context,
+        '무료는 DIY 보관함 1개까지 저장할 수 있어요',
+        description: 'ILU PRO에서는 무제한으로 저장할 수 있어요!',
+        duration: const Duration(seconds: 3),
       );
       return;
     }
     if (_customBgFile == null || !_customBgFile!.existsSync()) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.warning,
-        alignment: Alignment.topCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('먼저 내 갤러리에서 배경사진을 선택해 주세요'),
+      LiquidGlassToast.show(
+        context,
+        '먼저 내 갤러리에서 배경사진을 선택해 주세요',
+        type: LiquidGlassToastType.warning,
+        duration: const Duration(seconds: 2),
       );
       return;
     }
@@ -1868,12 +1859,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     });
     await _persistCustomPhotoPresets();
     if (!mounted) return;
-    toastification.show(
-      context: context,
-      type: ToastificationType.success,
-      alignment: Alignment.topCenter,
-      autoCloseDuration: const Duration(seconds: 2),
-      title: Text('[${preset.name}]을 보관함에 저장했어요'),
+    LiquidGlassToast.show(
+      context,
+      '[${preset.name}]을 보관함에 저장했어요',
+      type: LiquidGlassToastType.success,
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -1893,12 +1883,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       _customBgTintOpacity = 0.55;
       _customCutBorder = _CustomCutBorder.white;
     });
-    toastification.show(
-      context: context,
-      type: ToastificationType.info,
-      alignment: Alignment.topCenter,
-      autoCloseDuration: const Duration(seconds: 2),
-      title: const Text('배경 DIY 설정을 기본값으로 초기화했어요'),
+    LiquidGlassToast.show(
+      context,
+      '배경 DIY 설정을 기본값으로 초기화했어요',
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -2031,12 +2019,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       _selectedCutIndex = b;
       _swapFirstIndex = null;
     });
-    toastification.show(
-      context: context,
-      type: ToastificationType.info,
-      alignment: Alignment.topCenter,
-      autoCloseDuration: const Duration(seconds: 2),
-      title: Text('0${a + 1}번 ↔ 0${b + 1}번 컷 순서를 바꿨어요'),
+    LiquidGlassToast.show(
+      context,
+      '0${a + 1}번 ↔ 0${b + 1}번 컷 순서를 바꿨어요',
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -2282,8 +2268,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     if ((_myScore == null || _myScore!.isEmpty) && cfg['myScore'] != null) {
       _myScore = cfg['myScore']?.toString();
     }
-    if ((_oppScore == null || _oppScore!.isEmpty) &&
-        cfg['oppScore'] != null) {
+    if ((_oppScore == null || _oppScore!.isEmpty) && cfg['oppScore'] != null) {
       _oppScore = cfg['oppScore']?.toString();
     }
 
@@ -2347,45 +2332,212 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     return rendered?.file;
   }
 
-  /// 기기 사진첩(갤러리) 저장 — 앱 내 저장 뷰와 완전히 분리된 별도 내보내기 액션
-  Future<void> _handleSeparateGalleryExport() async {
-    if (_isExporting) return;
-    setState(() {
-      _selectedDakkuLayerId = null;
-      _isExporting = true;
-    });
-    try {
-      final file = await _renderFourCutToFile();
-      if (file == null || !mounted) return;
-      await Gal.putImage(file.path);
-      if (!mounted) return;
-      FirebaseAnalytics.instance.logEvent(
-        name: 'intuition_four_cut_gallery_export',
-        parameters: {'layout': _layout.name, 'theme': _theme.name},
-      );
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('기기 사진첩에 별도로 저장되었어요!'),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('사진첩 저장에 실패했습니다. 권한을 확인해 주세요.'),
-      );
-    } finally {
-      if (mounted) setState(() => _isExporting = false);
+  bool _ensureAllCutsFilled() {
+    final requiredCount = _layout.cutCount;
+    if (_filledPhotoCount >= requiredCount) return true;
+    LiquidGlassToast.show(
+      context,
+      '사진 $requiredCount장을 모두 채워주세요!',
+      description: '현재 $_filledPhotoCount/$requiredCount장 선택되었어요.',
+      duration: const Duration(seconds: 2),
+    );
+    return false;
+  }
+
+  Future<bool> _showRewardedUnlockSheet(
+    BuildContext hostContext, {
+    required String badgeLabel,
+    required Color badgeBg,
+    required Color badgeFg,
+    required String title,
+    required String description,
+    required VoidCallback onUnlock,
+  }) async {
+    final watchAd = await showModalBottomSheet<bool>(
+      context: hostContext,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDDE2EC),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  badgeLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    color: badgeFg,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0E1528),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF475569),
+                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                      child: const Text(
+                        '닫기',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 4,
+                    child: ElevatedButton.icon(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      icon: const Icon(
+                        Icons.play_circle_outline_rounded,
+                        size: 18,
+                      ),
+                      label: const Text(
+                        '광고 보고 무료 적용',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0E1528),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (watchAd != true || !mounted) return false;
+    final rewarded = await RewardedAdService.instance.showRewardedAd();
+    if (!mounted) return false;
+    if (rewarded) {
+      setState(onUnlock);
+      return true;
     }
+    LiquidGlassToast.show(context, '광고가 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요.');
+    return false;
+  }
+
+  Future<bool> _ensureCanUseLayout(
+    BuildContext hostContext,
+    FourCutLayout layout,
+  ) async {
+    final isPro = context.read<TicketBookProvider>().isPro;
+    if (isPro || !layout.isPro || _unlockedProLayouts.contains(layout)) {
+      return true;
+    }
+    return _showRewardedUnlockSheet(
+      hostContext,
+      badgeLabel: 'PRO · 광고 보고 먼저 쓰기',
+      badgeBg: const Color(0xFF131D36),
+      badgeFg: const Color(0xFFFCD34D),
+      title: '${layout.label} 그리드 잠금 해제',
+      description:
+          '짧은 광고 1편을 보면 이 레이아웃을 바로 적용할 수 있어요.\nILU PRO 정식 오픈 시 광고 없이 바로 사용 가능합니다.',
+      onUnlock: () => _unlockedProLayouts.add(layout),
+    );
+  }
+
+  Future<bool> _ensureCanUseDesign(
+    BuildContext hostContext,
+    FourCutFrameDesign design,
+  ) async {
+    final isPro = context.read<TicketBookProvider>().isPro;
+    if (isPro || design.tier == FourCutTier.free) return true;
+    if (_unlockedAdFreeDesigns.contains(design)) return true;
+
+    final isProTier = design.tier == FourCutTier.pro;
+    return _showRewardedUnlockSheet(
+      hostContext,
+      badgeLabel: isProTier ? 'PRO · 광고 보고 먼저 쓰기' : 'AD FREE · 리워드 해금',
+      badgeBg: isProTier ? const Color(0xFF131D36) : const Color(0xFFEEF2FF),
+      badgeFg: isProTier ? const Color(0xFFFCD34D) : const Color(0xFF4338CA),
+      title: '${design.label} 프레임 잠금 해제',
+      description: isProTier
+          ? '짧은 광고 1편을 보면 PRO 프레임을 이번 네컷에 무료 적용할 수 있어요.\nILU PRO 정식 오픈 시 광고 없이 무제한 제공됩니다.'
+          : '짧은 광고 1편을 보면 이 프레임을 바로 사용할 수 있어요.\nILU PRO에서는 광고 없이 즉시 적용됩니다.',
+      onUnlock: () => _unlockedAdFreeDesigns.add(design),
+    );
+  }
+
+  Future<bool> _ensureCanUseSticker(DakkuPresetItem item) async {
+    final isPro = context.read<TicketBookProvider>().isPro;
+    if (isPro || !item.isPro || _unlockedStickerIds.contains(item.id)) {
+      return true;
+    }
+    return _showRewardedUnlockSheet(
+      context,
+      badgeLabel: 'PRO · 광고 보고 먼저 쓰기',
+      badgeBg: const Color(0xFF131D36),
+      badgeFg: const Color(0xFFFCD34D),
+      title: '프리미엄 다꾸 스티커 잠금 해제',
+      description:
+          '짧은 광고 1편을 보면 이 스티커를 바로 붙일 수 있어요.\nILU PRO 정식 오픈 시 모든 스티커가 무료 개방됩니다.',
+      onUnlock: () => _unlockedStickerIds.add(item.id),
+    );
   }
 
   Future<void> _handleExternalShare() async {
     if (_isExporting) return;
+    if (!_ensureAllCutsFilled()) return;
     setState(() => _isExporting = true);
     File? file;
     try {
@@ -2400,8 +2552,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     );
     await showIluWatermarkShareSheet(
       context: context,
-      watermarkSubtitle: '1루부터 홈까지 · ILU 네컷스튜디오',
-      shareText: '📸 나의 야구네컷 직관기록 #ILU',
+      watermarkSubtitle: '1루부터 홈까지 · inning film',
+      shareText: '나의 inning film 직관기록 #inningfilm',
       shareContent: Container(
         color: Colors.white,
         padding: const EdgeInsets.all(14),
@@ -2489,6 +2641,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
 
   Future<void> _handleConfirm() async {
     if (_isExporting) return;
+    if (!_ensureAllCutsFilled()) return;
     final archiveProvider = context.read<FourCutArchiveProvider>();
     final tbProvider = context.read<TicketBookProvider>();
 
@@ -2504,13 +2657,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     if (!widget.returnFileOnConfirm) {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.info,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: const Duration(seconds: 3),
-          title: const Text('네컷 보관함 저장은 로그인 후 이용 가능해요'),
-          description: const Text('우측 상단 ⬇ 버튼으로 사진첩에는 바로 저장할 수 있어요.'),
+        LiquidGlassToast.show(
+          context,
+          '네컷 보관함 저장은 로그인 후 이용 가능해요',
+          description: '우측 상단 ⬇ 버튼으로 사진첩에는 바로 저장할 수 있어요.',
+          duration: const Duration(seconds: 3),
         );
         return;
       }
@@ -2518,15 +2669,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         isPro: tbProvider.isPro,
         overwritingId: targetExistingId,
       )) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.info,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: const Duration(seconds: 3),
-          title: const Text(
-            '무료 네컷 보관함 한도(${FourCutArchiveProvider.freeFourCutLimit}장)에 도달했어요',
-          ),
-          description: const Text('기존 네컷을 정리하거나 ⬇ 버튼으로 사진첩에 저장해 보세요.'),
+        LiquidGlassToast.show(
+          context,
+          '무료 네컷 보관함 한도(${FourCutArchiveProvider.freeFourCutLimit}장)에 도달했어요',
+          description: '기존 네컷을 정리하거나 ⬇ 버튼으로 사진첩에 저장해 보세요.',
+          duration: const Duration(seconds: 3),
         );
         return;
       }
@@ -2604,22 +2751,20 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
 
       if (!mounted) return;
       if (saved == null) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          alignment: Alignment.bottomCenter,
-          title: const Text('네컷 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.'),
+        LiquidGlassToast.show(
+          context,
+          '네컷 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+          type: LiquidGlassToastType.error,
         );
         return;
       }
 
       if (targetExistingId != null && targetExistingId.isNotEmpty) {
-        toastification.show(
-          context: context,
-          type: ToastificationType.success,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: const Duration(seconds: 2),
-          title: const Text('네컷 저장 뷰에 수정 내용이 반영되었어요!'),
+        LiquidGlassToast.show(
+          context,
+          '수정 내용이 저장되었어요.',
+          type: LiquidGlassToastType.success,
+          duration: const Duration(seconds: 2),
         );
         Navigator.pop(context);
       } else if (widget.popWithSavedId) {
@@ -2634,12 +2779,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       }
     } catch (e) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('네컷 이미지 생성에 실패했습니다.'),
+      LiquidGlassToast.show(
+        context,
+        '네컷 이미지 생성에 실패했습니다.',
+        type: LiquidGlassToastType.error,
+        duration: const Duration(seconds: 2),
       );
     } finally {
       if (mounted && _isExporting) {
@@ -2764,44 +2908,32 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           icon: const Icon(Icons.close_rounded, size: 22),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Row(
+        title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Flexible(
               child: Text(
-                '직관 네컷 스튜디오',
+                'inning film',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 17,
                   fontWeight: FontWeight.w800,
+                  fontStyle: FontStyle.italic,
+                  letterSpacing: -0.3,
                   color: Colors.white,
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
+            const SizedBox(height: 6),
+            Text(
+              '$_filledPhotoCount/${_layout.cutCount}',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
                 color: _filledPhotoCount == _layout.cutCount
-                    ? const Color(0xFF10B981).withValues(alpha: 0.22)
-                    : Colors.white.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: _filledPhotoCount == _layout.cutCount
-                      ? const Color(0xFF34D399)
-                      : Colors.white.withValues(alpha: 0.18),
-                ),
-              ),
-              child: Text(
-                '$_filledPhotoCount/${_layout.cutCount}',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  color: _filledPhotoCount == _layout.cutCount
-                      ? const Color(0xFF6EE7B7)
-                      : Colors.white70,
-                ),
+                    ? const Color(0xFF6EE7B7)
+                    : Colors.white70,
               ),
             ),
           ],
@@ -2817,18 +2949,6 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                 : () => _pickScheduleForFourCut(accentColor),
             icon: const Icon(
               Icons.calendar_month_outlined,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-          IconButton(
-            tooltip: '기기 갤러리에 별도 저장',
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-            onPressed: _isExporting ? null : _handleSeparateGalleryExport,
-            icon: const Icon(
-              Icons.download_rounded,
               color: Colors.white,
               size: 20,
             ),
@@ -2860,7 +2980,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                       ),
                     )
                   : Text(
-                      widget.returnFileOnConfirm ? '적용하기' : '저장하기',
+                      widget.returnFileOnConfirm ? '적용' : '저장',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -3258,14 +3378,17 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         ? _selectedCutIndex
         : math.max(
             0,
-            _photos.take(_layout.cutCount).toList().indexWhere((f) => f != null),
+            _photos
+                .take(_layout.cutCount)
+                .toList()
+                .indexWhere((f) => f != null),
           );
     final slotEdit = _slotEdits[targetIdx];
     final activeFilter = _applyFilterSingleCut
         ? (slotEdit.customFilter ?? _globalFilter)
         : _globalFilter;
-    final activeIntensity = _applyFilterSingleCut &&
-            slotEdit.customFilter != null
+    final activeIntensity =
+        _applyFilterSingleCut && slotEdit.customFilter != null
         ? (slotEdit.customIntensity ?? 1.0)
         : _globalFilterIntensity;
     final previewFile =
@@ -3480,7 +3603,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         decoration: BoxDecoration(
           color: selected ? accentColor : context.bgColor,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: selected ? accentColor : context.borderColor),
+          border: Border.all(
+            color: selected ? accentColor : context.borderColor,
+          ),
         ),
         child: Text(
           label,
@@ -3540,7 +3665,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                         Row(
                           children: [
                             Text(
-                              '${_layout.label} · ${_layout.subLabel}',
+                              _layout.label,
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
@@ -3862,7 +3987,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
             : (selected ? Colors.white : context.textSecondary);
 
         return GestureDetector(
-          onTap: () => onSelect(item),
+          onTap: () async {
+            if (!await _ensureCanUseLayout(context, item)) return;
+            if (!mounted) return;
+            onSelect(item);
+          },
           child: Stack(
             fit: StackFit.expand,
             clipBehavior: Clip.none,
@@ -4044,7 +4173,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.bookmark_add_rounded, size: 14, color: Colors.white),
+                      Icon(
+                        Icons.bookmark_add_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
                       SizedBox(width: 4),
                       Text(
                         '저장',
@@ -4093,7 +4226,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                     SliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         trackHeight: 2.5,
-                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 6,
+                        ),
                         overlayShape: SliderComponentShape.noOverlay,
                       ),
                       child: Slider(
@@ -4137,7 +4272,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                     SliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         trackHeight: 2.5,
-                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 6,
+                        ),
                         overlayShape: SliderComponentShape.noOverlay,
                       ),
                       child: Slider(
@@ -4208,7 +4345,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                   child: SliderTheme(
                     data: SliderTheme.of(context).copyWith(
                       trackHeight: 2.5,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 6,
+                      ),
                       overlayShape: SliderComponentShape.noOverlay,
                     ),
                     child: Slider(
@@ -4217,7 +4356,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                       max: 0.85,
                       divisions: 14,
                       activeColor: accentColor,
-                      onChanged: (v) => setState(() => _customBgTintOpacity = v),
+                      onChanged: (v) =>
+                          setState(() => _customBgTintOpacity = v),
                     ),
                   ),
                 ),
@@ -4275,7 +4415,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                 separatorBuilder: (_, _) => const SizedBox(width: 6),
                 itemBuilder: (_, idx) {
                   final p = _savedCustomPresets[idx];
-                  final isCurrent = _customBgFile?.path == p.imagePath &&
+                  final isCurrent =
+                      _customBgFile?.path == p.imagePath &&
                       (_customBgBlur - p.blur).abs() < 0.01 &&
                       _customBgTint.index == p.tintIndex;
                   return GestureDetector(
@@ -4481,8 +4622,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                       0,
                                       FourCutLayout.values.length - 1,
                                     )];
-                                final tint = _CustomPhotoTint
-                                    .values[p.tintIndex.clamp(
+                                final tint =
+                                    _CustomPhotoTint.values[p.tintIndex.clamp(
                                       0,
                                       _CustomPhotoTint.values.length - 1,
                                     )];
@@ -4522,9 +4663,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                             Expanded(
                                               child: Container(
                                                 width: double.infinity,
-                                                padding: const EdgeInsets.all(8),
+                                                padding: const EdgeInsets.all(
+                                                  8,
+                                                ),
                                                 decoration: BoxDecoration(
-                                                  color: const Color(0xFFEEF2F6),
+                                                  color: const Color(
+                                                    0xFFEEF2F6,
+                                                  ),
                                                   borderRadius:
                                                       BorderRadius.circular(10),
                                                 ),
@@ -4792,8 +4937,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           builder: (sheetCtx) {
             return StatefulBuilder(
               builder: (sheetCtx, setSheetState) {
-                final showProBadges =
-                    sheetCtx.watch<TicketBookProvider>().showProBadges;
+                final showProBadges = sheetCtx
+                    .watch<TicketBookProvider>()
+                    .showProBadges;
                 final designs = FourCutFrameDesign.values
                     .where((d) => d != FourCutFrameDesign.customPhoto)
                     .toList();
@@ -4936,8 +5082,16 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                   final g = FourCutLayout.values[idx];
                                   final isSel = pendingLayout == g;
                                   return GestureDetector(
-                                    onTap: () =>
-                                        setSheetState(() => pendingLayout = g),
+                                    onTap: () async {
+                                      if (!await _ensureCanUseLayout(
+                                        sheetCtx,
+                                        g,
+                                      )) {
+                                        return;
+                                      }
+                                      if (!sheetCtx.mounted) return;
+                                      setSheetState(() => pendingLayout = g);
+                                    },
                                     child: Stack(
                                       fit: StackFit.expand,
                                       clipBehavior: Clip.none,
@@ -4950,8 +5104,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                             color: isSel
                                                 ? profile.softTint
                                                 : const Color(0xFFF8FAFC),
-                                            borderRadius:
-                                                BorderRadius.circular(11),
+                                            borderRadius: BorderRadius.circular(
+                                              11,
+                                            ),
                                             border: Border.all(
                                               color: isSel
                                                   ? accentColor
@@ -4993,8 +5148,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                             child: _buildTierBadgePill(
                                               'PRO',
                                               bgColor: const Color(0xFF131D36),
-                                              textColor:
-                                                  const Color(0xFFFCD34D),
+                                              textColor: const Color(
+                                                0xFFFCD34D,
+                                              ),
                                             ),
                                           ),
                                       ],
@@ -5177,9 +5333,34 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                             itemBuilder: (_, idx) {
                               final item = filtered[idx];
                               final isSelected = pendingDesign == item;
+                              Future<void> selectDesignInSheet() async {
+                                final isPro = context
+                                    .read<TicketBookProvider>()
+                                    .isPro;
+                                final needsAdUnlock =
+                                    !isPro &&
+                                    item.tier != FourCutTier.free &&
+                                    !_unlockedAdFreeDesigns.contains(item);
+                                if (!await _ensureCanUseDesign(
+                                  sheetCtx,
+                                  item,
+                                )) {
+                                  return;
+                                }
+                                if (!sheetCtx.mounted) return;
+                                if (needsAdUnlock) {
+                                  Navigator.pop(sheetCtx, (
+                                    layout: pendingLayout,
+                                    design: item,
+                                    oppTeam: pendingOpp,
+                                  ));
+                                } else {
+                                  setSheetState(() => pendingDesign = item);
+                                }
+                              }
+
                               return GestureDetector(
-                                onTap: () =>
-                                    setSheetState(() => pendingDesign = item),
+                                onTap: selectDesignInSheet,
                                 onLongPress: () => _showFrameZoomDialog(
                                   sheetCtx,
                                   team: team,
@@ -5187,8 +5368,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                   design: item,
                                   oppTeam: pendingOpp,
                                   accentColor: accentColor,
-                                  onSelect: () =>
-                                      setSheetState(() => pendingDesign = item),
+                                  onSelect: selectDesignInSheet,
                                 ),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 150),
@@ -5225,7 +5405,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                                 child: IgnorePointer(
                                                   child: _buildFourCutFrame(
                                                     team,
-                                                    overrideLayout: pendingLayout,
+                                                    overrideLayout:
+                                                        pendingLayout,
                                                     overrideDesign: item,
                                                     overrideOppTeam: pendingOpp,
                                                     isThumbnail: true,
@@ -5300,9 +5481,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                             design: item,
                                             oppTeam: pendingOpp,
                                             accentColor: accentColor,
-                                            onSelect: () => setSheetState(
-                                              () => pendingDesign = item,
-                                            ),
+                                            onSelect: selectDesignInSheet,
                                           ),
                                           child: Container(
                                             width: 24,
@@ -5444,10 +5623,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         color: bgColor,
         borderRadius: BorderRadius.circular(999),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 3,
-          ),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 3),
         ],
       ),
       child: Text(
@@ -6096,7 +6272,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
             itemBuilder: (_, idx) {
               final item = items[idx];
               return GestureDetector(
-                onTap: () {
+                onTap: () async {
+                  if (!await _ensureCanUseSticker(item)) return;
+                  if (!mounted) return;
                   final nextZ = _dakkuLayers.isEmpty
                       ? 1
                       : (_dakkuLayers.map((e) => e.zIndex).reduce(math.max) +
@@ -6782,7 +6960,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (specialSpec?.pattern == _SpecialFramePattern.scoreboard) ...[
+                if (specialSpec?.pattern ==
+                    _SpecialFramePattern.scoreboard) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -6813,7 +6992,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                     padding: const EdgeInsets.only(bottom: 4),
                     decoration: const BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: Color(0xFF44403C), width: 1.4),
+                        bottom: BorderSide(
+                          color: Color(0xFF44403C),
+                          width: 1.4,
+                        ),
                       ),
                     ),
                     child: Text(
@@ -7018,16 +7200,17 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                           .trim();
                                       final displayText =
                                           (overrideDesign != null &&
-                                                  overrideDesign != _design &&
-                                                  design.seasonalDefaultCaption !=
-                                                      null)
-                                              ? design.seasonalDefaultCaption!
-                                              : (rawText.isEmpty ||
-                                                    legacySeasonalCaptions
-                                                        .contains(rawText))
-                                              ? (design.seasonalDefaultCaption ??
-                                                    ' ')
-                                              : rawText;
+                                              overrideDesign != _design &&
+                                              design.seasonalDefaultCaption !=
+                                                  null)
+                                          ? design.seasonalDefaultCaption!
+                                          : (rawText.isEmpty ||
+                                                legacySeasonalCaptions.contains(
+                                                  rawText,
+                                                ))
+                                          ? (design.seasonalDefaultCaption ??
+                                                ' ')
+                                          : rawText;
                                       final TextStyle titleStyle =
                                           specialSpec?.pattern ==
                                               _SpecialFramePattern.film
@@ -7195,12 +7378,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                 Row(
                                   children: [
                                     Text(
-                                      'ILU BASEBALL FOUR-CUT',
+                                      'inning film',
                                       style: TextStyle(
-                                        fontSize: isStrip ? 8.5 : 9.5,
+                                        fontSize: isStrip ? 10.5 : 12,
                                         fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.6,
-                                        color: fgColor.withValues(alpha: 0.85),
+                                        fontStyle: FontStyle.italic,
+                                        letterSpacing: -0.2,
+                                        color: fgColor.withValues(alpha: 0.90),
                                       ),
                                     ),
                                   ],
@@ -7560,7 +7744,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     final file = _photos[index];
     final slotEdit = _slotEdits[index];
     final bool hideGuides = _isExporting || isThumbnail;
-    final bool isSwapPicked = !hideGuides && _swapMode && _swapFirstIndex == index;
+    final bool isSwapPicked =
+        !hideGuides && _swapMode && _swapFirstIndex == index;
     final activeDesign = overrideDesign ?? _design;
     final specialSpec = activeDesign._specialSpec;
     final bool isChristmasTree = activeDesign == FourCutFrameDesign.christmas;
@@ -7577,8 +7762,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       '직관 베스트',
     ];
     final bool useCustomBorder = activeDesign == FourCutFrameDesign.customPhoto;
-    final Color customTeamCol =
-        _selectedTeam?.color ?? const Color(0xFF131D36);
+    final Color customTeamCol = _selectedTeam?.color ?? const Color(0xFF131D36);
     final BoxBorder? slotBorder = specialSpec != null
         ? Border.all(
             color: specialSpec.slotBorderColor,
@@ -7675,7 +7859,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           foregroundDecoration: isSwapPicked
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(radius),
-                  border: Border.all(color: const Color(0xFFF59E0B), width: 2.5),
+                  border: Border.all(
+                    color: const Color(0xFFF59E0B),
+                    width: 2.5,
+                  ),
                 )
               : slotBorder != null
               ? BoxDecoration(
@@ -7685,105 +7872,111 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               : null,
           clipBehavior: Clip.antiAlias,
           child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (file != null)
-              buildTransformedCutImage(
-                file: file,
-                edit: slotEdit,
-                globalFilter: _globalFilter,
-                globalIntensity: _globalFilterIntensity,
-              )
-            else if (_loadingSlots[index])
-              Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: isChristmasLightSlot
-                        ? const Color(0xFF475569)
-                        : Colors.white70,
+            fit: StackFit.expand,
+            children: [
+              if (file != null)
+                buildTransformedCutImage(
+                  file: file,
+                  edit: slotEdit,
+                  globalFilter: _globalFilter,
+                  globalIntensity: _globalFilterIntensity,
+                )
+              else if (_loadingSlots[index])
+                Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: isChristmasLightSlot
+                          ? const Color(0xFF475569)
+                          : Colors.white70,
+                    ),
                   ),
-                ),
-              )
-            else
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isChristmasLightSlot
-                            ? const Color(0xFF475569).withValues(alpha: 0.10)
-                            : Colors.white.withValues(alpha: 0.08),
+                )
+              else
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isChristmasLightSlot
+                              ? const Color(0xFF475569).withValues(alpha: 0.10)
+                              : Colors.white.withValues(alpha: 0.08),
+                        ),
+                        child: Icon(
+                          Icons.add_a_photo_outlined,
+                          size: 16,
+                          color: isChristmasLightSlot
+                              ? const Color(0xFF475569)
+                              : Colors.white70,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.add_a_photo_outlined,
-                        size: 16,
-                        color: isChristmasLightSlot
-                            ? const Color(0xFF475569)
-                            : Colors.white70,
+                      const SizedBox(height: 4),
+                      Text(
+                        placeholders[index],
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: isChristmasLightSlot
+                              ? const Color(0xFF475569)
+                              : Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (!hideGuides)
+                Positioned(
+                  top: 5,
+                  left: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.48),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '0${index + 1}',
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      placeholders[index],
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: isChristmasLightSlot
-                            ? const Color(0xFF475569)
-                            : Colors.white70,
+                  ),
+                ),
+              if (!hideGuides && file != null && slotEdit.hasCrop)
+                Positioned(
+                  bottom: 5,
+                  right: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.90),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${slotEdit.scale.toStringAsFixed(1)}×',
+                      style: const TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF0F172A),
                       ),
                     ),
-                  ],
-                ),
-              ),
-            if (!hideGuides)
-              Positioned(
-                top: 5,
-                left: 6,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.48),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '0${index + 1}',
-                    style: const TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
                   ),
                 ),
-              ),
-            if (!hideGuides && file != null && slotEdit.hasCrop)
-              Positioned(
-                bottom: 5,
-                right: 6,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.90),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '${slotEdit.scale.toStringAsFixed(1)}×',
-                    style: const TextStyle(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
@@ -8834,7 +9027,11 @@ class _CandyCaneStripPainter extends CustomPainter {
     final creamPaint = Paint()..color = const Color(0xFFFFF7ED);
     canvas.drawRect(Offset.zero & size, creamPaint);
     const stripeW = 8.0;
-    for (double x = -size.height; x < size.width + size.height; x += stripeW * 2) {
+    for (
+      double x = -size.height;
+      x < size.width + size.height;
+      x += stripeW * 2
+    ) {
       final path = Path()
         ..moveTo(x, size.height)
         ..lineTo(x + stripeW, size.height)

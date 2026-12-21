@@ -8,6 +8,7 @@ import 'package:lockerroom/page/intution_record/four_cut_detail_page.dart';
 import 'package:lockerroom/provider/four_cut_archive_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_book_provider.dart';
+import 'package:lockerroom/widgets/tap_bounce.dart';
 import 'package:provider/provider.dart';
 
 enum _ArchiveFilter { all, solo, linked, gallery }
@@ -244,7 +245,7 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '네컷 저장 뷰에 담았어요!',
+                  '보관함에 저장했어요.',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -253,7 +254,7 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  '사진첩에는 저장되지 않았어요 · 상세에서 갤러리 저장 가능',
+                  '상세에서 바로 사진첩에 저장하거나 공유할 수 있어요.',
                   style: TextStyle(
                     fontSize: 11,
                     color: Color(0xFF047857),
@@ -308,10 +309,11 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
         itemBuilder: (_, idx) {
           final (filter, label) = chips[idx];
           final selected = _filter == filter;
-          return GestureDetector(
+          return TapBounce(
             onTap: () => setState(() => _filter = filter),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
               decoration: BoxDecoration(
                 color: selected ? const Color(0xFF0E1528) : Colors.white,
@@ -321,6 +323,15 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
                       ? const Color(0xFF0E1528)
                       : const Color(0xFFE6EAF2),
                 ),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFF0E1528).withValues(alpha: 0.18),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
               ),
               child: Center(
                 child: Text(
@@ -436,22 +447,25 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
                   borderRadius: BorderRadius.circular(14),
                   child: AspectRatio(
                     aspectRatio: item.aspectRatio,
-                    child: Container(
-                      color: const Color(0xFFF1F5F9),
-                      child: CachedNetworkImage(
-                        imageUrl: item.compositeUrl,
-                        fit: BoxFit.contain,
-                        placeholder: (_, _) => const Center(
-                          child: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                    child: Hero(
+                      tag: 'fourcut_${item.id}',
+                      child: Container(
+                        color: const Color(0xFFF1F5F9),
+                        child: CachedNetworkImage(
+                          imageUrl: item.compositeUrl,
+                          fit: BoxFit.contain,
+                          placeholder: (_, _) => const Center(
+                            child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
                           ),
-                        ),
-                        errorWidget: (_, _, _) => const Center(
-                          child: Icon(
-                            Icons.broken_image_outlined,
-                            color: Color(0xFF94A3B8),
+                          errorWidget: (_, _, _) => const Center(
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: Color(0xFF94A3B8),
+                            ),
                           ),
                         ),
                       ),
@@ -496,7 +510,9 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
             ),
             const SizedBox(height: 2),
             Text(
-              '${item.gameDate.isNotEmpty ? item.gameDate : _formatShortDate(item.createdAt)} · ${item.layoutDisplayLabel}',
+              item.gameDate.isNotEmpty
+                  ? item.gameDate
+                  : _formatShortDate(item.createdAt),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -509,15 +525,12 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
               spacing: 4,
               runSpacing: 4,
               children: [
-                _statusPill(
-                  label: item.isLinkedToRecord ? '직관 연결됨' : '앱 내 보관',
-                  bg: item.isLinkedToRecord
-                      ? const Color(0xFFECFDF5)
-                      : const Color(0xFFF1F5F9),
-                  fg: item.isLinkedToRecord
-                      ? const Color(0xFF047857)
-                      : const Color(0xFF475569),
-                ),
+                if (item.isLinkedToRecord)
+                  _statusPill(
+                    label: '직관 연결됨',
+                    bg: const Color(0xFFECFDF5),
+                    fg: const Color(0xFF047857),
+                  ),
                 if (item.exportedToGallery)
                   _statusPill(
                     label: '갤러리',
@@ -594,7 +607,7 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
               onPressed: _openStudio,
               icon: const Icon(Icons.auto_awesome_rounded, size: 18),
               label: const Text(
-                '첫 야구네컷 만들기',
+                '첫 inning film 만들기',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
               style: ElevatedButton.styleFrom(
