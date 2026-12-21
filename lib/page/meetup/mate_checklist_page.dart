@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class MateChecklistPage extends StatefulWidget {
   final int initialTab;
@@ -70,15 +71,11 @@ class _MateChecklistPageState extends State<MateChecklistPage> {
       }, SetOptions(merge: true));
 
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('직관메이트 체크리스트가 저장되었습니다!')));
+      LiquidGlassToast.show(context, '직관메이트 체크리스트가 저장되었습니다!');
       Navigator.pop(context, _checklist);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('저장 실패: $e')));
+      LiquidGlassToast.show(context, '저장 실패: $e');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -90,14 +87,10 @@ class _MateChecklistPageState extends State<MateChecklistPage> {
       if (bytes == null) return;
       await Gal.putImageBytes(bytes);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('체크리스트 카드가 갤러리에 저장되었습니다!')));
+      LiquidGlassToast.show(context, '체크리스트 카드가 갤러리에 저장되었습니다!');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('이미지 저장 실패: $e')));
+      LiquidGlassToast.show(context, '이미지 저장 실패: $e');
     }
   }
 
@@ -126,9 +119,7 @@ class _MateChecklistPageState extends State<MateChecklistPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('공유 실패: $e')));
+      LiquidGlassToast.show(context, '공유 실패: $e');
     }
   }
 

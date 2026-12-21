@@ -118,28 +118,45 @@ class ChatProvider extends ChangeNotifier {
     String userId,
     List<File> images,
   ) async {
-    for (var file in images.take(4)) {
+    if (images.isEmpty) return;
+    final targets = images.take(10).toList();
+    final List<String> uploadedUrls = [];
+    int firstSize = 0;
+    String firstName = '';
+
+    for (int i = 0; i < targets.length; i++) {
+      final file = targets[i];
       final fileName = const Uuid().v4();
       final ref = _storage.ref().child('chat_images/$meetupId/$fileName');
 
       await ref.putFile(file);
       final url = await ref.getDownloadURL();
-
-      await _firestore
-          .collection('meetups')
-          .doc(meetupId)
-          .collection('messages')
-          .add({
-            'authorId': userId,
-            'createdAt': FieldValue.serverTimestamp(),
-            'uri': url, // url -> uri 통일
-            'name': fileName,
-            'size': await file.length(),
-            'type': 'image',
-          });
+      uploadedUrls.add(url);
+      if (i == 0) {
+        firstName = fileName;
+        firstSize = await file.length();
+      }
     }
+
+    await _firestore
+        .collection('meetups')
+        .doc(meetupId)
+        .collection('messages')
+        .add({
+          'authorId': userId,
+          'createdAt': FieldValue.serverTimestamp(),
+          'uri': uploadedUrls.first,
+          'name': firstName,
+          'size': firstSize,
+          'type': 'image',
+          if (uploadedUrls.length > 1)
+            'metadata': {'imageUrls': uploadedUrls},
+        });
+
     await _firestore.collection('meetups').doc(meetupId).update({
-      'lastMessage': '사진을 보냈습니다.',
+      'lastMessage': uploadedUrls.length > 1
+          ? '사진 ${uploadedUrls.length}장을 보냈습니다.'
+          : '사진을 보냈습니다.',
       'lastMessageAt': DateTime.now().toIso8601String(),
     });
   }

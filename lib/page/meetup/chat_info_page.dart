@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -11,12 +12,13 @@ import 'package:lockerroom/model/user_model.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
 import 'package:lockerroom/page/feed/fullscreen_image_viewer.dart';
 import 'package:lockerroom/page/meetup/chat_media_page.dart';
+import 'package:lockerroom/page/myPage/user_detail_page.dart';
 import 'package:lockerroom/provider/chat_provider.dart';
 import 'package:lockerroom/provider/meetup_provider.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
+import 'package:lockerroom/provider/team_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:lockerroom/page/myPage/user_detail_page.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class ChatInfoPage extends StatefulWidget {
   final MeetupModel meetup;
@@ -37,7 +39,6 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
   @override
   void initState() {
     super.initState();
-    // 메시지 스트림 구독하여 이미지 불러오기
     _messagesSubscription = context
         .read<ChatProvider>()
         .getMessagesStream(widget.meetup.id)
@@ -45,7 +46,6 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
           (messages) {
             if (mounted) {
               setState(() {
-                // ChatProvider에서 이미 types.Message로 변환됨
                 _serverMessages = messages.cast<types.Message>().toList();
               });
             }
@@ -64,7 +64,6 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
         .getChatParticipantIdsStream(widget.meetup.id)
         .listen(
           (ids) async {
-            // 강제 퇴장 여부 확인
             final currentUserId = FirebaseAuth.instance.currentUser?.uid;
             final isHost = widget.meetup.userId == currentUserId;
             final isParticipant = ids.contains(currentUserId);
@@ -100,6 +99,7 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
     );
     if (mounted) {
       setState(() {
+        _latestMeetup = latestMeetup;
         _participantsInfos = infos;
       });
     }
@@ -112,312 +112,527 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
     super.dispose();
   }
 
+  /// 단일 이미지 + 묶어보낸 사진(metadata.imageUrls) 모두 수집
+  List<String> _collectAllImageUrls() {
+    final raw = [..._serverMessages, ..._pendingMessages]
+        .whereType<types.ImageMessage>();
+    final urls = <String>[];
+    for (final msg in raw) {
+      final bundle = msg.metadata?['imageUrls'];
+      if (bundle is List && bundle.isNotEmpty) {
+        for (final item in bundle) {
+          final s = item?.toString() ?? '';
+          if (s.isNotEmpty) urls.add(s);
+        }
+      } else if (msg.uri.isNotEmpty) {
+        urls.add(msg.uri);
+      }
+    }
+    return urls;
+  }
+
+  BoxDecoration _cardDecoration(BuildContext context) {
+    final isDark = context.isDarkMode;
+    return BoxDecoration(
+      color: context.cardColor,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: context.borderColor),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF0F172A).withValues(alpha: isDark ? 0.22 : 0.04),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final meetup = _latestMeetup ?? widget.meetup;
-    return Scaffold(
-      backgroundColor: BACKGROUND_COLOR,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                _buildInfoHeader(meetup),
-                _buildPictureGallery(),
-                Divider(height: 1, color: GRAYSCALE_LABEL_300),
+    final isDark = context.isDarkMode;
+    final teamColor =
+        context.watch<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final readableTeam = context.readableColor(teamColor);
+    final bgColor = isDark ? context.bgColor : const Color(0xFFF6F8FB);
+    final allImageMessages = [..._serverMessages, ..._pendingMessages]
+        .whereType<types.ImageMessage>()
+        .toList();
+    final allImageUrls = _collectAllImageUrls();
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    final isHost = currentUserId == widget.meetup.userId;
 
-                // 대화 상대 목록
-                Padding(
-                  padding: const EdgeInsets.only(left: 20, right: 20, top: 18),
-                  child: Row(
-                    children: [
-                      Text(
-                        '대화 상대',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: GRAYSCALE_LABEL_500,
-                        ),
+    return Scaffold(
+      backgroundColor: bgColor,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(56),
+        child: Container(
+          decoration: BoxDecoration(
+            color: context.cardColor,
+            border: Border(bottom: BorderSide(color: context.borderColor)),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? WHITE.withValues(alpha: 0.10)
+                            : const Color(0xFFF3F5F9),
+                        shape: BoxShape.circle,
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        '${_participantsInfos.length}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: GRAYSCALE_LABEL_500,
-                        ),
+                      child: Icon(
+                        Icons.chevron_left_rounded,
+                        size: 24,
+                        color: context.textPrimary,
                       ),
-                    ],
+                    ),
                   ),
-                ),
-                ..._participantsInfos.map(
-                  (user) => _buildParticipantTile(user),
-                ),
-              ],
+                  Text(
+                    '채팅방 정보',
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                      color: context.textPrimary,
+                    ),
+                  ),
+                  StreamBuilder<bool>(
+                    stream: context
+                        .read<MeetupProvider>()
+                        .getMuteStatusStream(widget.meetup.id),
+                    builder: (context, snapshot) {
+                      final isMuted = snapshot.data ?? false;
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          context.read<MeetupProvider>().toggleMeetupMute(
+                            widget.meetup.id,
+                            !isMuted,
+                          );
+                        },
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? WHITE.withValues(alpha: 0.10)
+                                : const Color(0xFFF3F5F9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            isMuted
+                                ? CupertinoIcons.bell_slash
+                                : CupertinoIcons.bell,
+                            size: 17,
+                            color: isMuted
+                                ? context.textMuted
+                                : context.textPrimary,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
-          _buildBottomActions(),
+        ),
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          15,
+          14,
+          15,
+          MediaQuery.of(context).padding.bottom + 28,
+        ),
+        children: [
+          // 1. 모임 요약 카드 (솔리드 컬러 · 그라데이션 제로)
+          _buildHeroCard(context, meetup, teamColor, readableTeam),
+          const SizedBox(height: 12),
+
+          // 2. 사진 모아보기 카드 (묶어보낸 사진 포함)
+          if (allImageUrls.isNotEmpty) ...[
+            _buildGalleryCard(
+              context,
+              allImageMessages,
+              allImageUrls,
+              teamColor,
+              readableTeam,
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          // 3. 대화 상대 카드
+          _buildParticipantsCard(context, teamColor, readableTeam),
+          const SizedBox(height: 12),
+
+          // 4. 채팅방 알림 설정 카드
+          _buildNotificationCard(context, teamColor),
+
+          // 5. 모임 나가기 버튼 (방장 제외)
+          if (!isHost) ...[
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: _showLeaveDialog,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1F2),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFFECDD3)),
+                ),
+                alignment: Alignment.center,
+                child: const Text(
+                  '채팅방 나가기',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFF43F5E),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildInfoHeader(MeetupModel meetup) {
-    return Stack(
-      children: [
-        // 배경 이미지
-        meetup.images.isNotEmpty
-            ? SizedBox(
-                width: double.infinity,
-                height: 250,
-                child: Image.network(meetup.images[0], fit: BoxFit.cover),
-              )
-            : Container(
-                width: double.infinity,
-                height: 250,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [GRAYSCALE_LABEL_400, GRAYSCALE_LABEL_300],
-                  ),
-                ),
-                child: Icon(
-                  Icons.group_sharp,
-                  color: WHITE.withOpacity(0.5),
-                  size: 80,
-                ),
-              ),
-        // 그라데이션 오버레이 (텍스트 가독성 확보)
-        Container(
-          height: 250,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.black.withOpacity(0.4),
-                Colors.transparent,
-                Colors.transparent,
-                Colors.black.withOpacity(0.7),
-              ],
-              stops: const [0.0, 0.3, 0.6, 1.0],
-            ),
-          ),
-        ),
-
-        // 모임 정보 텍스트
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${meetup.awayTeam} vs ${meetup.homeTeam}',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: WHITE.withOpacity(0.9),
-                  ),
-                ),
-                SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.meetup.title,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: WHITE,
-                          overflow: TextOverflow.ellipsis,
+  Widget _buildHeroCard(
+    BuildContext context,
+    MeetupModel meetup,
+    Color teamColor,
+    Color readableTeam,
+  ) {
+    final isDark = context.isDarkMode;
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: _cardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: meetup.images.isNotEmpty
+                ? SizedBox(
+                    width: double.infinity,
+                    height: 158,
+                    child: CachedNetworkImage(
+                      imageUrl: meetup.images.first,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) =>
+                          Container(color: context.surfaceAltColor),
+                      errorWidget: (_, _, _) => Container(
+                        color: context.surfaceAltColor,
+                        child: Icon(
+                          Icons.stadium_outlined,
+                          size: 36,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
-                    StreamBuilder<bool>(
-                      stream: context
-                          .read<MeetupProvider>()
-                          .getMuteStatusStream(widget.meetup.id),
-                      builder: (context, snapshot) {
-                        if (snapshot.hasError) {
-                          return const SizedBox.shrink();
-                        }
-                        final isMuted = snapshot.data ?? false;
-                        return IconButton(
-                          onPressed: () {
-                            context.read<MeetupProvider>().toggleMeetupMute(
-                              widget.meetup.id,
-                              !isMuted,
-                            );
-                          },
-                          icon: Icon(
-                            isMuted
-                                ? CupertinoIcons.bell_slash_fill
-                                : CupertinoIcons.bell_fill,
-                            color: WHITE,
-                            size: 20,
-                          ),
-                        );
-                      },
+                  )
+                : Container(
+                    width: double.infinity,
+                    height: 132,
+                    color: context.surfaceAltColor,
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.stadium_outlined,
+                      size: 38,
+                      color: context.textMuted,
                     ),
-                  ],
+                  ),
+          ),
+          const SizedBox(height: 13),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-              ],
+                decoration: BoxDecoration(
+                  color: teamColor.withValues(alpha: isDark ? 0.24 : 0.09),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${meetup.awayTeam} vs ${meetup.homeTeam}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: readableTeam,
+                  ),
+                ),
+              ),
+              if (meetup.gameTime.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? WHITE.withValues(alpha: 0.10)
+                        : const Color(0xFFF3F5F9),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    meetup.gameTime,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            meetup.title,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.4,
+              color: context.textPrimary,
             ),
           ),
-        ),
-        // 닫기 버튼
-        Positioned(
-          top: MediaQuery.of(context).padding.top + 0,
-          left: 10,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(50),
-              color: BLACK.withOpacity(0.5),
+          if (meetup.gameDate.isNotEmpty || meetup.stadium.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              [
+                if (meetup.gameDate.isNotEmpty) meetup.gameDate,
+                if (meetup.stadium.isNotEmpty) meetup.stadium,
+              ].join(' · '),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: context.textMuted,
+              ),
             ),
-            child: IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(CupertinoIcons.xmark, color: WHITE),
-            ),
-          ),
-        ),
-      ],
+          ],
+        ],
+      ),
     );
   }
 
-  // 사진 가로 스크롤 위젯
-  Widget _buildPictureGallery() {
-    final galleryImages = [
-      ..._serverMessages,
-      ..._pendingMessages,
-    ].whereType<types.ImageMessage>().toList();
+  Widget _buildGalleryCard(
+    BuildContext context,
+    List<types.ImageMessage> galleryMessages,
+    List<String> allUrls,
+    Color teamColor,
+    Color readableTeam,
+  ) {
+    final isDark = context.isDarkMode;
+    final previewUrls = allUrls.take(6).toList();
 
-    if (galleryImages.isEmpty) return const SizedBox.shrink();
-
-    final previewImages = galleryImages.take(5).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InkWell(
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ChatMediaPage(images: galleryImages),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '사진 모아보기',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: GRAYSCALE_LABEL_500,
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: _cardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    '사진 모아보기',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: context.textPrimary,
+                    ),
                   ),
-                ),
-                Row(
-                  children: [
-                    Text(
-                      '${galleryImages.length}',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: GRAYSCALE_LABEL_400,
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: teamColor.withValues(alpha: isDark ? 0.24 : 0.09),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${allUrls.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: readableTeam,
                       ),
                     ),
-                    const Icon(
-                      Icons.chevron_right,
-                      size: 18,
-                      color: GRAYSCALE_LABEL_400,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(
-          height: 100,
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            scrollDirection: Axis.horizontal,
-            itemCount: previewImages.length,
-            itemBuilder: (context, index) {
-              final msg = previewImages[index];
-              final bool isLocal =
-                  msg.metadata?['isLocal'] == true || msg.uri.startsWith('/');
-
-              return GestureDetector(
+                  ),
+                ],
+              ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
+                      builder: (_) => ChatMediaPage(images: galleryMessages),
+                    ),
+                  );
+                },
+                child: Row(
+                  children: [
+                    Text(
+                      '전체 보기',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: context.textMuted,
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 17,
+                      color: context.textMuted,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: previewUrls.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 7,
+              mainAxisSpacing: 7,
+            ),
+            itemBuilder: (context, index) {
+              final url = previewUrls[index];
+              final isLocal = url.startsWith('/');
+              return GestureDetector(
+                onTap: () {
+                  if (isLocal) return;
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
                       builder: (_) => FullscreenImageViewer(
-                        imageUrls: galleryImages.map((m) => m.uri).toList(),
+                        imageUrls: allUrls,
                         initialIndex: index,
                       ),
                     ),
                   );
                 },
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Hero(
-                      tag: 'chat_media_preview_${msg.id}',
-                      child: isLocal
-                          ? Image.file(
-                              File(msg.uri),
-                              width: 100,
-                              height: 100,
-                              fit: BoxFit.cover,
-                            )
-                          : Image.network(
-                              msg.uri,
-                              width: 100,
-                              height: 100,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Container(
-                                    width: 100,
-                                    height: 100,
-                                    color: Colors.grey[200],
-                                    child: const Icon(
-                                      Icons.broken_image,
-                                      size: 20,
-                                    ),
-                                  ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: isLocal
+                      ? Image.file(File(url), fit: BoxFit.cover)
+                      : CachedNetworkImage(
+                          imageUrl: url,
+                          fit: BoxFit.cover,
+                          memCacheWidth: 300,
+                          placeholder: (_, _) =>
+                              Container(color: context.surfaceAltColor),
+                          errorWidget: (_, _, _) => Container(
+                            color: context.surfaceAltColor,
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              size: 20,
+                              color: context.textMuted,
                             ),
-                    ),
-                  ),
+                          ),
+                        ),
                 ),
               );
             },
           ),
-        ),
-        const SizedBox(height: 20),
-      ],
+        ],
+      ),
     );
   }
 
-  // 참여자 타일 (방장 표시 및 강퇴)
-  Widget _buildParticipantTile(UserModel user) {
+  Widget _buildParticipantsCard(
+    BuildContext context,
+    Color teamColor,
+    Color readableTeam,
+  ) {
+    final isDark = context.isDarkMode;
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: _cardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '대화 상대',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: context.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: teamColor.withValues(alpha: isDark ? 0.24 : 0.09),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${_participantsInfos.length}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: readableTeam,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_participantsInfos.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                '참여자 정보를 불러오는 중이에요.',
+                style: TextStyle(fontSize: 12.5, color: context.textMuted),
+              ),
+            )
+          else
+            Column(
+              children: [
+                for (int i = 0; i < _participantsInfos.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  _buildParticipantRow(_participantsInfos[i]),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildParticipantRow(UserModel user) {
     final bool isHost = user.uid == widget.meetup.userId;
     final bool amIHost =
         FirebaseAuth.instance.currentUser?.uid == widget.meetup.userId;
+    final isDark = context.isDarkMode;
 
-    return InkWell(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
@@ -425,96 +640,151 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
           ),
         );
       },
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundImage:
-              (user.profileImage != null && user.profileImage!.isNotEmpty)
-              ? NetworkImage(user.profileImage!)
-              : null,
-          child: (user.profileImage == null || user.profileImage!.isEmpty)
-              ? CircleAvatar(
-                  backgroundColor: GRAYSCALE_LABEL_300,
-                  child: Icon(Icons.person, color: BLACK),
-                )
-              : null,
-        ),
-        title: Row(
-          children: [
-            Consumer<ProfileProvider>(
-              builder: (context, profileProvider, child) {
-                profileProvider.subscribeUserProfile(user.uid);
-                final nickname =
-                    profileProvider.userNicknames[user.uid] ??
-                    user.userNickName;
-                return Text(nickname);
-              },
+      child: Row(
+        children: [
+          ClipOval(
+            child: Container(
+              width: 40,
+              height: 40,
+              color: context.surfaceAltColor,
+              child:
+                  (user.profileImage != null && user.profileImage!.isNotEmpty)
+                  ? CachedNetworkImage(
+                      imageUrl: user.profileImage!,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                      memCacheWidth: 120,
+                      memCacheHeight: 120,
+                      fadeInDuration: Duration.zero,
+                      fadeOutDuration: Duration.zero,
+                      placeholder: (_, _) =>
+                          Icon(Icons.person, color: context.textMuted),
+                      errorWidget: (_, _, _) =>
+                          Icon(Icons.person, color: context.textMuted),
+                    )
+                  : Icon(Icons.person, color: context.textMuted),
             ),
-            if (isHost) ...[
-              SizedBox(width: 4),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.amber,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  '방장',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Consumer<ProfileProvider>(
+                    builder: (context, profileProvider, child) {
+                      profileProvider.subscribeUserProfile(user.uid);
+                      final nickname =
+                          profileProvider.userNicknames[user.uid] ??
+                          user.userNickName;
+                      return Text(
+                        nickname,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: context.textPrimary,
+                        ),
+                      );
+                    },
                   ),
                 ),
+                if (isHost) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF78350F).withValues(alpha: 0.45)
+                          : const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '방장',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: isDark
+                            ? const Color(0xFFFCD34D)
+                            : const Color(0xFFB45309),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (amIHost && !isHost)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _showKickDialog(user),
+              child: const Padding(
+                padding: EdgeInsets.all(6),
+                child: Icon(
+                  Icons.logout_rounded,
+                  size: 18,
+                  color: Color(0xFFF43F5E),
+                ),
               ),
-            ],
-          ],
-        ),
-        trailing: (amIHost && !isHost)
-            ? IconButton(
-                onPressed: () => _showKickDialog(user),
-                icon: Icon(Icons.exit_to_app, color: RED_DANGER_TEXT_50),
-              )
-            : null,
+            ),
+        ],
       ),
     );
   }
 
-  // 하단 액션 버튼 (모임 탈퇴하기)
-  Widget _buildBottomActions() {
-    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    final bool isHost = currentUserId == widget.meetup.userId;
-
-    // 방장에게는 탈퇴 버튼을 보여주지 않음
-    if (isHost) return const SizedBox.shrink();
-
+  Widget _buildNotificationCard(BuildContext context, Color teamColor) {
     return Container(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 15,
-        bottom: MediaQuery.of(context).padding.bottom + 15,
-      ),
-      decoration: BoxDecoration(
-        color: GRAYSCALE_LABEL_100,
-        border: Border(top: BorderSide(color: GRAYSCALE_LABEL_300, width: 0.5)),
-      ),
-      child: InkWell(
-        onTap: _showLeaveDialog,
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.logout, color: RED_DANGER_TEXT_50, size: 20),
-            const SizedBox(width: 10),
-            const Text(
-              '모임 탈퇴하기',
-              style: TextStyle(
-                color: RED_DANGER_TEXT_50,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+      decoration: _cardDecoration(context),
+      child: StreamBuilder<bool>(
+        stream: context
+            .read<MeetupProvider>()
+            .getMuteStatusStream(widget.meetup.id),
+        builder: (context, snapshot) {
+          final isMuted = snapshot.data ?? false;
+          return Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: context.surfaceAltColor,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  isMuted ? CupertinoIcons.bell_slash : CupertinoIcons.bell,
+                  size: 17,
+                  color: context.textPrimary,
+                ),
               ),
-            ),
-          ],
-        ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '채팅방 알림',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: context.textPrimary,
+                  ),
+                ),
+              ),
+              Switch.adaptive(
+                value: !isMuted,
+                activeTrackColor: teamColor,
+                onChanged: (enabled) {
+                  context.read<MeetupProvider>().toggleMeetupMute(
+                    widget.meetup.id,
+                    !enabled,
+                  );
+                },
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -533,13 +803,7 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
           );
           if (success && mounted) {
             _loadParticipantInfos();
-            toastification.show(
-              context: context,
-              type: ToastificationType.success,
-              alignment: Alignment.bottomCenter,
-              autoCloseDuration: const Duration(seconds: 2),
-              title: Text('${user.userNickName}님을 퇴장조치 했습니다.'),
-            );
+            LiquidGlassToast.show(context, '${user.userNickName}님을 퇴장조치 했습니다.', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
           }
         },
       ),
@@ -560,13 +824,7 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
             widget.meetup.id,
           );
           if (success && mounted) {
-            toastification.show(
-              context: context,
-              type: ToastificationType.success,
-              alignment: Alignment.bottomCenter,
-              autoCloseDuration: const Duration(seconds: 2),
-              title: const Text('모임에서 나갔습니다.'),
-            );
+            LiquidGlassToast.show(context, '모임에서 나갔습니다.', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
             navigator.popUntil(
               (route) =>
                   route.settings.name == 'MeetupDetailPage' || route.isFirst,

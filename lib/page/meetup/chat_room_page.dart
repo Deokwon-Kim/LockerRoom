@@ -26,7 +26,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 
 import 'package:lockerroom/page/feed/fullscreen_image_viewer.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class ChatRoomPage extends StatefulWidget {
   final String meetupId;
@@ -150,13 +150,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                       route.settings.name == 'MeetupDetailPage' ||
                       route.isFirst,
                 );
-                toastification.show(
-                  context: context,
-                  type: ToastificationType.warning,
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: const Duration(seconds: 3),
-                  title: const Text('모임에서 제외되었습니다.'),
-                );
+                LiquidGlassToast.show(context, '모임에서 제외되었습니다.', type: LiquidGlassToastType.warning, duration: const Duration(seconds: 3));
                 return;
               }
 
@@ -345,23 +339,25 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   // 이미지 선택 및 전송
   void _handleImageSelection() async {
     final chatProvider = context.read<ChatProvider>();
-    final result = await ImagePicker().pickMultiImage(limit: 4);
+    final result = await ImagePicker().pickMultiImage(limit: 10);
     if (result.isNotEmpty) {
       final files = result.map((res) => File(res.path)).toList();
 
-      // 즉시 화면에 보여주기 위한 임시 메시지 생성
-      final tempMessages = files.map((file) {
-        return Message.image(
-          id: 'temp-${file.path.hashCode}',
-          authorId: _user.id,
-          source: file.path,
-          size: file.lengthSync(),
-          createdAt: DateTime.now(),
-          metadata: {'isLocal': true},
-        );
-      }).toList();
+      // 여러 장을 1개의 묶음 임시 메시지로 즉시 표시
+      final tempMessage = Message.image(
+        id: 'temp-${DateTime.now().microsecondsSinceEpoch}',
+        authorId: _user.id,
+        source: files.first.path,
+        size: files.first.lengthSync(),
+        createdAt: DateTime.now(),
+        metadata: {
+          'isLocal': true,
+          if (files.length > 1)
+            'imageUrls': files.map((f) => f.path).toList(),
+        },
+      );
 
-      _pendingMessages.addAll(tempMessages);
+      _pendingMessages.add(tempMessage);
       _updateDisplayMessages();
 
       // 실제 업로드 시작
@@ -380,9 +376,8 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       } catch (e) {
         debugPrint('업로드 실패: $e');
       } finally {
-        // 업로드 완료 후 임시 메시지 제거
         if (mounted) {
-          _pendingMessages.removeWhere((m) => tempMessages.contains(m));
+          _pendingMessages.removeWhere((m) => m.id == tempMessage.id);
           _updateDisplayMessages();
         }
       }
@@ -824,49 +819,172 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       }
     }
 
+    final isDark = context.isDarkMode;
+    final teamColor = selectedTeam?.color ?? BUTTON;
+    final readableTeam = context.readableColor(teamColor);
+    final chatBg = isDark ? context.bgColor : const Color(0xFFF6F8FB);
+    final memberCount = meetup.participants.length;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.meetupTitle,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-        backgroundColor: selectedTeam?.color,
-        foregroundColor: WHITE,
-        elevation: 0.5,
-        scrolledUnderElevation: 0,
-        actions: [
-          Row(
-            children: [
-              IconButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ChatSearchPage(
-                        messages: [..._serverMessages, ..._pendingMessages],
-                        participants: _participantsInfos,
+      backgroundColor: chatBg,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: Container(
+          decoration: BoxDecoration(
+            color: context.cardColor,
+            border: Border(bottom: BorderSide(color: context.borderColor)),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? WHITE.withValues(alpha: 0.10)
+                            : const Color(0xFFF3F5F9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.chevron_left_rounded,
+                        size: 24,
+                        color: context.textPrimary,
                       ),
                     ),
-                  );
-                },
-                icon: Icon(CupertinoIcons.search),
-              ),
-              SizedBox(width: 10),
-              IconButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ChatInfoPage(meetup: widget.meetup),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                widget.meetupTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                  color: context.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? WHITE.withValues(alpha: 0.12)
+                                    : const Color(0xFFEAEFF5),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '$memberCount명',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: readableTeam,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (meetup.gameDate.isNotEmpty ||
+                            meetup.stadium.isNotEmpty)
+                          Text(
+                            [
+                              if (meetup.gameDate.isNotEmpty) meetup.gameDate,
+                              if (meetup.gameTime.isNotEmpty) meetup.gameTime,
+                              if (meetup.stadium.isNotEmpty) meetup.stadium,
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: context.textMuted,
+                            ),
+                          ),
+                      ],
                     ),
-                  );
-                },
-                icon: Icon(Icons.menu),
+                  ),
+                  const SizedBox(width: 6),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ChatSearchPage(
+                            messages: [..._serverMessages, ..._pendingMessages],
+                            participants: _participantsInfos,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? WHITE.withValues(alpha: 0.10)
+                            : const Color(0xFFF3F5F9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        CupertinoIcons.search,
+                        size: 17,
+                        color: context.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              ChatInfoPage(meetup: widget.meetup),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? WHITE.withValues(alpha: 0.10)
+                            : const Color(0xFFF3F5F9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.menu_rounded,
+                        size: 19,
+                        color: context.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ],
+        ),
       ),
 
       body: GestureDetector(
@@ -890,20 +1008,11 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                 onMessageLongPress:
                     (context, message, {required index, required details}) =>
                         _onMessageLongPress(message),
-                decoration: BoxDecoration(
-                  color: selectedTeam?.color ?? WHITE,
-                  image: selectedTeam?.logoPath != null
-                      ? DecorationImage(
-                          image: AssetImage(selectedTeam!.logoPath),
-                          alignment: const Alignment(0.0, -0.3),
-                          opacity: 0.2, // 투명도를 조절하여 메시지 가독성 확보
-                          fit: BoxFit.contain,
-                        )
-                      : null,
-                ),
+                decoration: BoxDecoration(color: chatBg),
                 theme: ChatTheme.light().copyWith(
                   colors: ChatColors.light().copyWith(
-                    primary: selectedTeam?.color ?? ORANGE_PRIMARY_500,
+                    primary: teamColor,
+                    surface: chatBg,
                   ),
                 ),
                 builders: Builders(
@@ -960,115 +1069,141 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                           }
                         }
 
+                        final bool isImageMsg = message is ImageMessage;
                         return FadeTransition(
                           key: messageKey,
                           opacity: animation,
-                          child: Dismissible(
-                            key: ValueKey('dismissible_${message.id}'),
-                            direction: DismissDirection.horizontal,
-                            confirmDismiss: (direction) async {
-                              setState(() {
-                                _replyMessage = message;
-                              });
-                              return false;
-                            },
-                            background: Container(
-                              alignment: Alignment.centerLeft,
-                              padding: const EdgeInsets.only(left: 20),
-                              child: const Icon(Icons.reply, color: WHITE),
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.08),
+                              end: Offset.zero,
+                            ).animate(
+                              CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.easeOutCubic,
+                              ),
                             ),
-                            child: Column(
-                              children: [
-                                if (showDateDivider)
-                                  _buildDateDivider(
-                                    message.createdAt ?? DateTime.now(),
-                                  ),
-                                ChatMessage(
-                                  message: message,
-                                  index: index,
-                                  animation: animation,
-                                  isRemoved: isRemoved,
-                                  groupStatus: groupStatus,
-                                  verticalPadding: 12,
-                                  verticalGroupedPadding: 10,
-                                  leadingWidget: isSentByMe
-                                      ? _buildTimeWidget(message.createdAt)
-                                      : null,
-                                  trailingWidget: !isSentByMe
-                                      ? _buildTimeWidget(message.createdAt)
-                                      : null,
-                                  headerWidget:
-                                      (!isSentByMe &&
-                                          (groupStatus?.isFirst != false))
-                                      ? Padding(
-                                          padding: const EdgeInsets.only(
-                                            left: 12,
-                                            bottom: 0,
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Avatar(
-                                                userId: message.authorId,
-                                                size: 35,
-                                              ),
-                                              SizedBox(width: 8),
-                                              Transform.translate(
-                                                offset: Offset(0, -5),
-                                                child: Username(
+                            child: Dismissible(
+                              key: ValueKey('dismissible_${message.id}'),
+                              direction: DismissDirection.horizontal,
+                              confirmDismiss: (direction) async {
+                                setState(() {
+                                  _replyMessage = message;
+                                });
+                                return false;
+                              },
+                              background: Container(
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.only(left: 20),
+                                child: Icon(
+                                  Icons.reply_rounded,
+                                  color: context.textSecondary,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  if (showDateDivider)
+                                    _buildDateDivider(
+                                      message.createdAt ?? DateTime.now(),
+                                    ),
+                                  ChatMessage(
+                                    message: message,
+                                    index: index,
+                                    animation: animation,
+                                    isRemoved: isRemoved,
+                                    groupStatus: groupStatus,
+                                    verticalPadding: 10,
+                                    verticalGroupedPadding: 6,
+                                    leadingWidget: isSentByMe
+                                        ? _buildTimeWidget(message.createdAt)
+                                        : null,
+                                    trailingWidget: !isSentByMe
+                                        ? _buildTimeWidget(message.createdAt)
+                                        : null,
+                                    headerWidget:
+                                        (!isSentByMe &&
+                                            (groupStatus?.isFirst != false))
+                                        ? Padding(
+                                            padding: const EdgeInsets.only(
+                                              left: 12,
+                                              bottom: 4,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Avatar(
+                                                  userId: message.authorId,
+                                                  size: 32,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Username(
                                                   userId: message.authorId,
                                                   style: TextStyle(
-                                                    color: WHITE,
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.bold,
+                                                    color:
+                                                        context.textSecondary,
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w700,
                                                   ),
                                                 ),
+                                              ],
+                                            ),
+                                          )
+                                        : null,
+                                    topWidget: _buildReplySource(
+                                      message,
+                                      isSentByMe,
+                                    ),
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
+                                        left: isSentByMe ? 5.0 : 44.0,
+                                        right: isSentByMe ? 12.0 : 5.0,
+                                      ),
+                                      child: isImageMsg
+                                          ? child
+                                          : Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: isSentByMe
+                                                    ? teamColor
+                                                    : context.cardColor,
+                                                border: isSentByMe
+                                                    ? null
+                                                    : Border.all(
+                                                        color:
+                                                            context.borderColor,
+                                                      ),
+                                                borderRadius: BorderRadius.only(
+                                                  topLeft:
+                                                      const Radius.circular(18),
+                                                  topRight:
+                                                      const Radius.circular(18),
+                                                  bottomLeft: Radius.circular(
+                                                    isSentByMe ? 18 : 5,
+                                                  ),
+                                                  bottomRight: Radius.circular(
+                                                    isSentByMe ? 5 : 18,
+                                                  ),
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: const Color(
+                                                      0xFF0F172A,
+                                                    ).withValues(alpha: 0.05),
+                                                    blurRadius: 10,
+                                                    offset: const Offset(0, 3),
+                                                  ),
+                                                ],
                                               ),
-                                            ],
-                                          ),
-                                        )
-                                      : null,
-                                  topWidget: _buildReplySource(
-                                    message,
-                                    isSentByMe,
-                                  ),
-                                  child: Padding(
-                                    padding: EdgeInsets.only(
-                                      left: isSentByMe ? 5.0 : 40.0,
-                                      right: isSentByMe ? 10.0 : 5.0,
-                                    ),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 2,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isSentByMe
-                                            ? Color(0xFFFBE54D)
-                                            : WHITE,
-                                        borderRadius: BorderRadius.only(
-                                          topLeft: const Radius.circular(16),
-                                          topRight: const Radius.circular(16),
-                                          bottomLeft: Radius.circular(
-                                            isSentByMe ? 16 : 4,
-                                          ),
-                                          bottomRight: Radius.circular(
-                                            isSentByMe ? 4 : 16,
-                                          ),
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: BLACK.withOpacity(0.1),
-                                            blurRadius: 4,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: child,
+                                              child: child,
+                                            ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         );
@@ -1116,13 +1251,15 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                                 sentBackgroundColor: Colors.transparent,
                                 receivedBackgroundColor: Colors.transparent,
                                 sentTextStyle: const TextStyle(
-                                  color: BLACK,
-                                  fontSize: 14,
+                                  color: WHITE,
+                                  fontSize: 13.5,
+                                  height: 1.42,
                                   fontWeight: FontWeight.w500,
                                 ),
-                                receivedTextStyle: const TextStyle(
-                                  color: BLACK,
-                                  fontSize: 14,
+                                receivedTextStyle: TextStyle(
+                                  color: context.textPrimary,
+                                  fontSize: 13.5,
+                                  height: 1.42,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -1147,115 +1284,26 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                       }) {
                         final bool isLocal =
                             message.metadata?['isLocal'] == true;
-                        final teamProvider = context.read<TeamProvider>();
-                        return GestureDetector(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => FullscreenImageViewer(
-                                  imageUrls: [message.source],
-                                  initialIndex: 0,
-                                ),
-                              ),
-                            );
-                          },
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              SizedBox(
-                                width: 200,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: isLocal
-                                      ? Image.file(
-                                          File(message.source),
-                                          fit: BoxFit.cover,
-                                          cacheWidth: 400,
-                                        )
-                                      : Image.network(
-                                          message.source,
-                                          fit: BoxFit.cover,
-                                          cacheWidth: 400,
-                                          loadingBuilder:
-                                              (
-                                                context,
-                                                child,
-                                                loadingProgress,
-                                              ) {
-                                                if (loadingProgress == null) {
-                                                  return child;
-                                                }
-                                                return Center(
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                        color: teamProvider
-                                                            .selectedTeam
-                                                            ?.color,
-                                                      ),
-                                                );
-                                              },
-                                          errorBuilder:
-                                              (context, error, stackTrace) {
-                                                return Container(
-                                                  color: GRAYSCALE_LABEL_100,
-                                                  height: 200,
-                                                  child: const Icon(
-                                                    Icons.image_not_supported,
-                                                    color: GRAYSCALE_LABEL_400,
-                                                  ),
-                                                );
-                                              },
-                                        ),
-                                ),
-                              ),
-                              if (isLocal)
-                                Positioned.fill(
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withOpacity(0.3),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: const Center(
-                                      child: CircularProgressIndicator(
-                                        color: WHITE,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
+                        final rawBundle = message.metadata?['imageUrls'];
+                        final List<String> urls = rawBundle is List && rawBundle.isNotEmpty
+                            ? rawBundle.map((e) => e.toString()).toList()
+                            : [message.source];
+                        return _buildImageOrBundleMessage(
+                          urls: urls,
+                          isLocal: isLocal,
+                          isSentByMe: isSentByMe,
+                          accentColor: teamColor,
                         );
                       },
-                  composerBuilder: (context) => Theme(
-                    data: Theme.of(context).copyWith(
-                      textSelectionTheme: TextSelectionThemeData(
-                        cursorColor: selectedTeam?.color ?? ORANGE_PRIMARY_500,
-                        selectionColor:
-                            (selectedTeam?.color ?? ORANGE_PRIMARY_500)
-                                .withOpacity(0.3),
-                        selectionHandleColor:
-                            selectedTeam?.color ?? ORANGE_PRIMARY_500,
-                      ),
-                    ),
-                    child: Composer(
-                      textEditingController: _textController,
-                      hintText: '메시지를 입력하세요',
-                      backgroundColor: WHITE,
-                      attachmentIcon: const Icon(Icons.add, color: BLACK),
-                      sendIconColor: selectedTeam?.color ?? ORANGE_PRIMARY_500,
-                      topWidget: _editingMessage != null
-                          ? _buildEditPreview()
-                          : (_replyMessage != null
-                                ? _buildReplyPreview()
-                                : null),
-                    ),
+                  composerBuilder: (context) => _buildCustomComposer(
+                    accentColor: selectedTeam?.color ?? ORANGE_PRIMARY_500,
                   ),
-                  emptyChatListBuilder: (context) => const EmptyChatList(
+                  emptyChatListBuilder: (context) => EmptyChatList(
                     text: '아직 메시지가 없습니다',
                     textStyle: TextStyle(
-                      color: WHITE,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      color: context.textMuted,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -1267,26 +1315,502 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     );
   }
 
-  Widget _buildDateDivider(DateTime date) {
-    return Container(
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(vertical: 20),
-      child: Row(
+  Widget _buildCustomComposer({required Color accentColor}) {
+    final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final bottomPad = keyboardOpen
+        ? 8.0
+        : (bottomInset > 0 ? (bottomInset * 0.72).clamp(20.0, 28.0) : 10.0);
+    final topWidget = _editingMessage != null
+        ? _buildEditPreview()
+        : (_replyMessage != null ? _buildReplyPreview() : null);
+
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (topWidget != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                child: LiquidGlassSurface(
+                  borderRadius: 18,
+                  child: topWidget,
+                ),
+              ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(14, 4, 14, bottomPad),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2, right: 8),
+                    child: LiquidGlassCircleButton(
+                      size: 42,
+                      onTap: _showAttachmentMenu,
+                      child: const Icon(
+                        Icons.add_rounded,
+                        color: Color(0xFF1E293B),
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: LiquidGlassSurface(
+                      borderRadius: 26,
+                      padding: const EdgeInsets.fromLTRB(15, 4, 5, 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _textController,
+                              cursorColor: accentColor,
+                              minLines: 1,
+                              maxLines: 4,
+                              keyboardType: TextInputType.multiline,
+                              textInputAction: TextInputAction.newline,
+                              textCapitalization: TextCapitalization.sentences,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: BLACK,
+                                height: 1.4,
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: '메시지를 입력하세요',
+                                hintStyle: TextStyle(
+                                  color: Color(0xFF64748B),
+                                  fontSize: 13.5,
+                                ),
+                                isDense: true,
+                                border: InputBorder.none,
+                                contentPadding: EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _textController,
+                            builder: (context, value, _) {
+                              final canSend = value.text.trim().isNotEmpty;
+                              return GestureDetector(
+                                onTap: canSend
+                                    ? () {
+                                        final text =
+                                            _textController.text.trim();
+                                        if (text.isEmpty) return;
+                                        _handleSendPressed(text);
+                                        _textController.clear();
+                                      }
+                                    : null,
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
+                                  width: 34,
+                                  height: 34,
+                                  margin: const EdgeInsets.only(bottom: 1),
+                                  decoration: BoxDecoration(
+                                    color: canSend
+                                        ? accentColor
+                                        : WHITE.withValues(alpha: 0.35),
+                                    border: canSend
+                                        ? null
+                                        : Border.all(
+                                            color: WHITE.withValues(
+                                              alpha: 0.72,
+                                            ),
+                                          ),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.arrow_upward_rounded,
+                                    color: canSend
+                                        ? WHITE
+                                        : const Color(0xFF64748B),
+                                    size: 18,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImageOrBundleMessage({
+    required List<String> urls,
+    required bool isLocal,
+    required bool isSentByMe,
+    required Color accentColor,
+  }) {
+    final borderDecor = BoxDecoration(
+      color: context.cardColor,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: context.borderColor),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    );
+
+    if (urls.length == 1) {
+      return Stack(
+        alignment: Alignment.center,
         children: [
-          const Expanded(child: Divider(color: GRAYSCALE_LABEL_300)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              DateFormat('yyyy년 MM월 dd일 (E)', 'ko').format(date),
-              style: const TextStyle(
-                color: WHITE,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+          Container(
+            width: 214,
+            decoration: borderDecor,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(17),
+              child: _buildChatImageCell(
+                url: urls.first,
+                urls: urls,
+                index: 0,
+                isLocal: isLocal,
+                accentColor: accentColor,
               ),
             ),
           ),
-          const Expanded(child: Divider(color: GRAYSCALE_LABEL_300)),
+          if (isLocal)
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: BLACK.withValues(alpha: 0.30),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Center(
+                  child: CircularProgressIndicator(color: WHITE),
+                ),
+              ),
+            ),
         ],
+      );
+    }
+
+    const double bundleW = 228;
+    const double gap = 2.5;
+    final extraCount = urls.length > 4 ? urls.length - 4 : 0;
+
+    Widget gridContent;
+    if (urls.length == 2) {
+      gridContent = SizedBox(
+        width: bundleW,
+        height: 140,
+        child: Row(
+          children: [
+            Expanded(
+              child: _buildChatImageCell(
+                url: urls[0],
+                urls: urls,
+                index: 0,
+                isLocal: isLocal,
+                accentColor: accentColor,
+                height: 140,
+              ),
+            ),
+            const SizedBox(width: gap),
+            Expanded(
+              child: _buildChatImageCell(
+                url: urls[1],
+                urls: urls,
+                index: 1,
+                isLocal: isLocal,
+                accentColor: accentColor,
+                height: 140,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (urls.length == 3) {
+      gridContent = SizedBox(
+        width: bundleW,
+        height: 186,
+        child: Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: _buildChatImageCell(
+                url: urls[0],
+                urls: urls,
+                index: 0,
+                isLocal: isLocal,
+                accentColor: accentColor,
+                height: 186,
+              ),
+            ),
+            const SizedBox(width: gap),
+            Expanded(
+              flex: 2,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: _buildChatImageCell(
+                      url: urls[1],
+                      urls: urls,
+                      index: 1,
+                      isLocal: isLocal,
+                      accentColor: accentColor,
+                      height: 92,
+                    ),
+                  ),
+                  const SizedBox(height: gap),
+                  Expanded(
+                    child: _buildChatImageCell(
+                      url: urls[2],
+                      urls: urls,
+                      index: 2,
+                      isLocal: isLocal,
+                      accentColor: accentColor,
+                      height: 92,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      gridContent = SizedBox(
+        width: bundleW,
+        height: 198,
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildChatImageCell(
+                      url: urls[0],
+                      urls: urls,
+                      index: 0,
+                      isLocal: isLocal,
+                      accentColor: accentColor,
+                      height: 98,
+                    ),
+                  ),
+                  const SizedBox(width: gap),
+                  Expanded(
+                    child: _buildChatImageCell(
+                      url: urls[1],
+                      urls: urls,
+                      index: 1,
+                      isLocal: isLocal,
+                      accentColor: accentColor,
+                      height: 98,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: gap),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildChatImageCell(
+                      url: urls[2],
+                      urls: urls,
+                      index: 2,
+                      isLocal: isLocal,
+                      accentColor: accentColor,
+                      height: 98,
+                    ),
+                  ),
+                  const SizedBox(width: gap),
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _buildChatImageCell(
+                          url: urls[3],
+                          urls: urls,
+                          index: 3,
+                          isLocal: isLocal,
+                          accentColor: accentColor,
+                          height: 98,
+                        ),
+                        if (extraCount > 0)
+                          IgnorePointer(
+                            child: Container(
+                              color: const Color(
+                                0xFF0F172A,
+                              ).withValues(alpha: 0.56),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '+$extraCount',
+                                style: const TextStyle(
+                                  color: WHITE,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: isSentByMe
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              decoration: borderDecor,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(17),
+                child: gridContent,
+              ),
+            ),
+            if (isLocal)
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: BLACK.withValues(alpha: 0.30),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Center(
+                    child: CircularProgressIndicator(color: WHITE),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: context.isDarkMode
+                ? WHITE.withValues(alpha: 0.12)
+                : const Color(0xFFE9EEF5),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            '사진 ${urls.length}장',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: context.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildChatImageCell({
+    required String url,
+    required List<String> urls,
+    required int index,
+    required bool isLocal,
+    required Color accentColor,
+    double? height,
+  }) {
+    return GestureDetector(
+      onTap: isLocal
+          ? null
+          : () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => FullscreenImageViewer(
+                    imageUrls: urls,
+                    initialIndex: index,
+                  ),
+                ),
+              );
+            },
+      child: isLocal
+          ? Image.file(
+              File(url),
+              height: height,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              cacheWidth: 420,
+            )
+          : Image.network(
+              url,
+              height: height,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              cacheWidth: 420,
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return Container(
+                  height: height ?? 160,
+                  color: context.surfaceAltColor,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: accentColor,
+                    ),
+                  ),
+                );
+              },
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  height: height ?? 160,
+                  color: context.surfaceAltColor,
+                  child: const Center(
+                    child: Icon(
+                      Icons.image_not_supported_outlined,
+                      color: GRAYSCALE_LABEL_400,
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildDateDivider(DateTime date) {
+    return Container(
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(
+          color: context.isDarkMode
+              ? WHITE.withValues(alpha: 0.10)
+              : const Color(0xFFE9EEF5),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          DateFormat('yyyy년 MM월 dd일 (E)', 'ko').format(date),
+          style: TextStyle(
+            color: context.textSecondary,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }
@@ -1426,10 +1950,14 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   Widget _buildTimeWidget(DateTime? time) {
     if (time == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 5),
       child: Text(
         DateFormat('HH:mm').format(time),
-        style: const TextStyle(color: WHITE, fontSize: 10),
+        style: TextStyle(
+          color: context.textMuted,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

@@ -14,9 +14,10 @@ import 'package:lockerroom/provider/meetup_provider.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/schedule_service.dart';
+import 'package:lockerroom/widgets/tap_bounce.dart';
 import 'package:provider/provider.dart';
-import 'package:toastification/toastification.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class MeetupUploadPage extends StatefulWidget {
   final MeetupModel? meetupToEdit;
@@ -221,65 +222,153 @@ class _MeetupUploadPageState extends State<MeetupUploadPage> {
 
   void _showSchedulePicker() {
     if (_selectedDate == null) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.warning,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('날짜를 먼저 선택해주세요'),
-      );
+      LiquidGlassToast.show(context, '날짜를 먼저 선택해주세요', type: LiquidGlassToastType.warning, duration: const Duration(seconds: 2));
       return;
     }
 
-    final dailySchedules = _getSchedulesForDate(_selectedDate!);
+    final myTeamName =
+        context.read<TeamProvider>().selectedTeam?.symplename ?? '';
+    final dailySchedules = List<ScheduleModel>.from(
+      _getSchedulesForDate(_selectedDate!),
+    );
+    // 내 응원팀 경기를 최상단에 정렬
+    if (myTeamName.isNotEmpty) {
+      dailySchedules.sort((a, b) {
+        final aIsMy = a.awayTeam == myTeamName || a.homeTeam == myTeamName;
+        final bIsMy = b.awayTeam == myTeamName || b.homeTeam == myTeamName;
+        if (aIsMy == bIsMy) return a.dateTimeKst.compareTo(b.dateTimeKst);
+        return aIsMy ? -1 : 1;
+      });
+    }
+
+    final weekdayStr = DateFormat('EEEE', 'ko_KR').format(_selectedDate!);
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final bottomPad = bottomInset > 0
+        ? (bottomInset * 0.5).clamp(16.0, 22.0)
+        : 18.0;
 
     showModalBottomSheet(
-      backgroundColor: context.cardColor,
+      backgroundColor: Colors.transparent,
       context: context,
       isScrollControlled: true,
-      builder: (context) {
+      builder: (sheetContext) {
+        final isDark = sheetContext.isDarkMode;
         return Container(
-          height: MediaQuery.of(context).size.height * 0.6,
-          padding: const EdgeInsets.all(16),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.76,
+          ),
+          decoration: BoxDecoration(
+            color: isDark ? sheetContext.bgColor : const Color(0xFFF6F8FB),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          padding: EdgeInsets.fromLTRB(16, 10, 16, bottomPad),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${DateFormat('MM월 dd일').format(_selectedDate!)} 경기 선택',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: context.textPrimary,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.close, color: context.textPrimary),
-                  ),
-                ],
+              // 상단 드래그 핸들
+              Container(
+                width: 38,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? WHITE.withValues(alpha: 0.22)
+                      : const Color(0xFFCBD5E1),
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
-              const SizedBox(height: 16),
-              if (dailySchedules.isEmpty)
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      '해당 날짜에 예정된 경기가 없습니다',
-                      style: TextStyle(color: context.textMuted),
+              // 헤더
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 0, 2, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${DateFormat('MM월 dd일').format(_selectedDate!)} 경기 선택',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.4,
+                            color: sheetContext.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '$weekdayStr · 총 ${dailySchedules.length}경기',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: sheetContext.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
+                    TapBounce(
+                      pressedScale: 0.88,
+                      onTap: () => Navigator.pop(sheetContext),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? WHITE.withValues(alpha: 0.12)
+                              : const Color(0xFFE9EEF5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: sheetContext.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (dailySchedules.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 42),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: sheetContext.surfaceAltColor,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(
+                          Icons.event_busy_rounded,
+                          size: 24,
+                          color: sheetContext.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '선택한 날짜에 예정된 경기가 없어요',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: sheetContext.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 )
               else
-                Expanded(
-                  child: ListView.builder(
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.only(bottom: 4),
                     itemCount: dailySchedules.length,
-                    itemBuilder: (context, index) {
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (_, index) {
                       final schedule = dailySchedules[index];
-                      return _buildScheduleCard(
-                        schedule,
-                        setState,
-                      ); // 모달 내부 setState 불필요
+                      return _buildScheduleCard(schedule, setState);
                     },
                   ),
                 ),
@@ -295,90 +384,266 @@ class _MeetupUploadPageState extends State<MeetupUploadPage> {
     StateSetter? setModalState,
   ) {
     final isSelected = _selectedSchedules?.gameId == schedule.gameId;
-    final dateFormat = DateFormat('MM월 dd일 (E)', 'ko_KR');
     final timeFormat = DateFormat('HH:mm');
-    final teamColor =
-        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final teamProvider = context.read<TeamProvider>();
+    final myTeam = teamProvider.selectedTeam;
+    final teamColor = myTeam?.color ?? BUTTON;
     final readableTeam = context.readableColor(teamColor);
+    final isDark = context.isDarkMode;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      color: isSelected
-          ? readableTeam.withValues(alpha: 0.16)
-          : context.surfaceAltColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isSelected ? readableTeam : context.borderColor,
+    final awayTeam = teamProvider.findTeamByName(schedule.awayTeam);
+    final homeTeam = teamProvider.findTeamByName(schedule.homeTeam);
+    final isMyTeamGame =
+        myTeam != null &&
+        (schedule.awayTeam == myTeam.symplename ||
+            schedule.homeTeam == myTeam.symplename);
+
+    return TapBounce(
+      pressedScale: 0.96,
+      onTap: () {
+        setState(() {
+          _selectedSchedules = schedule;
+          _selectedMyTeam = null;
+        });
+        Navigator.pop(context);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
+        decoration: BoxDecoration(
+          color: context.cardColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? readableTeam
+                : (isMyTeamGame
+                      ? teamColor.withValues(alpha: isDark ? 0.45 : 0.30)
+                      : context.borderColor),
+            width: isSelected ? 1.8 : 1.1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: (isSelected ? teamColor : const Color(0xFF0F172A))
+                  .withValues(alpha: isSelected ? 0.14 : (isDark ? 0.2 : 0.04)),
+              blurRadius: isSelected ? 18 : 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          setState(() {
-            _selectedSchedules = schedule;
-            _selectedMyTeam = null;
-          });
-          // setModalState(() {}); // 모달 상태 변경 불필요
-          Navigator.pop(context);
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.calendar_today,
-                    size: 14,
-                    color: context.textMuted,
+        child: Column(
+          children: [
+            // 상단 시간 필 · 구장 · MY TEAM / 선택 체크
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    dateFormat.format(schedule.dateTimeKst),
-                    style: TextStyle(fontSize: 12, color: context.textMuted),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? WHITE.withValues(alpha: 0.10)
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(999),
                   ),
-                  const SizedBox(width: 8),
-                  Icon(Icons.access_time, size: 14, color: context.textMuted),
-                  const SizedBox(width: 4),
-                  Text(
+                  child: Text(
                     timeFormat.format(schedule.dateTimeKst),
-                    style: TextStyle(fontSize: 12, color: context.textMuted),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: context.textPrimary,
+                    ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    schedule.stadium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: context.textMuted,
+                    ),
+                  ),
+                ),
+                if (isSelected)
+                  Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: readableTeam,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 13,
+                      color: WHITE,
+                    ),
+                  )
+                else if (isMyTeamGame)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: teamColor.withValues(alpha: isDark ? 0.26 : 0.10),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                     child: Text(
-                      '${schedule.awayTeam} vs ${schedule.homeTeam}',
+                      'MY TEAM',
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: context.textPrimary,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.3,
+                        color: readableTeam,
                       ),
                     ),
                   ),
-                  if (isSelected) Icon(Icons.check_circle, color: readableTeam),
-                ],
-              ),
-              SizedBox(height: 4),
-              Row(
-                children: [
-                  Icon(Icons.stadium, size: 14, color: GRAYSCALE_LABEL_500),
-                  SizedBox(width: 4),
-                  Text(
-                    schedule.stadium,
-                    style: TextStyle(fontSize: 12, color: GRAYSCALE_LABEL_500),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // 중앙 대칭 매치업 (원정 로고 · 팀명 VS 팀명 · 홈 로고)
+            Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      _buildTeamLogoBox(
+                        logoPath: awayTeam?.logoPath,
+                        teamName: schedule.awayTeam,
+                        color: awayTeam?.color ?? GRAYSCALE_LABEL_400,
+                      ),
+                      const SizedBox(width: 9),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              schedule.awayTeam,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                                color: context.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              '원정',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: context.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ],
-          ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text(
+                    'VS',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.6,
+                      color: isDark
+                          ? WHITE.withValues(alpha: 0.28)
+                          : const Color(0xFFCBD5E1),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              schedule.homeTeam,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                                color: context.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              '홈',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: context.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      _buildTeamLogoBox(
+                        logoPath: homeTeam?.logoPath,
+                        teamName: schedule.homeTeam,
+                        color: homeTeam?.color ?? GRAYSCALE_LABEL_400,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildTeamLogoBox({
+    required String? logoPath,
+    required String teamName,
+    required Color color,
+  }) {
+    final fallback = Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        teamName.isNotEmpty ? teamName.substring(0, 1) : '?',
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w900,
+          color: WHITE,
+        ),
+      ),
+    );
+
+    if (logoPath == null || logoPath.isEmpty) return fallback;
+
+    return Container(
+      width: 36,
+      height: 36,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Image.asset(
+        logoPath,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => fallback,
       ),
     );
   }
@@ -397,33 +662,15 @@ class _MeetupUploadPageState extends State<MeetupUploadPage> {
 
     // 사진 필수 체크
     if (_existingImageUrls.isEmpty && _selectedImages.isEmpty) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: const Text('대표 사진을 등록해주세요'),
-      );
+      LiquidGlassToast.show(context, '대표 사진을 등록해주세요', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
       return;
     }
     if (_selectedSchedules == null) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: Duration(seconds: 2),
-        title: Text('경기를 선택해주세요'),
-      );
+      LiquidGlassToast.show(context, '경기를 선택해주세요', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
       return;
     }
     if (_selectedMyTeam == null) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: Duration(seconds: 2),
-        title: Text('같이 응원하고 싶은 팀을 선택해주세요'),
-      );
+      LiquidGlassToast.show(context, '같이 응원하고 싶은 팀을 선택해주세요', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
       return;
     }
 
@@ -487,13 +734,7 @@ class _MeetupUploadPageState extends State<MeetupUploadPage> {
 
           if (!mounted) return;
           Navigator.pop(context);
-          toastification.show(
-            context: context,
-            type: ToastificationType.success,
-            alignment: Alignment.bottomCenter,
-            autoCloseDuration: const Duration(seconds: 2),
-            title: const Text('모임이 수정되었습니다'),
-          );
+          LiquidGlassToast.show(context, '모임이 수정되었습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
         } else {
           throw Exception('모임 수정 실패');
         }
@@ -551,26 +792,14 @@ class _MeetupUploadPageState extends State<MeetupUploadPage> {
 
           if (!mounted) return;
           Navigator.pop(context);
-          toastification.show(
-            context: context,
-            type: ToastificationType.success,
-            alignment: Alignment.bottomCenter,
-            autoCloseDuration: const Duration(seconds: 2),
-            title: const Text('모임이 생성되었습니다'),
-          );
+          LiquidGlassToast.show(context, '모임이 생성되었습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
         } else {
           throw Exception('모임 생성 실패');
         }
       }
     } catch (e) {
       if (!mounted) return;
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: const Duration(seconds: 2),
-        title: Text(e.toString()),
-      );
+      LiquidGlassToast.show(context, e.toString(), type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
     } finally {
       if (mounted) {
         setState(() {

@@ -28,7 +28,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class MeetupDetailPage extends StatefulWidget {
   final MeetupModel? meetup;
@@ -79,9 +79,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
         });
       } else if (mounted) {
         // 데이터가 없는 경우 처리
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('모임 정보를 찾을 수 없습니다.')));
+        LiquidGlassToast.show(context, '모임 정보를 찾을 수 없습니다.');
         Navigator.pop(context);
       }
     } catch (e) {
@@ -192,11 +190,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
                 onPressed: () async {
                   final enteredYear = int.tryParse(ageController.text);
                   if (enteredYear == null || ageController.text.length != 4) {
-                    toastification.show(
-                      context: context,
-                      type: ToastificationType.warning,
-                      title: const Text('올바른 출생연도 4자리를 입력해주세요'),
-                    );
+                    LiquidGlassToast.show(context, '올바른 출생연도 4자리를 입력해주세요', type: LiquidGlassToastType.warning);
                     return;
                   }
 
@@ -213,11 +207,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
 
                   if (!isAllowed) {
                     Navigator.pop(context);
-                    toastification.show(
-                      context: context,
-                      type: ToastificationType.error,
-                      title: const Text('죄송합니다. 이 모임의 참여 연령대가 아닙니다.'),
-                    );
+                    LiquidGlassToast.show(context, '죄송합니다. 이 모임의 참여 연령대가 아닙니다.', type: LiquidGlassToastType.error);
                     return;
                   }
 
@@ -350,22 +340,10 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
 
                     if (!mounted) return;
                     if (success) {
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.success,
-                        alignment: Alignment.bottomCenter,
-                        autoCloseDuration: Duration(seconds: 2),
-                        title: Text('참여 신청을 거절했습니다'),
-                      );
+                      LiquidGlassToast.show(context, '참여 신청을 거절했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                       await _refreshMeetup();
                     } else {
-                      toastification.show(
-                        context: context,
-                        type: ToastificationType.error,
-                        alignment: Alignment.bottomCenter,
-                        autoCloseDuration: Duration(seconds: 2),
-                        title: Text('거절 처리에 실패했습니다'),
-                      );
+                      LiquidGlassToast.show(context, '거절 처리에 실패했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                     }
                   },
                   child: const Text('거절', style: TextStyle(color: WHITE)),
@@ -384,13 +362,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: Duration(seconds: 2),
-        title: Text('로그인이 필요합니다.'),
-      );
+      LiquidGlassToast.show(context, '로그인이 필요합니다.', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
       return;
     }
 
@@ -428,21 +400,9 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
       final msg = targetMeetup.isApprovalRequired
           ? '참여 신청이 완료되었습니다. 방장의 승인을 기다려주세요.'
           : '모임에 참여했습니다';
-      toastification.show(
-        context: context,
-        type: ToastificationType.success,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: Duration(seconds: 3),
-        title: Text(msg),
-      );
+      LiquidGlassToast.show(context, msg, type: LiquidGlassToastType.success, duration: Duration(seconds: 3));
     } else {
-      toastification.show(
-        context: context,
-        type: ToastificationType.error,
-        alignment: Alignment.bottomCenter,
-        autoCloseDuration: Duration(seconds: 2),
-        title: Text('모임 참여에 실패했습니다'),
-      );
+      LiquidGlassToast.show(context, '모임 참여에 실패했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
     }
   }
 
@@ -562,23 +522,9 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
 
                               if (!mounted) return;
                               if (success) {
-                                toastification.show(
-                                  context: context,
-                                  type: ToastificationType.success,
-                                  alignment: Alignment.bottomCenter,
-                                  autoCloseDuration: Duration(seconds: 2),
-                                  title: Text(
-                                    '${user.userNickName}님의 참여를 승인했습니다',
-                                  ),
-                                );
+                                LiquidGlassToast.show(context, '${user.userNickName}님의 참여를 승인했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                               } else {
-                                toastification.show(
-                                  context: context,
-                                  type: ToastificationType.error,
-                                  alignment: Alignment.bottomCenter,
-                                  autoCloseDuration: Duration(seconds: 2),
-                                  title: Text('승인 처리에 실패했습니다'),
-                                );
+                                LiquidGlassToast.show(context, '승인 처리에 실패했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
                               }
                             },
                             style: ElevatedButton.styleFrom(
@@ -635,13 +581,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
           final meetupProvider = context.read<MeetupProvider>();
           final user = FirebaseAuth.instance.currentUser;
           if (user == null) {
-            toastification.show(
-              context: context,
-              type: ToastificationType.error,
-              alignment: Alignment.bottomCenter,
-              autoCloseDuration: const Duration(seconds: 2),
-              title: const Text('로그인이 필요합니다.'),
-            );
+            LiquidGlassToast.show(context, '로그인이 필요합니다.', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
             return;
           }
           final success = await meetupProvider.leaveMeetup(targetMeetup.id);
@@ -657,23 +597,11 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
             );
             if (mounted) {
               await _refreshMeetup();
-              toastification.show(
-                context: context,
-                type: ToastificationType.success,
-                alignment: Alignment.bottomCenter,
-                autoCloseDuration: const Duration(seconds: 2),
-                title: const Text('모임에서 나갔습니다'),
-              );
+              LiquidGlassToast.show(context, '모임에서 나갔습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
             }
           } else {
             if (mounted) {
-              toastification.show(
-                context: context,
-                type: ToastificationType.error,
-                alignment: Alignment.bottomCenter,
-                autoCloseDuration: const Duration(seconds: 2),
-                title: const Text('모임 나가기에 실패했습니다'),
-              );
+              LiquidGlassToast.show(context, '모임 나가기에 실패했습니다', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
             }
           }
         },
@@ -700,13 +628,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
       if (!mounted) return;
       if (success) {
         Navigator.pop(context);
-        toastification.show(
-          context: context,
-          type: ToastificationType.success,
-          alignment: Alignment.bottomCenter,
-          autoCloseDuration: Duration(seconds: 2),
-          title: Text('모임이 삭제되었습니다'),
-        );
+        LiquidGlassToast.show(context, '모임이 삭제되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
       }
     }
   }
@@ -824,13 +746,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
                   if (!mounted) return;
                   if (success) {
                     Navigator.pop(context);
-                    toastification.show(
-                      context: context,
-                      type: ToastificationType.success,
-                      alignment: Alignment.bottomCenter,
-                      autoCloseDuration: Duration(seconds: 2),
-                      title: Text('출석이 완료되었습니다'),
-                    );
+                    LiquidGlassToast.show(context, '출석이 완료되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
                   }
                 }
               }
@@ -1060,83 +976,188 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: BACKGROUND_COLOR,
-      builder: (context) => Container(
-        width: double.infinity,
-        color: BACKGROUND_COLOR,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.share),
-              title: const Text('공유하기'),
-              onTap: () {
-                Navigator.pop(context);
-                _showShareOptions(context);
-              },
-            ),
-            if (isMyMeetup) ...[
-              ListTile(
-                leading: const Icon(Icons.edit),
-                title: const Text('게시글 수정'),
-                onTap: () {
-                  Navigator.pop(context);
-                  final meetUpProvider = context.read<MeetupProvider>();
-                  if (_latestMeetup == null) return;
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final isDark = sheetContext.isDarkMode;
+        final bottomInset = MediaQuery.of(sheetContext).padding.bottom;
+        final bottomPad = bottomInset > 0
+            ? (bottomInset * 0.6).clamp(18.0, 24.0)
+            : 18.0;
 
-                  final latestMeetup = meetUpProvider.meetups.firstWhere(
-                    (m) => m.id == _latestMeetup!.id,
-                    orElse: () => _latestMeetup!,
-                  );
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          MeetupUploadPage(meetupToEdit: latestMeetup),
+        Widget buildRow({
+          required IconData icon,
+          required String title,
+          required String subtitle,
+          required VoidCallback onTap,
+          Color? iconBg,
+          Color? iconColor,
+          Color? titleColor,
+          bool showChevron = true,
+        }) {
+          return Material(
+            color: sheetContext.cardColor,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: onTap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: sheetContext.borderColor),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color:
+                            iconBg ??
+                            (isDark
+                                ? WHITE.withValues(alpha: 0.10)
+                                : const Color(0xFFF3F5F9)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 19,
+                        color: iconColor ?? sheetContext.textPrimary,
+                      ),
                     ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete, color: RED_DANGER_TEXT_50),
-                title: const Text(
-                  '모임 삭제',
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: RED_DANGER_TEXT_50,
-                    fontWeight: FontWeight.bold,
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: titleColor ?? sheetContext.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            subtitle,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: sheetContext.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (showChevron)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 19,
+                        color: sheetContext.textMuted,
+                      ),
+                  ],
                 ),
+              ),
+            ),
+          );
+        }
+
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(16, 10, 16, bottomPad),
+          decoration: BoxDecoration(
+            color: isDark ? sheetContext.bgColor : const Color(0xFFF6F8FB),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 38,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? WHITE.withValues(alpha: 0.22)
+                      : const Color(0xFFCBD5E1),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              buildRow(
+                icon: Icons.ios_share_rounded,
+                title: '공유하기',
+                subtitle: '피드·카카오톡·링크로 모임 알리기',
                 onTap: () {
-                  Navigator.pop(context);
-                  _handleDelete();
+                  Navigator.pop(sheetContext);
+                  _showShareOptions(context);
                 },
               ),
-            ] else if (isParticipating) ...[
-              ListTile(
-                leading: const Icon(
-                  Icons.exit_to_app,
-                  color: RED_DANGER_TEXT_50,
+              if (isMyMeetup) ...[
+                const SizedBox(height: 8),
+                buildRow(
+                  icon: Icons.edit_outlined,
+                  title: '게시글 수정',
+                  subtitle: '모임 제목·일정·설명 편집하기',
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    final meetUpProvider = context.read<MeetupProvider>();
+                    if (_latestMeetup == null) return;
+
+                    final latestMeetup = meetUpProvider.meetups.firstWhere(
+                      (m) => m.id == _latestMeetup!.id,
+                      orElse: () => _latestMeetup!,
+                    );
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            MeetupUploadPage(meetupToEdit: latestMeetup),
+                      ),
+                    );
+                  },
                 ),
-                title: const Text(
-                  '모임 나가기',
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: RED_DANGER_TEXT_50,
-                    fontWeight: FontWeight.bold,
-                  ),
+                const SizedBox(height: 8),
+                buildRow(
+                  icon: Icons.delete_outline_rounded,
+                  title: '모임 삭제',
+                  subtitle: '삭제한 모임은 복구할 수 없어요',
+                  iconBg: isDark
+                      ? const Color(0xFF881337).withValues(alpha: 0.35)
+                      : const Color(0xFFFFF1F2),
+                  iconColor: const Color(0xFFF43F5E),
+                  titleColor: const Color(0xFFF43F5E),
+                  showChevron: false,
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _handleDelete();
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(context);
-                  _handleLeave();
-                },
-              ),
+              ] else if (isParticipating) ...[
+                const SizedBox(height: 8),
+                buildRow(
+                  icon: Icons.logout_rounded,
+                  title: '모임 나가기',
+                  subtitle: '참여자 명단에서 제외돼요',
+                  iconBg: isDark
+                      ? const Color(0xFF881337).withValues(alpha: 0.35)
+                      : const Color(0xFFFFF1F2),
+                  iconColor: const Color(0xFFF43F5E),
+                  titleColor: const Color(0xFFF43F5E),
+                  showChevron: false,
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _handleLeave();
+                  },
+                ),
+              ],
             ],
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
