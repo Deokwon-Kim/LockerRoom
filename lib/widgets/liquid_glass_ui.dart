@@ -301,7 +301,6 @@ class _LiquidGlassToastOverlay extends StatefulWidget {
 class _LiquidGlassToastOverlayState extends State<_LiquidGlassToastOverlay>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _opacity;
   late final Animation<Offset> _slide;
 
   @override
@@ -311,9 +310,8 @@ class _LiquidGlassToastOverlayState extends State<_LiquidGlassToastOverlay>
       vsync: this,
       duration: const Duration(milliseconds: 260),
     );
-    _opacity = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
     _slide = Tween<Offset>(
-      begin: const Offset(0, -0.35),
+      begin: const Offset(0, -1.5),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     _controller.forward();
@@ -346,83 +344,80 @@ class _LiquidGlassToastOverlayState extends State<_LiquidGlassToastOverlay>
         child: Center(
           child: SlideTransition(
             position: _slide,
-            child: FadeTransition(
-              opacity: _opacity,
-              child: Material(
-                color: Colors.transparent,
-                child: LiquidGlassSurface(
-                  dense: true,
-                  borderRadius: hasDesc ? 22 : 999,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: hasDesc ? 10 : 10,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: hasDesc
-                        ? CrossAxisAlignment.start
-                        : CrossAxisAlignment.center,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(top: hasDesc ? 5 : 0),
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: dotColor,
-                            shape: BoxShape.circle,
-                          ),
+            child: Material(
+              color: Colors.transparent,
+              child: LiquidGlassSurface(
+                dense: true,
+                borderRadius: hasDesc ? 22 : 999,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: hasDesc ? 10 : 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: hasDesc
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.center,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(top: hasDesc ? 5 : 0),
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: dotColor,
+                          shape: BoxShape.circle,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: hasDesc
-                            ? Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    widget.message,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: isDark
-                                          ? WHITE
-                                          : const Color(0xFF111827),
-                                    ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: hasDesc
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.message,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark
+                                        ? WHITE
+                                        : const Color(0xFF111827),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    widget.description!,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: isDark
-                                          ? WHITE.withValues(alpha: 0.72)
-                                          : const Color(0xFF475569),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Text(
-                                widget.message,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark
-                                      ? WHITE
-                                      : const Color(0xFF111827),
                                 ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  widget.description!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark
+                                        ? WHITE.withValues(alpha: 0.72)
+                                        : const Color(0xFF475569),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text(
+                              widget.message,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: isDark
+                                    ? WHITE
+                                    : const Color(0xFF111827),
                               ),
-                      ),
-                    ],
-                  ),
+                            ),
+                    ),
+                  ],
                 ),
               ),
             ),

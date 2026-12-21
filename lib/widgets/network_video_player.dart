@@ -275,9 +275,10 @@ class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
                   child: Container(
                     color: Colors.transparent,
                     child: Center(
-                      child: AnimatedOpacity(
-                        opacity: _isPlaying ? 0.0 : 1.0,
-                        duration: const Duration(milliseconds: 260),
+                      child: AnimatedScale(
+                        scale: _isPlaying ? 0.0 : 1.0,
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
                         child: LiquidGlassSurface(
                           photoMode: true,
                           borderRadius: 999,

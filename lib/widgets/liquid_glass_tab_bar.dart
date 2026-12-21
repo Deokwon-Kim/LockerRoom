@@ -34,103 +34,98 @@ class LiquidGlassCapsuleBar extends StatelessWidget {
     return IgnorePointer(
       ignoring: !isVisible,
       child: AnimatedSlide(
-        offset: isVisible ? Offset.zero : const Offset(0, 1.35),
+        offset: isVisible ? Offset.zero : const Offset(0, 1.5),
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
-        child: AnimatedOpacity(
-          opacity: isVisible ? 1.0 : 0.0,
-          duration: const Duration(milliseconds: 220),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(22, 0, 22, floatingBottomMargin),
-            child: RepaintBoundary(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(
-                        0xFF0F172A,
-                      ).withValues(alpha: isDark ? 0.42 : 0.12),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(22, 0, 22, floatingBottomMargin),
+          child: RepaintBoundary(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(
+                      0xFF0F172A,
+                    ).withValues(alpha: isDark ? 0.42 : 0.12),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                  child: Container(
+                    height: 58,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 5,
                     ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Container(
-                      height: 58,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: glassBg,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: glassBorder, width: 1.0),
-                      ),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final slotWidth =
-                              constraints.maxWidth / items.length;
-                          return Stack(
-                            children: [
-                              if (showPill)
-                                AnimatedPositioned(
-                                  duration: const Duration(milliseconds: 320),
-                                  curve: Curves.easeOutBack,
-                                  left: slotWidth * selectedIndex,
-                                  top: 0,
-                                  bottom: 0,
-                                  width: slotWidth,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(999),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFF0F172A)
-                                              .withValues(
-                                                alpha: isDark ? 0.28 : 0.08,
-                                              ),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
-                                    ),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(999),
-                                      child: BackdropFilter(
-                                        filter: ImageFilter.blur(
-                                          sigmaX: 8,
-                                          sigmaY: 8,
-                                        ),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: isDark
-                                                ? WHITE.withValues(alpha: 0.12)
-                                                : WHITE.withValues(alpha: 0.18),
-                                            borderRadius: BorderRadius.circular(
-                                              999,
+                    decoration: BoxDecoration(
+                      color: glassBg,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: glassBorder, width: 1.0),
+                    ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final slotWidth = constraints.maxWidth / items.length;
+                        return Stack(
+                          children: [
+                            if (showPill)
+                              AnimatedPositioned(
+                                duration: const Duration(milliseconds: 320),
+                                curve: Curves.easeOutBack,
+                                left: slotWidth * selectedIndex,
+                                top: 0,
+                                bottom: 0,
+                                width: slotWidth,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF0F172A)
+                                            .withValues(
+                                              alpha: isDark ? 0.28 : 0.08,
                                             ),
-                                            border: Border.all(
-                                              color: WHITE.withValues(
-                                                alpha: isDark ? 0.34 : 0.90,
-                                              ),
-                                              width: 1.1,
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(
+                                        sigmaX: 8,
+                                        sigmaY: 8,
+                                      ),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? WHITE.withValues(alpha: 0.12)
+                                              : WHITE.withValues(alpha: 0.18),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                          border: Border.all(
+                                            color: WHITE.withValues(
+                                              alpha: isDark ? 0.34 : 0.90,
                                             ),
+                                            width: 1.1,
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              Row(children: items),
-                            ],
-                          );
-                        },
-                      ),
+                              ),
+                            Row(children: items),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),

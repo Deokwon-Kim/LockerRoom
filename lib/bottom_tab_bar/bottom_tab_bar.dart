@@ -208,14 +208,11 @@ class _BottomTabBarState extends State<BottomTabBar> {
       bottomNavigationBar: IgnorePointer(
         ignoring: !_isBarVisible,
         child: AnimatedSlide(
-          offset: _isBarVisible ? Offset.zero : const Offset(0, 1.35),
+          offset: _isBarVisible ? Offset.zero : const Offset(0, 1.5),
           duration: const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic,
-          child: AnimatedOpacity(
-            opacity: _isBarVisible ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 220),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(22, 0, 22, floatingBottomMargin),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(22, 0, 22, floatingBottomMargin),
               child: RepaintBoundary(
                 child: Container(
                   decoration: BoxDecoration(
@@ -374,7 +371,6 @@ class _BottomTabBarState extends State<BottomTabBar> {
             ),
           ),
         ),
-      ),
     );
   }
 

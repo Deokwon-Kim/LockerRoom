@@ -186,9 +186,10 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
             right: 16,
             child: IgnorePointer(
               ignoring: !_showOverlays,
-              child: AnimatedOpacity(
-                opacity: _showOverlays ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 220),
+              child: AnimatedSlide(
+                offset: _showOverlays ? Offset.zero : const Offset(0, -1.8),
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
