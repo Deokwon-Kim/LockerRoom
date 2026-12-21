@@ -17,8 +17,10 @@ import 'package:lockerroom/provider/theme_provider.dart';
 import 'package:lockerroom/services/navigation_service.dart';
 import 'package:lockerroom/services/kbo_migration_service.dart';
 import 'package:lockerroom/page/admin/admin_game_page.dart';
+import 'package:lockerroom/page/onboarding/onboarding_page.dart';
 import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class SettingPage extends StatelessWidget {
   const SettingPage({super.key});
@@ -199,13 +201,7 @@ class SettingPage extends StatelessWidget {
                           );
                           if (!context.mounted) return;
                           if (changed is String && changed.isNotEmpty) {
-                            toastification.show(
-                              context: context,
-                              type: ToastificationType.success,
-                              alignment: Alignment.bottomCenter,
-                              autoCloseDuration: const Duration(seconds: 2),
-                              title: Text('팀이 변경되었습니다: $changed'),
-                            );
+                            LiquidGlassToast.show(context, '팀이 변경되었습니다: $changed', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
                           }
                         },
                         child: Row(
@@ -229,15 +225,9 @@ class SettingPage extends StatelessWidget {
                                 );
                                 if (!context.mounted) return;
                                 if (changed is String && changed.isNotEmpty) {
-                                  toastification.show(
-                                    context: context,
-                                    type: ToastificationType.success,
-                                    alignment: Alignment.bottomCenter,
-                                    autoCloseDuration: const Duration(
+                                  LiquidGlassToast.show(context, '팀이 변경되었습니다: $changed', type: LiquidGlassToastType.success, duration: const Duration(
                                       seconds: 2,
-                                    ),
-                                    title: Text('팀이 변경되었습니다: $changed'),
-                                  );
+                                    ));
                                 }
                               },
                               icon: Icon(
@@ -604,7 +594,36 @@ class SettingPage extends StatelessWidget {
                         //       Icon(
                         //         Icons.sync,
                         // ),
-                        if (userProvider.isAdmin)
+                        if (userProvider.isAdmin) ...[
+                          TextButton(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => OnboardingPage(
+                                    onComplete: () => Navigator.pop(context),
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '앱 둘러보기 다시 보기 (Admin)',
+                                  style: TextStyle(
+                                    color: selectedTeam?.color ?? BUTTON,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.slideshow_rounded,
+                                  color: selectedTeam?.color ?? BUTTON,
+                                ),
+                              ],
+                            ),
+                          ),
                           TextButton(
                             onPressed: () {
                               Navigator.push(
@@ -632,6 +651,7 @@ class SettingPage extends StatelessWidget {
                               ],
                             ),
                           ),
+                        ],
                         TextButton(
                           onPressed: () async {
                             // 로그아웃 전에 모든 실시간 구독 해제

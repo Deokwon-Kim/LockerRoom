@@ -133,6 +133,7 @@ flutter:
     - assets/images/characters/
     - assets/3d/
     - assets/schedules/
+    - assets/onboarding/
     - lib/api_key/youtube_key.env
     - shorebird.yaml
 

@@ -19,6 +19,7 @@ import 'package:lockerroom/page/legal/privacy_policy_page.dart';
 import 'package:lockerroom/page/legal/terms_of_service_page.dart';
 import 'package:lockerroom/page/login/signup_page.dart';
 import 'package:lockerroom/page/login/social_login_page.dart';
+import 'package:lockerroom/page/onboarding/onboarding_page.dart';
 import 'package:lockerroom/page/login/social_profile_setting_page.dart';
 import 'package:lockerroom/page/my_post/likedPosts_page.dart';
 import 'package:lockerroom/page/notice/notice_list_page.dart';
@@ -520,7 +521,7 @@ class AuthWrapper extends StatelessWidget {
                   }
                 });
 
-                return BottomTabBar(initialIndex: initialIndex);
+                return _OnboardingGate(initialIndex: initialIndex);
               } else {
                 final route = ModalRoute.of(context);
                 final isCurrentRoute = route?.isCurrent ?? false;
@@ -543,5 +544,41 @@ class AuthWrapper extends StatelessWidget {
         }
       },
     );
+  }
+}
+
+class _OnboardingGate extends StatefulWidget {
+  final int initialIndex;
+  const _OnboardingGate({required this.initialIndex});
+
+  @override
+  State<_OnboardingGate> createState() => _OnboardingGateState();
+}
+
+class _OnboardingGateState extends State<_OnboardingGate> {
+  bool? _hasSeen;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final seen = await OnboardingPage.hasSeen();
+    if (mounted) setState(() => _hasSeen = seen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hasSeen == null) {
+      return const Scaffold(body: SizedBox.shrink());
+    }
+    if (_hasSeen == false) {
+      return OnboardingPage(
+        onComplete: () => setState(() => _hasSeen = true),
+      );
+    }
+    return BottomTabBar(initialIndex: widget.initialIndex);
   }
 }
