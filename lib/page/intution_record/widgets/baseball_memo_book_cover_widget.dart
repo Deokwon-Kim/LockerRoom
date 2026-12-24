@@ -1221,22 +1221,31 @@ class _BaseballPatternCoverPainter extends CustomPainter {
             ..strokeWidth = (stitchPaint.strokeWidth * 0.5),
         );
         for (final metric in seam.computeMetrics()) {
-          const stitchCount = 12;
-          final tickHalf = radius * 0.06;
+          const stitchCount = 9;
+          final armLen = radius * 0.095;
+          const stitchAngle = 38 * math.pi / 180;
+          final sinA = math.sin(stitchAngle);
+          final cosA = math.cos(stitchAngle);
           for (int i = 1; i < stitchCount; i++) {
             final dist = metric.length * (i / stitchCount);
             final tangent = metric.getTangentForOffset(dist);
             if (tangent == null) continue;
             final p = tangent.position;
-            final tAngle = math.atan2(tangent.vector.dy, tangent.vector.dx);
-            final perp = tAngle + math.pi / 2 + dir * 0.38;
-            final dx = math.cos(perp) * tickHalf;
-            final dy = math.sin(perp) * tickHalf;
-            canvas.drawLine(
-              Offset(p.dx - dx, p.dy - dy),
-              Offset(p.dx + dx, p.dy + dy),
-              stitchPaint,
+            final tan = tangent.vector;
+            final norm = Offset(-tan.dy, tan.dx);
+            final apex = Offset(
+              p.dx + tan.dx * radius * 0.012,
+              p.dy + tan.dy * radius * 0.012,
             );
+            for (final side in const [-1.0, 1.0]) {
+              final vx = -tan.dx * sinA + side * norm.dx * cosA;
+              final vy = -tan.dy * sinA + side * norm.dy * cosA;
+              canvas.drawLine(
+                apex,
+                Offset(apex.dx + vx * armLen, apex.dy + vy * armLen),
+                stitchPaint,
+              );
+            }
           }
         }
       }

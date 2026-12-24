@@ -335,44 +335,109 @@ class _CornerSeamPainter extends CustomPainter {
     canvas.save();
     canvas.scale(sx, sy);
 
-    final linePaint = Paint()
-      ..color = _IluSplashColors.coral
-      ..strokeWidth = 5.0
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final stitchPaint = Paint()
-      ..color = _IluSplashColors.coral
-      ..strokeWidth = 3.6
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path();
+    final seamPath = Path();
     if (isTopRight) {
-      path.moveTo(35, -10);
-      path.quadraticBezierTo(55, 110, 190, 145);
-      canvas.drawPath(path, linePaint);
-      canvas.drawLine(const Offset(48, 22), const Offset(64, 14), stitchPaint);
-      canvas.drawLine(const Offset(65, 60), const Offset(81, 50), stitchPaint);
-      canvas.drawLine(const Offset(94, 95), const Offset(108, 83), stitchPaint);
-      canvas.drawLine(
-        const Offset(133, 124),
-        const Offset(144, 109),
-        stitchPaint,
-      );
+      seamPath.moveTo(35, -10);
+      seamPath.quadraticBezierTo(55, 110, 190, 145);
     } else {
-      path.moveTo(-10, 35);
-      path.quadraticBezierTo(110, 55, 145, 190);
-      canvas.drawPath(path, linePaint);
-      canvas.drawLine(const Offset(22, 48), const Offset(14, 64), stitchPaint);
-      canvas.drawLine(const Offset(60, 65), const Offset(50, 81), stitchPaint);
-      canvas.drawLine(const Offset(95, 94), const Offset(83, 108), stitchPaint);
-      canvas.drawLine(
-        const Offset(124, 133),
-        const Offset(109, 144),
-        stitchPaint,
-      );
+      seamPath.moveTo(-10, 35);
+      seamPath.quadraticBezierTo(110, 55, 145, 190);
     }
+
+    // 1) Recessed leather seam groove
+    final groovePaint = Paint()
+      ..color = _IluSplashColors.ink.withValues(alpha: 0.065)
+      ..strokeWidth = 6.2
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(seamPath, groovePaint);
+
+    // 2) Dashed seam guide
+    final dashPaint = Paint()
+      ..color = const Color(0xFFB83B30).withValues(alpha: 0.24)
+      ..strokeWidth = 1.25
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final shadowPaint = Paint()
+      ..color = _IluSplashColors.ink.withValues(alpha: 0.12)
+      ..strokeWidth = 4.0
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final holePaint = Paint()
+      ..color = const Color(0xFF8C2A21).withValues(alpha: 0.55)
+      ..style = PaintingStyle.fill;
+    final threadPaint = Paint()
+      ..color = _IluSplashColors.coral
+      ..strokeWidth = 3.0
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final highlightPaint = Paint()
+      ..color = const Color(0xFFE56E61).withValues(alpha: 0.65)
+      ..strokeWidth = 0.9
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    const spacing = 14.5;
+    const armLen = 11.4;
+    const stitchAngle = 38 * math.pi / 180;
+    final sinA = math.sin(stitchAngle);
+    final cosA = math.cos(stitchAngle);
+
+    for (final metric in seamPath.computeMetrics()) {
+      final totalLen = metric.length;
+
+      for (double d = 0; d < totalLen; d += 5.2) {
+        final end = math.min(d + 2.6, totalLen);
+        canvas.drawPath(metric.extractPath(d, end), dashPaint);
+      }
+
+      final shadows = <(Offset, Offset)>[];
+      final holes = <Offset>[];
+      final threads = <(Offset, Offset)>[];
+      final highlights = <(Offset, Offset)>[];
+
+      for (double s = 8.0; s < totalLen - 8.0; s += spacing) {
+        final tangent = metric.getTangentForOffset(s);
+        if (tangent == null) continue;
+        final pos = tangent.position;
+        final tan = tangent.vector;
+        final norm = Offset(-tan.dy, tan.dx);
+        final apex = Offset(pos.dx + tan.dx * 1.8, pos.dy + tan.dy * 1.8);
+
+        for (final side in const [-1.0, 1.0]) {
+          final vx = -tan.dx * sinA + side * norm.dx * cosA;
+          final vy = -tan.dy * sinA + side * norm.dy * cosA;
+          final start = Offset(apex.dx + vx * 1.2, apex.dy + vy * 1.2);
+          final end = Offset(apex.dx + vx * armLen, apex.dy + vy * armLen);
+
+          shadows.add((
+            Offset(start.dx + 0.5, start.dy + 0.9),
+            Offset(end.dx + 0.5, end.dy + 0.9),
+          ));
+          holes.add(end);
+          threads.add((start, end));
+          highlights.add((
+            Offset(start.dx + vx * 1.5, start.dy + vy * 1.5),
+            Offset(end.dx - vx * 1.8, end.dy - vy * 1.8),
+          ));
+        }
+      }
+
+      for (final seg in shadows) {
+        canvas.drawLine(seg.$1, seg.$2, shadowPaint);
+      }
+      for (final pt in holes) {
+        canvas.drawCircle(pt, 1.65, holePaint);
+      }
+      for (final seg in threads) {
+        canvas.drawLine(seg.$1, seg.$2, threadPaint);
+      }
+      for (final seg in highlights) {
+        canvas.drawLine(seg.$1, seg.$2, highlightPaint);
+      }
+    }
+
     canvas.restore();
   }
 

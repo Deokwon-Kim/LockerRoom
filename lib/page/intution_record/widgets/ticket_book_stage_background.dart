@@ -674,12 +674,6 @@ class _BaseballStitchPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round;
-
     final leftCurve = Path()
       ..moveTo(-10, size.height * 0.08)
       ..cubicTo(
@@ -701,17 +695,57 @@ class _BaseballStitchPainter extends CustomPainter {
         size.height * 0.92,
       );
 
-    _drawDashed(canvas, leftCurve, paint);
-    _drawDashed(canvas, rightCurve, paint);
+    _drawChevronSeam(canvas, leftCurve);
+    _drawChevronSeam(canvas, rightCurve);
   }
 
-  void _drawDashed(Canvas canvas, Path path, Paint paint) {
+  void _drawChevronSeam(Canvas canvas, Path path) {
+    final groovePaint = Paint()
+      ..color = color.withValues(alpha: (color.a * 0.22).clamp(0.0, 1.0))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.6
+      ..strokeCap = StrokeCap.round;
+    final dashPaint = Paint()
+      ..color = color.withValues(alpha: (color.a * 0.55).clamp(0.0, 1.0))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15
+      ..strokeCap = StrokeCap.round;
+    final threadPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawPath(path, groovePaint);
+
+    const spacing = 16.0;
+    const armLen = 9.5;
+    const stitchAngle = 38 * math.pi / 180;
+    final sinA = math.sin(stitchAngle);
+    final cosA = math.cos(stitchAngle);
+
     for (final metric in path.computeMetrics()) {
-      double dist = 0;
-      while (dist < metric.length) {
-        final next = math.min(dist + 7, metric.length);
-        canvas.drawPath(metric.extractPath(dist, next), paint);
-        dist += 14;
+      final totalLen = metric.length;
+      for (double d = 0; d < totalLen; d += 6.0) {
+        final end = math.min(d + 3.0, totalLen);
+        canvas.drawPath(metric.extractPath(d, end), dashPaint);
+      }
+
+      for (double s = 8.0; s < totalLen - 8.0; s += spacing) {
+        final tangent = metric.getTangentForOffset(s);
+        if (tangent == null) continue;
+        final pos = tangent.position;
+        final tan = tangent.vector;
+        final norm = Offset(-tan.dy, tan.dx);
+        final apex = Offset(pos.dx + tan.dx * 1.5, pos.dy + tan.dy * 1.5);
+
+        for (final side in const [-1.0, 1.0]) {
+          final vx = -tan.dx * sinA + side * norm.dx * cosA;
+          final vy = -tan.dy * sinA + side * norm.dy * cosA;
+          final start = Offset(apex.dx + vx * 1.1, apex.dy + vy * 1.1);
+          final end = Offset(apex.dx + vx * armLen, apex.dy + vy * armLen);
+          canvas.drawLine(start, end, threadPaint);
+        }
       }
     }
   }

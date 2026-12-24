@@ -16,7 +16,6 @@ class PhotoismStitchPainter extends CustomPainter {
       Offset(size.width * (isStrip ? 0.54 : 0.62), -6),
       Offset(size.width * 0.80, 18),
       Offset(size.width + 6, 36),
-      count: isStrip ? 5 : 6,
     );
     // 우측 중단 실밥 아크
     _drawRealisticArc(
@@ -24,7 +23,6 @@ class PhotoismStitchPainter extends CustomPainter {
       Offset(size.width + 4, size.height * 0.28),
       Offset(size.width - 10, size.height * 0.40),
       Offset(size.width + 2, size.height * 0.52),
-      count: 5,
     );
     // 좌하단 실밥 아크
     _drawRealisticArc(
@@ -32,7 +30,6 @@ class PhotoismStitchPainter extends CustomPainter {
       Offset(-4, size.height * 0.72),
       Offset(12, size.height * 0.82),
       Offset(4, size.height * 0.92),
-      count: 5,
     );
   }
 
@@ -40,94 +37,109 @@ class PhotoismStitchPainter extends CustomPainter {
     Canvas canvas,
     Offset p0,
     Offset p1,
-    Offset p2, {
-    required int count,
-  }) {
+    Offset p2,
+  ) {
     final seamPath = Path()
       ..moveTo(p0.dx, p0.dy)
       ..quadraticBezierTo(p1.dx, p1.dy, p2.dx, p2.dy);
 
-    final grooveBlurPaint = Paint()
-      ..color = const Color(0xFF94A3B8).withValues(alpha: 0.34)
-      ..strokeWidth = 4.2
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.8);
-    canvas.drawPath(seamPath, grooveBlurPaint);
-
-    final grooveLinePaint = Paint()
-      ..color = const Color(0xFF64748B).withValues(alpha: 0.36)
-      ..strokeWidth = 1.1
+    // 1) Recessed leather seam groove
+    final groovePaint = Paint()
+      ..color = const Color(0xFF16231C).withValues(alpha: 0.065)
+      ..strokeWidth = 6.2
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    canvas.drawPath(seamPath, grooveLinePaint);
+    canvas.drawPath(seamPath, groovePaint);
 
-    final puncturePaint = Paint()..color = const Color(0xFF450A0A);
-    final fillPaint = Paint()
-      ..color = const Color(0xFFEF4444)
+    // 2) Subtle dashed seam guide along the arc
+    final dashPaint = Paint()
+      ..color = const Color(0xFFB83B30).withValues(alpha: 0.24)
+      ..strokeWidth = 1.25
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final shadowPaint = Paint()
+      ..color = const Color(0xFF16231C).withValues(alpha: 0.12)
+      ..strokeWidth = 3.9
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final holePaint = Paint()
+      ..color = const Color(0xFF8C2A21).withValues(alpha: 0.55)
       ..style = PaintingStyle.fill;
-    final outlinePaint = Paint()
-      ..color = const Color(0xFF991B1B)
-      ..strokeWidth = 0.6
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
+    final threadPaint = Paint()
+      ..color = const Color(0xFFC9473B)
+      ..strokeWidth = 2.9
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
     final highlightPaint = Paint()
-      ..color = const Color(0xFFFECACA).withValues(alpha: 0.92)
-      ..strokeWidth = 1.1
+      ..color = const Color(0xFFE56E61).withValues(alpha: 0.65)
+      ..strokeWidth = 0.85
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
-    for (int i = 1; i <= count; i++) {
-      final t = i / (count + 1);
-      final mt = 1 - t;
-      final pt = Offset(
-        mt * mt * p0.dx + 2 * mt * t * p1.dx + t * t * p2.dx,
-        mt * mt * p0.dy + 2 * mt * t * p1.dy + t * t * p2.dy,
-      );
-      final dx = 2 * mt * (p1.dx - p0.dx) + 2 * t * (p2.dx - p1.dx);
-      final dy = 2 * mt * (p1.dy - p0.dy) + 2 * t * (p2.dy - p1.dy);
-      final len = math.sqrt(dx * dx + dy * dy);
-      final tan = len > 0 ? Offset(dx / len, dy / len) : const Offset(1, 0);
-      final norm = Offset(-tan.dy, tan.dx);
+    const spacing = 14.2;
+    const armLen = 11.2;
+    const stitchAngle = 38 * math.pi / 180;
+    final sinA = math.sin(stitchAngle);
+    final cosA = math.cos(stitchAngle);
 
-      for (final side in const [-1.0, 1.0]) {
-        const threadLen = 11.5;
-        const back = -4.6;
-        final tip = Offset(
-          pt.dx + norm.dx * side * threadLen + tan.dx * back,
-          pt.dy + norm.dy * side * threadLen + tan.dy * back,
-        );
-        final c1 = Offset(
-          pt.dx + norm.dx * side * (threadLen * 0.58) + tan.dx * (back * 0.12),
-          pt.dy + norm.dy * side * (threadLen * 0.58) + tan.dy * (back * 0.12),
-        );
-        final c2 = Offset(
-          pt.dx + norm.dx * side * (threadLen * 0.52) + tan.dx * (back * 0.72),
-          pt.dy + norm.dy * side * (threadLen * 0.52) + tan.dy * (back * 0.72),
-        );
+    for (final metric in seamPath.computeMetrics()) {
+      final totalLen = metric.length;
 
-        canvas.drawCircle(tip, 1.25, puncturePaint);
+      // Dashed guide line
+      for (double d = 0; d < totalLen; d += 5.2) {
+        final end = math.min(d + 2.6, totalLen);
+        canvas.drawPath(metric.extractPath(d, end), dashPaint);
+      }
 
-        final threadPath = Path()
-          ..moveTo(pt.dx, pt.dy)
-          ..quadraticBezierTo(c1.dx, c1.dy, tip.dx, tip.dy)
-          ..quadraticBezierTo(c2.dx, c2.dy, pt.dx, pt.dy)
-          ..close();
-        canvas.drawPath(threadPath, fillPaint);
-        canvas.drawPath(threadPath, outlinePaint);
+      // Uniform arc-length chevron (V) stitch pairs
+      final shadows = <(Offset, Offset)>[];
+      final holes = <Offset>[];
+      final threads = <(Offset, Offset)>[];
+      final highlights = <(Offset, Offset)>[];
 
-        final hStart = Offset(
-          pt.dx + norm.dx * side * 1.8,
-          pt.dy + norm.dy * side * 1.8,
-        );
-        final hEnd = Offset(
-          tip.dx - norm.dx * side * 1.8 - tan.dx * 0.6,
-          tip.dy - norm.dy * side * 1.8 - tan.dy * 0.6,
-        );
-        final hPath = Path()
-          ..moveTo(hStart.dx, hStart.dy)
-          ..quadraticBezierTo(c1.dx, c1.dy, hEnd.dx, hEnd.dy);
-        canvas.drawPath(hPath, highlightPaint);
+      for (double s = 7.5; s < totalLen - 7.5; s += spacing) {
+        final tangent = metric.getTangentForOffset(s);
+        if (tangent == null) continue;
+        final pos = tangent.position;
+        final tan = tangent.vector;
+        final norm = Offset(-tan.dy, tan.dx);
+
+        // Chevron apex slightly forward along tangent
+        final apex = Offset(pos.dx + tan.dx * 1.8, pos.dy + tan.dy * 1.8);
+
+        for (final side in const [-1.0, 1.0]) {
+          final vx = -tan.dx * sinA + side * norm.dx * cosA;
+          final vy = -tan.dy * sinA + side * norm.dy * cosA;
+
+          final start = Offset(apex.dx + vx * 1.15, apex.dy + vy * 1.15);
+          final end = Offset(apex.dx + vx * armLen, apex.dy + vy * armLen);
+
+          shadows.add((
+            Offset(start.dx + 0.5, start.dy + 0.9),
+            Offset(end.dx + 0.5, end.dy + 0.9),
+          ));
+          holes.add(end);
+          threads.add((start, end));
+          highlights.add((
+            Offset(start.dx + vx * 1.45, start.dy + vy * 1.45),
+            Offset(end.dx - vx * 1.8, end.dy - vy * 1.8),
+          ));
+        }
+      }
+
+      // Layer order: shadows -> stitch holes -> main threads -> highlights
+      for (final seg in shadows) {
+        canvas.drawLine(seg.$1, seg.$2, shadowPaint);
+      }
+      for (final pt in holes) {
+        canvas.drawCircle(pt, 1.6, holePaint);
+      }
+      for (final seg in threads) {
+        canvas.drawLine(seg.$1, seg.$2, threadPaint);
+      }
+      for (final seg in highlights) {
+        canvas.drawLine(seg.$1, seg.$2, highlightPaint);
       }
     }
   }
