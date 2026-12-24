@@ -9,6 +9,7 @@ enum FourCutLayout {
   strip1x3('1×3 스트립', isPro: false),
   strip('1×4 스트립', isPro: false),
   grid('2×2 그리드', isPro: false),
+  gridStaggered('스태거드 2×2', isPro: false),
   grid2x3('2×3 그리드', isPro: true),
   landscape2x2('가로 2×2', isPro: false),
   landscape1plus3('가로 1+3', isPro: true);
@@ -39,6 +40,8 @@ enum FourCutLayout {
         return '2×6 네컷';
       case FourCutLayout.grid:
         return '4×6 정석';
+      case FourCutLayout.gridStaggered:
+        return '지그재그 4컷';
       case FourCutLayout.grid2x3:
         return '6컷 세로';
       case FourCutLayout.landscape2x2:
@@ -76,10 +79,20 @@ enum FourCutFrameDesign {
   winter('겨울 눈꽃'),
   christmas('크리스마스'),
   christmasSanta('산타 에디션'),
+  christmasSantaRed('레드 산타'),
+  christmasSleigh('산타 썰매'),
+  springCherryPhoto('봄날의 벚꽃'),
+  summerOceanPhoto('에메랄드 바다'),
+  summerWavePhoto('터콰이즈 파도'),
+  autumnMaplePhoto('가을 단풍'),
+  winterForestPhoto('설경 숲'),
+  winterSparklePhoto('햇살 눈보라'),
+  holidayGoldTreePhoto('골드 트리'),
   openingDay('개막전'),
   allStar('올스타전'),
   championship('우승·한국시리즈'),
   rainyDay('우천취소'),
+  rainyMoodPhoto('비 내리는 날'),
   extraInnings('연장전·더블헤더'),
   biasBirthday('생일'),
   bestieTwin('직관 메이트'),
@@ -95,6 +108,11 @@ enum FourCutFrameDesign {
   sweetValentine('발렌타인'),
   spookyHalloween('할로윈 나이트'),
   newYearCamp('새해·캠프'),
+  lineScore('레트로 전광판'),
+  ticketStub('종이 직관 티켓'),
+  infieldDiamond('그라운드 다이아몬드'),
+  dugoutLineup('선발 라인업'),
+  lockerRoom('라커룸 네임플레이트'),
   splitRival('타팀 반반'),
   loserCare('패요 위로'),
   signaturePosition('포지션 시그니처'),
@@ -135,6 +153,7 @@ enum FourCutFrameDesign {
       this == allStar ||
       this == championship ||
       this == rainyDay ||
+      this == rainyMoodPhoto ||
       this == extraInnings;
 
   bool get isFanCollection =>
@@ -155,6 +174,17 @@ enum FourCutFrameDesign {
   bool get isHolidayCollection =>
       this == sweetValentine || this == spookyHalloween || this == newYearCamp;
 
+  bool get isBaseballObjectSeries =>
+      this == lineScore ||
+      this == ticketStub ||
+      this == infieldDiamond ||
+      this == dugoutLineup ||
+      this == lockerRoom;
+
+  /// 경기 일정 연동(상대팀·날짜·스코어·구장)을 실제로 사용하는 프레임 여부
+  bool get supportsScheduleSync =>
+      isBaseballObjectSeries || this == awayTrip || this == receipt;
+
   FourCutTier get tier {
     switch (this) {
       case FourCutFrameDesign.diehard:
@@ -170,12 +200,25 @@ enum FourCutFrameDesign {
       case FourCutFrameDesign.newspaperHero:
       case FourCutFrameDesign.starryFireworks:
       case FourCutFrameDesign.y2kHologram:
+      case FourCutFrameDesign.dugoutLineup:
+      case FourCutFrameDesign.lockerRoom:
+      case FourCutFrameDesign.christmas:
+      case FourCutFrameDesign.christmasSanta:
+      case FourCutFrameDesign.christmasSantaRed:
+      case FourCutFrameDesign.christmasSleigh:
+      case FourCutFrameDesign.springCherryPhoto:
+      case FourCutFrameDesign.summerOceanPhoto:
+      case FourCutFrameDesign.summerWavePhoto:
+      case FourCutFrameDesign.autumnMaplePhoto:
+      case FourCutFrameDesign.winterForestPhoto:
+      case FourCutFrameDesign.winterSparklePhoto:
+      case FourCutFrameDesign.holidayGoldTreePhoto:
+      case FourCutFrameDesign.rainyDay:
+      case FourCutFrameDesign.rainyMoodPhoto:
         return FourCutTier.pro;
       case FourCutFrameDesign.stadiumHybrid:
       case FourCutFrameDesign.washiDiary:
       case FourCutFrameDesign.nightLights:
-      case FourCutFrameDesign.christmas:
-      case FourCutFrameDesign.christmasSanta:
       case FourCutFrameDesign.splitRival:
       case FourCutFrameDesign.allStar:
       case FourCutFrameDesign.extraInnings:
@@ -183,6 +226,8 @@ enum FourCutFrameDesign {
       case FourCutFrameDesign.cherryPicnic:
       case FourCutFrameDesign.sweetValentine:
       case FourCutFrameDesign.spookyHalloween:
+      case FourCutFrameDesign.lineScore:
+      case FourCutFrameDesign.infieldDiamond:
         return FourCutTier.adFree;
       default:
         return FourCutTier.free;
@@ -193,7 +238,8 @@ enum FourCutFrameDesign {
       isEventCollection ||
       isFanCollection ||
       isAestheticCollection ||
-      isHolidayCollection;
+      isHolidayCollection ||
+      isBaseballObjectSeries;
 
   SpecialFrameStyle? get specialSpec => specialCollectionSpecs[this];
 
@@ -208,6 +254,15 @@ enum FourCutFrameDesign {
       this == winter ||
       this == christmas ||
       this == christmasSanta ||
+      this == christmasSantaRed ||
+      this == christmasSleigh ||
+      this == springCherryPhoto ||
+      this == summerOceanPhoto ||
+      this == summerWavePhoto ||
+      this == autumnMaplePhoto ||
+      this == winterForestPhoto ||
+      this == winterSparklePhoto ||
+      this == holidayGoldTreePhoto ||
       isSpecialCollectionTheme ||
       this == splitRival ||
       this == loserCare ||
@@ -225,13 +280,38 @@ enum FourCutFrameDesign {
       this != customPhoto;
 
   String get category {
-    if (isEventCollection) return 'event';
-    if (isFanCollection) return 'fan';
-    if (isAestheticCollection) return 'aesthetic';
-    if (isHolidayCollection) return 'holiday';
+    if (isSimpleInningFilm) return 'basic';
+    if (isBaseballObjectSeries ||
+        isStadium ||
+        this == receipt ||
+        this == nightLights ||
+        this == splitRival ||
+        this == loserCare ||
+        this == customJersey) {
+      return 'baseball';
+    }
+    if (isEventCollection ||
+        isHolidayCollection ||
+        this == springCherry ||
+        this == summerWater ||
+        this == autumnPostseason ||
+        this == winter ||
+        this == christmas ||
+        this == christmasSanta ||
+        this == christmasSantaRed ||
+        this == christmasSleigh ||
+        this == springCherryPhoto ||
+        this == summerOceanPhoto ||
+        this == summerWavePhoto ||
+        this == autumnMaplePhoto ||
+        this == winterForestPhoto ||
+        this == winterSparklePhoto ||
+        this == holidayGoldTreePhoto) {
+      return 'season';
+    }
+    if (isAestheticCollection) return 'mood';
+    if (isFanCollection) return 'intuition';
     if (isMeme) return 'meme';
-    if (isStadium) return 'stadium';
-    if (isSpecialTheme) return 'special';
     return 'basic';
   }
 
@@ -240,12 +320,22 @@ enum FourCutFrameDesign {
     FourCutFrameDesign.summerWater => 'Summer Ocean',
     FourCutFrameDesign.autumnPostseason => 'Autumn Classic',
     FourCutFrameDesign.winter => 'Winter Stove',
-    FourCutFrameDesign.christmas => 'Merry Baseball',
+    FourCutFrameDesign.christmas => null,
     FourCutFrameDesign.christmasSanta => 'Ho Ho Baseball',
+    FourCutFrameDesign.christmasSantaRed => 'Merry Christmas',
+    FourCutFrameDesign.christmasSleigh => 'Santa Night',
+    FourCutFrameDesign.springCherryPhoto => 'Spring Opening',
+    FourCutFrameDesign.summerOceanPhoto => 'Summer Ocean',
+    FourCutFrameDesign.summerWavePhoto => 'Blue Inning',
+    FourCutFrameDesign.autumnMaplePhoto => 'Autumn Classic',
+    FourCutFrameDesign.winterForestPhoto => 'Winter Inning',
+    FourCutFrameDesign.winterSparklePhoto => 'Snowy Diary',
+    FourCutFrameDesign.holidayGoldTreePhoto => 'Merry Christmas',
     FourCutFrameDesign.openingDay => 'First Pitch',
     FourCutFrameDesign.allStar => 'All-Star Night',
     FourCutFrameDesign.championship => 'Road to Victory',
     FourCutFrameDesign.rainyDay => 'Rainy Ballpark',
+    FourCutFrameDesign.rainyMoodPhoto => 'Rainy Day',
     FourCutFrameDesign.extraInnings => 'Extra Innings',
     FourCutFrameDesign.biasBirthday => 'Happy Bias Day',
     FourCutFrameDesign.bestieTwin => 'Baseball Besties',
@@ -271,10 +361,20 @@ enum FourCutFrameDesign {
     FourCutFrameDesign.winter => 'WINTER · 겨울 기록',
     FourCutFrameDesign.christmas => 'HOLIDAY · 2026',
     FourCutFrameDesign.christmasSanta => 'SANTA EDITION · 2026',
+    FourCutFrameDesign.christmasSantaRed => 'RED SANTA · 2026',
+    FourCutFrameDesign.christmasSleigh => 'SANTA SLEIGH · 2026',
+    FourCutFrameDesign.springCherryPhoto => 'SPRING PHOTO',
+    FourCutFrameDesign.summerOceanPhoto => 'SUMMER OCEAN',
+    FourCutFrameDesign.summerWavePhoto => 'SUMMER WAVE',
+    FourCutFrameDesign.autumnMaplePhoto => 'AUTUMN MAPLE',
+    FourCutFrameDesign.winterForestPhoto => 'WINTER FOREST',
+    FourCutFrameDesign.winterSparklePhoto => 'SNOW SPARKLE',
+    FourCutFrameDesign.holidayGoldTreePhoto => 'GOLD TREE',
     FourCutFrameDesign.openingDay => 'OPENING DAY · 2027',
     FourCutFrameDesign.allStar => 'FESTIVAL · SUMMER',
     FourCutFrameDesign.championship => 'CHAMPIONSHIP · V',
     FourCutFrameDesign.rainyDay => 'RAIN DELAY · STAY COZY',
+    FourCutFrameDesign.rainyMoodPhoto => 'SOFT RAIN · INNING FILM',
     FourCutFrameDesign.extraInnings => 'UNTIL THE LAST OUT',
     FourCutFrameDesign.biasBirthday => 'FOR MY FAVORITE PLAYER',
     FourCutFrameDesign.bestieTwin => 'TOGETHER AT STADIUM',
@@ -342,7 +442,25 @@ enum FourCutFrameDesign {
       case FourCutFrameDesign.christmas:
         return '포레스트 그린 + 홀리·벨·캔디·트리';
       case FourCutFrameDesign.christmasSanta:
-        return '산타 레드 + 캔디케인·루돌프·선물';
+        return '미드나잇 스노우 + 빨간 산타 & 황금 랜턴';
+      case FourCutFrameDesign.christmasSantaRed:
+        return '크림슨 벨벳 레드 + 산타 & 눈꽃 랜턴';
+      case FourCutFrameDesign.christmasSleigh:
+        return '초승달 밤하늘 + 산타 썰매 & 오두막 불빛';
+      case FourCutFrameDesign.springCherryPhoto:
+        return '벚꽃 사이 노을빛이 퍼지는 봄날 무드';
+      case FourCutFrameDesign.summerOceanPhoto:
+        return '뮤트 톤 하늘과 차분한 에메랄드 바다';
+      case FourCutFrameDesign.summerWavePhoto:
+        return '청량한 햇살과 부서지는 터콰이즈 파도';
+      case FourCutFrameDesign.autumnMaplePhoto:
+        return '붉은 단풍잎 실루엣 가을야구 에디션';
+      case FourCutFrameDesign.winterForestPhoto:
+        return '조용하고 깨끗한 눈 쌓인 겨울 숲';
+      case FourCutFrameDesign.winterSparklePhoto:
+        return '역광으로 반짝이는 눈입자 필름 감성';
+      case FourCutFrameDesign.holidayGoldTreePhoto:
+        return '따뜻한 골드 보케와 화이트 트리 엽서 무드';
       case FourCutFrameDesign.openingDay:
         return '아이보리 골드 포일 + 티켓 스텁 포인트';
       case FourCutFrameDesign.allStar:
@@ -350,7 +468,9 @@ enum FourCutFrameDesign {
       case FourCutFrameDesign.championship:
         return '블랙 & 샴페인 골드 + 월계관 트로피';
       case FourCutFrameDesign.rainyDay:
-        return '투명 하늘빛 + 우산·물방울 무드';
+        return '빗방울 맺힌 펜스 + 우천취소 감성 무드';
+      case FourCutFrameDesign.rainyMoodPhoto:
+        return '빗방울 창가 보케 + 차분한 비 오는 날';
       case FourCutFrameDesign.extraInnings:
         return '야간 전광판 도트 헤더 + 시계 무드';
       case FourCutFrameDesign.biasBirthday:
@@ -381,6 +501,16 @@ enum FourCutFrameDesign {
         return '딥 바이올렛 + 펌킨·고스트 포인트';
       case FourCutFrameDesign.newYearCamp:
         return '선라이즈 피치 + 2027 새 시즌 출발';
+      case FourCutFrameDesign.lineScore:
+        return '클래식 녹색 구장 전광판 + BSO 도트';
+      case FourCutFrameDesign.ticketStub:
+        return '반원 노치 절취선 + 바코드 직관 티켓';
+      case FourCutFrameDesign.infieldDiamond:
+        return '세이지 페이퍼 + 구단별 실측 그라운드';
+      case FourCutFrameDesign.dugoutLineup:
+        return '더그아웃 클립보드 + 선발 라인업 카드';
+      case FourCutFrameDesign.lockerRoom:
+        return '통풍구 슬릿 + 구단 컬러 네임플레이트';
       case FourCutFrameDesign.splitRival:
         return '내 팀 × 상대 팀 컬러 반반 분할';
       case FourCutFrameDesign.loserCare:
@@ -439,6 +569,24 @@ enum FourCutFrameDesign {
         return '트리';
       case FourCutFrameDesign.christmasSanta:
         return '산타';
+      case FourCutFrameDesign.christmasSantaRed:
+        return '레드산타';
+      case FourCutFrameDesign.christmasSleigh:
+        return '썰매';
+      case FourCutFrameDesign.springCherryPhoto:
+        return '봄꽃';
+      case FourCutFrameDesign.summerOceanPhoto:
+        return '바다';
+      case FourCutFrameDesign.summerWavePhoto:
+        return '파도';
+      case FourCutFrameDesign.autumnMaplePhoto:
+        return '단풍';
+      case FourCutFrameDesign.winterForestPhoto:
+        return '설경';
+      case FourCutFrameDesign.winterSparklePhoto:
+        return '눈꽃';
+      case FourCutFrameDesign.holidayGoldTreePhoto:
+        return '트리';
       case FourCutFrameDesign.openingDay:
         return '개막';
       case FourCutFrameDesign.allStar:
@@ -446,7 +594,9 @@ enum FourCutFrameDesign {
       case FourCutFrameDesign.championship:
         return '우승';
       case FourCutFrameDesign.rainyDay:
-        return '레인';
+        return '우취';
+      case FourCutFrameDesign.rainyMoodPhoto:
+        return '비';
       case FourCutFrameDesign.extraInnings:
         return '연장';
       case FourCutFrameDesign.biasBirthday:
@@ -477,6 +627,16 @@ enum FourCutFrameDesign {
         return '할로윈';
       case FourCutFrameDesign.newYearCamp:
         return '2027';
+      case FourCutFrameDesign.lineScore:
+        return '전광판';
+      case FourCutFrameDesign.ticketStub:
+        return '티켓';
+      case FourCutFrameDesign.infieldDiamond:
+        return '구장';
+      case FourCutFrameDesign.dugoutLineup:
+        return '라인업';
+      case FourCutFrameDesign.lockerRoom:
+        return '라커룸';
       case FourCutFrameDesign.splitRival:
         return '2인직관';
       case FourCutFrameDesign.loserCare:
@@ -1119,7 +1279,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
         '내 심장은 크림슨 레드 ❤️',
         '유광잠바 입을 계절이 온다',
         '무적 LG! 올해도 우승 가자',
-        'LG TWINS × ILU 4CUT',
+        'LG TWINS × ilu 4CUT',
       ],
       stadiumMeme: '무적 LG! 오늘 잠실은 우리 거',
       stadiumSubMeme: '유광잠바 입을 계절이 온다 🔥',
@@ -1156,7 +1316,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
         '나는 행복합니다 한화 팬이라서 🧡',
         '마리한화 평생 함께해',
         '올해는 진짜 불꽃 가을야구!',
-        'HANWHA × ILU 4CUT',
+        'HANWHA × ilu 4CUT',
       ],
       stadiumMeme: '나는 행복합니다... 한화라서 🥹',
       stadiumSubMeme: '대전 빵지순례 + 직관 풀코스 🥖',
@@ -1193,7 +1353,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
         '최강 기아! 타이거즈 포에버 🐯',
         '챔피언스 필드 출근도장 완료',
         '올해 우승 트로피 우리 거!',
-        'KIA TIGERS × ILU 4CUT',
+        'KIA TIGERS × ilu 4CUT',
       ],
       stadiumMeme: '최강 KIA! 챔필 승요 출근 🐯',
       stadiumSubMeme: '오늘도 삐끼삐끼 추고 가자 ✨',
@@ -1230,7 +1390,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
         '내 혈관엔 푸른 피가 흐른다 💙',
         '왕조 라이온즈 다시 가보자!',
         '라팍은 나의 제2의 집',
-        'SAMSUNG × ILU 4CUT',
+        'SAMSUNG × ilu 4CUT',
       ],
       stadiumMeme: '라팍 블루존 인증샷 완료 💙',
       stadiumSubMeme: '내 혈관엔 푸른 피가 흐른다!',
@@ -1267,7 +1427,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
         '오늘도 쓱-스럽게 승리하자 ❤️',
         '랜더스필드 출근도장 완료!',
         '내 마음속 1등 SSG 랜더스',
-        'SSG LANDERS × ILU 4CUT',
+        'SSG LANDERS × ilu 4CUT',
       ],
       stadiumMeme: '랜더스필드 크림새우 국룰 🍤',
       stadiumSubMeme: '오늘도 쓱- 승요 예약 완료 ✨',
@@ -1304,7 +1464,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
         '마! 살아있네! 부산 갈매기 💙',
         '사직구장 떼창은 세계 최고',
         '올해도 거인 군단과 함께!',
-        'LOTTE GIANTS × ILU 4CUT',
+        'LOTTE GIANTS × ilu 4CUT',
       ],
       stadiumMeme: '사직 노래방 개장! 마! 이긴다 🎤',
       stadiumSubMeme: '주황 봉다리 + 신문지 응원 완',
@@ -1341,7 +1501,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
         '거침없이 가자! NC 다이노스 🦕',
         '내 심장엔 마린 블루 💙',
         '엔팍 출근도장 오늘도 완료',
-        'NC DINOS × ILU 4CUT',
+        'NC DINOS × ilu 4CUT',
       ],
       stadiumMeme: '거침없이 가자! 엔팍 승요 🦕',
       stadiumSubMeme: '단디 굿즈 풀장착 완료 💙',
@@ -1378,7 +1538,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
         '마법 같은 팀, KT 위즈 🖤',
         '위즈파크 출근도장 완료!',
         '올해도 마법의 가을야구 가자',
-        'KT WIZ × ILU 4CUT',
+        'KT WIZ × ilu 4CUT',
       ],
       stadiumMeme: '위즈파크 진미통닭은 국룰 🍗',
       stadiumSubMeme: '마법 같은 역전승 가보자고 ✨',
@@ -1415,7 +1575,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
         '내 심장은 버건디 영웅 군단 ❤️',
         '비 와도 우천취소 없는 고척 최고',
         '히어로즈와 함께라면 어디든!',
-        'KIWOOM × ILU 4CUT',
+        'KIWOOM × ilu 4CUT',
       ],
       stadiumMeme: '비 와도 끄떡없는 고척 승요 ❄️',
       stadiumSubMeme: '에어컨 아래 크림새우 먹는 중 🍤',
@@ -1447,7 +1607,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
       '먹산이라 불러도 좋아 💙',
       '내 혈관엔 두산 네이비가 흐른다',
       '미라클 두산, 올해도 가을야구',
-      'DOOSAN × ILU 4CUT',
+      'DOOSAN × ilu 4CUT',
     ],
     stadiumMeme: '먹산 잠실 출근 완료 🍗',
     stadiumSubMeme: '미라클 두산 오늘도 가보자고!',

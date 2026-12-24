@@ -7,6 +7,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -14,6 +15,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
+import 'package:lockerroom/page/intution_record/inning_film_baseball_frames.dart';
 import 'package:lockerroom/page/intution_record/inning_film_vector_frames.dart';
 import 'package:lockerroom/page/intution_record/four_cut_camera_guide_page.dart';
 import 'package:lockerroom/page/intution_record/widgets/binder_cover_artwork.dart';
@@ -148,7 +150,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   bool get _isExporting => _vm.isExporting;
   set _isExporting(bool v) => _vm.isExporting = v;
   Set<FourCutLayout> get _unlockedProLayouts => _vm.unlockedProLayouts;
-  Set<FourCutFrameDesign> get _unlockedAdFreeDesigns => _vm.unlockedAdFreeDesigns;
+  Set<FourCutFrameDesign> get _unlockedAdFreeDesigns =>
+      _vm.unlockedAdFreeDesigns;
   List<DakkuLayer> get _dakkuLayers => _vm.dakkuLayers;
   set _dakkuLayers(List<DakkuLayer> v) => _vm.dakkuLayers = v;
   String? get _selectedDakkuLayerId => _vm.selectedDakkuLayerId;
@@ -169,7 +172,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   CustomCutBorder get _customCutBorder => _vm.customCutBorder;
   set _customCutBorder(CustomCutBorder v) => _vm.customCutBorder = v;
   List<CustomPhotoPreset> get _savedCustomPresets => _vm.savedCustomPresets;
-  set _savedCustomPresets(List<CustomPhotoPreset> v) => _vm.savedCustomPresets = v;
+  set _savedCustomPresets(List<CustomPhotoPreset> v) =>
+      _vm.savedCustomPresets = v;
   String? get _opponentName => _vm.opponentName;
   set _opponentName(String? v) => _vm.opponentName = v;
   String? get _dateText => _vm.dateText;
@@ -584,6 +588,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       FourCutLayout.strip1x3 => 1.25,
       FourCutLayout.strip => 1.55,
       FourCutLayout.grid => 0.84,
+      FourCutLayout.gridStaggered => 0.84,
       FourCutLayout.grid2x3 => 1.05,
       FourCutLayout.landscape2x2 => 1.45,
       FourCutLayout.landscape1plus3 => index == 0 ? 0.72 : 1.45,
@@ -1140,7 +1145,12 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     if (file == null || !mounted) return;
     FirebaseAnalytics.instance.logEvent(
       name: 'intuition_four_cut_share',
-      parameters: {'layout': _layout.name, 'theme': _theme.name},
+      parameters: {
+        'layout': _layout.name,
+        'theme': _theme.name,
+        'design': _design.name,
+        'tier': _design.tier.name,
+      },
     );
     await showIluWatermarkShareSheet(
       context: context,
@@ -1286,6 +1296,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         parameters: {
           'layout': _layout.name,
           'theme': _theme.name,
+          'design': _design.name,
+          'tier': _design.tier.name,
           'wordmark': _wordmarkMode.name,
           'sticker': _selectedSticker,
           'team': _selectedTeam?.symplename ?? 'none',
@@ -1298,6 +1310,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         category: 'four_cut',
         key: '${_layout.name}_${_theme.name}',
         label: '${_layout.label} · ${_theme.label}',
+      );
+      DevAnalyticsService.instance.logUsage(
+        category: 'four_cut_design',
+        key: _design.name,
+        label: _design.label,
       );
 
       if (widget.returnFileOnConfirm) {
@@ -1430,10 +1447,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     }
   }
 
-  String _todayDateLabel() {
-    final now = DateTime.now();
-    return '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
-  }
+  String _todayDateLabel() => '';
 
   bool get _hasLinkedMatchInfo {
     final hasOpp = _opponentName?.trim().isNotEmpty ?? false;
@@ -1451,16 +1465,17 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     final oppS = int.tryParse(_oppScore?.trim() ?? '');
     final date = (_dateText?.trim().isNotEmpty ?? false)
         ? _dateText!.trim()
-        : _todayDateLabel();
+        : '';
+    final dateSuffix = date.isNotEmpty ? ' · $date' : '';
 
     if (my != null && oppS != null && opp.isNotEmpty) {
-      return '$teamName $my : $oppS $opp · $date';
+      return '$teamName $my : $oppS $opp$dateSuffix';
     }
     if (my != null && oppS != null) {
-      return '$teamName $my : $oppS · $date';
+      return '$teamName $my : $oppS$dateSuffix';
     }
     if (opp.isNotEmpty) {
-      return '$teamName vs $opp · $date';
+      return '$teamName vs $opp$dateSuffix';
     }
     return date;
   }
@@ -1501,309 +1516,368 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         )
         .toList();
 
+    final isDark = context.isDarkMode;
+    final studioBg = isDark
+        ? const Color(0xFF0B1120)
+        : const Color(0xFFF4F6FA);
+    final studioFg = isDark ? Colors.white : const Color(0xFF0D1526);
+    final studioSub = isDark ? Colors.white70 : const Color(0xFF64748B);
+
     return ChangeNotifierProvider<FourCutStudioProvider>.value(
       value: _vm,
       child: Scaffold(
-      backgroundColor: const Color(0xFF0B1120),
-      resizeToAvoidBottomInset: true,
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0B1120),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, size: 22),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // X·캘린더·저장 버튼과 title 텍스트의 수직 중심선을 정확히 맞추기 위한 대칭 여백
-            Visibility(
-              visible: false,
-              maintainSize: true,
-              maintainAnimation: true,
-              maintainState: true,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(
-                  '$_filledPhotoCount/${_layout.cutCount}',
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
+        backgroundColor: studioBg,
+        resizeToAvoidBottomInset: true,
+        appBar: AppBar(
+          backgroundColor: studioBg,
+          foregroundColor: studioFg,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
+          titleSpacing: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded, size: 22),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // X·캘린더·저장 버튼과 title 텍스트의 수직 중심선을 정확히 맞추기 위한 대칭 여백
+              Visibility(
+                visible: false,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    '$_filledPhotoCount/${_layout.cutCount}',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const Text(
-              'inning film',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                fontStyle: FontStyle.italic,
-                letterSpacing: -0.3,
-                color: Colors.white,
+              Text(
+                'inning film',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  fontStyle: FontStyle.italic,
+                  letterSpacing: -0.3,
+                  color: studioFg,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '$_filledPhotoCount/${_layout.cutCount}',
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                color: _filledPhotoCount == _layout.cutCount
-                    ? const Color(0xFF6EE7B7)
-                    : Colors.white70,
+              const SizedBox(height: 2),
+              Text(
+                '$_filledPhotoCount/${_layout.cutCount}',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  color: _filledPhotoCount == _layout.cutCount
+                      ? (isDark
+                            ? const Color(0xFF6EE7B7)
+                            : const Color(0xFF16A34A))
+                      : studioSub,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            if (_design.supportsScheduleSync)
+              IconButton(
+                tooltip: '경기 일정 불러오기',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                onPressed: _isExporting
+                    ? null
+                    : () => _pickScheduleForFourCut(accentColor),
+                icon: Icon(
+                  Icons.calendar_month_outlined,
+                  color: studioFg,
+                  size: 20,
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(right: 12, left: 4),
+              child: TextButton(
+                onPressed: _isExporting ? null : _handleConfirm,
+                style: TextButton.styleFrom(
+                  backgroundColor: accentColor,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 7,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                child: _isExporting
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        widget.returnFileOnConfirm ? '적용' : '저장',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
               ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: '경기 일정 불러오기',
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-            onPressed: _isExporting
-                ? null
-                : () => _pickScheduleForFourCut(accentColor),
-            icon: const Icon(
-              Icons.calendar_month_outlined,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12, left: 4),
-            child: TextButton(
-              onPressed: _isExporting ? null : _handleConfirm,
-              style: TextButton.styleFrom(
-                backgroundColor: accentColor,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 7,
-                ),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-              child: _isExporting
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      widget.returnFileOnConfirm ? '적용' : '저장',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // 상단 스튜디오 스테이지 (항상 고정되어 실시간 프리뷰)
-          Expanded(
-            child: Stack(
-              children: [
-                // 구단 컬러 은은한 스튜디오 스포트라이트 배경
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        center: const Alignment(0, -0.15),
-                        radius: 0.95,
-                        colors: [
-                          accentColor.withValues(alpha: 0.24),
-                          const Color(0xFF0B1120),
-                        ],
-                      ),
-                    ),
+        body: Column(
+          children: [
+            // 상단 스튜디오 스테이지 (항상 고정되어 실시간 프리뷰)
+            Expanded(
+              child: Stack(
+                children: [
+                  // 클린 솔리드 스튜디오 배경 (라이트/다크 자동 전환)
+                  Positioned.fill(
+                    child: ColoredBox(color: studioBg),
                   ),
-                ),
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 46),
-                    child: FittedBox(
-                      fit: BoxFit.contain,
-                      child: RepaintBoundary(
-                        key: _captureKey,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            _buildFourCutFrame(team),
-                            if (_dakkuLayers.isNotEmpty)
-                              Positioned.fill(
-                                child: DakkuCanvasOverlay(
-                                  layers: _dakkuLayers,
-                                  interactive: true,
-                                  selectedLayerId: _selectedDakkuLayerId,
-                                  onSelectLayer: (id) {
-                                    setState(() => _selectedDakkuLayerId = id);
-                                  },
-                                  onUpdateLayer: (updated) {
-                                    setState(() {
-                                      _dakkuLayers = _dakkuLayers
-                                          .map(
-                                            (l) => l.id == updated.id
-                                                ? updated
-                                                : l,
-                                          )
-                                          .toList();
-                                    });
-                                  },
-                                  onDeleteLayer: (id) {
-                                    setState(() {
-                                      _dakkuLayers = _dakkuLayers
-                                          .where((l) => l.id != id)
-                                          .toList();
-                                      if (_selectedDakkuLayerId == id) {
-                                        _selectedDakkuLayerId = null;
-                                      }
-                                    });
-                                  },
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 46),
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: RepaintBoundary(
+                          key: _captureKey,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              _buildFourCutFrame(team),
+                              if (_dakkuLayers.isNotEmpty)
+                                Positioned.fill(
+                                  child: DakkuCanvasOverlay(
+                                    layers: _dakkuLayers,
+                                    interactive: true,
+                                    selectedLayerId: _selectedDakkuLayerId,
+                                    onSelectLayer: (id) {
+                                      setState(
+                                        () => _selectedDakkuLayerId = id,
+                                      );
+                                    },
+                                    onUpdateLayer: (updated) {
+                                      setState(() {
+                                        _dakkuLayers = _dakkuLayers
+                                            .map(
+                                              (l) => l.id == updated.id
+                                                  ? updated
+                                                  : l,
+                                            )
+                                            .toList();
+                                      });
+                                    },
+                                    onDeleteLayer: (id) {
+                                      setState(() {
+                                        _dakkuLayers = _dakkuLayers
+                                            .where((l) => l.id != id)
+                                            .toList();
+                                        if (_selectedDakkuLayerId == id) {
+                                          _selectedDakkuLayerId = null;
+                                        }
+                                      });
+                                    },
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                if (_swapMode)
+                  if (_swapMode)
+                    Positioned(
+                      top: 10,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Text(
+                            _swapFirstIndex == null
+                                ? '🔀 순서 바꾸기 · 첫 번째 컷을 탭하세요'
+                                : '🔀 0${_swapFirstIndex! + 1}번 선택됨 · 바꿀 컷을 탭하세요',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  // 하단 플로팅 사진 액션 바
                   Positioned(
-                    top: 10,
                     left: 0,
                     right: 0,
+                    bottom: 10,
                     child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accentColor.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Text(
-                          _swapFirstIndex == null
-                              ? '🔀 순서 바꾸기 · 첫 번째 컷을 탭하세요'
-                              : '🔀 0${_swapFirstIndex! + 1}번 선택됨 · 바꿀 컷을 탭하세요',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                // 하단 플로팅 사진 액션 바
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 10,
-                  child: Center(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _buildStageActionPill(
-                            icon: Icons.camera_alt_outlined,
-                            label: '바로 촬영',
-                            onTap: _captureNextEmptySlot,
-                            accentColor: accentColor,
-                          ),
-                          const SizedBox(width: 8),
-                          _buildStageActionPill(
-                            icon: Icons.photo_library_outlined,
-                            label: '사진 ${_layout.cutCount}장 한 번에',
-                            onTap: _pickAllFourPhotos,
-                            accentColor: accentColor,
-                          ),
-                          if (!widget.returnFileOnConfirm) ...[
-                            const SizedBox(width: 8),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
                             _buildStageActionPill(
-                              icon: Icons.collections_bookmark_outlined,
-                              label: '보관함',
-                              onTap: () {
-                                if (widget.popWithSavedId) {
-                                  Navigator.pop(context);
-                                } else {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const FourCutArchivePage(),
-                                    ),
-                                  );
-                                }
-                              },
-                            ),
-                          ],
-                          if (_filledPhotoCount > 0) ...[
-                            const SizedBox(width: 8),
-                            _buildStageActionPill(
-                              icon: Icons.swap_horiz_rounded,
-                              label: _swapMode ? '순서 변경 중' : '순서 바꾸기',
-                              isActive: _swapMode,
-                              onTap: () => setState(() {
-                                _swapMode = !_swapMode;
-                                _swapFirstIndex = null;
-                              }),
+                              icon: Icons.camera_alt_outlined,
+                              label: '바로 촬영',
+                              onTap: _captureNextEmptySlot,
                               accentColor: accentColor,
                             ),
                             const SizedBox(width: 8),
                             _buildStageActionPill(
-                              icon: Icons.ios_share_rounded,
-                              label: '공유하기',
-                              onTap: _handleExternalShare,
+                              icon: Icons.photo_library_outlined,
+                              label: '사진 ${_layout.cutCount}장 한 번에',
+                              onTap: _pickAllFourPhotos,
+                              accentColor: accentColor,
                             ),
-                            const SizedBox(width: 8),
-                            _buildStageActionPill(
-                              icon: Icons.refresh_rounded,
-                              label: '비우기',
-                              onTap: _clearAllPhotos,
-                            ),
+                            if (!widget.returnFileOnConfirm) ...[
+                              const SizedBox(width: 8),
+                              _buildStageActionPill(
+                                icon: Icons.collections_bookmark_outlined,
+                                label: '보관함',
+                                onTap: () {
+                                  if (widget.popWithSavedId) {
+                                    Navigator.pop(context);
+                                  } else {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const FourCutArchivePage(),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
+                            if (_filledPhotoCount > 0) ...[
+                              const SizedBox(width: 8),
+                              _buildStageActionPill(
+                                icon: Icons.swap_horiz_rounded,
+                                label: _swapMode ? '순서 변경 중' : '순서 바꾸기',
+                                isActive: _swapMode,
+                                onTap: () => setState(() {
+                                  _swapMode = !_swapMode;
+                                  _swapFirstIndex = null;
+                                }),
+                                accentColor: accentColor,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildStageActionPill(
+                                icon: Icons.ios_share_rounded,
+                                label: '공유하기',
+                                onTap: _handleExternalShare,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildStageActionPill(
+                                icon: Icons.refresh_rounded,
+                                label: '비우기',
+                                onTap: _clearAllPhotos,
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
 
-          // 하단 스튜디오 에디터 도크
-          _buildBottomEditorDock(
-            context,
-            team: team,
-            accentColor: accentColor,
-            availableTeams: availableTeams,
-          ),
-        ],
-      ),
+            // 일정 연동 가능 프레임 미연동 시 인라인 유도 배너
+            if (_design.supportsScheduleSync && !_hasLinkedMatchInfo)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: GestureDetector(
+                  onTap: _isExporting
+                      ? null
+                      : () => _pickScheduleForFourCut(accentColor),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF151E33) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.14)
+                            : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_month_outlined,
+                          size: 14,
+                          color: isDark
+                              ? const Color(0xFF93C5FD)
+                              : const Color(0xFF2563EB),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            '일정을 연동하면 상대팀·스코어가 자동 입력돼요',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: studioFg,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: isDark
+                              ? Colors.white54
+                              : const Color(0xFF94A3B8),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+            // 하단 스튜디오 에디터 도크
+            _buildBottomEditorDock(
+              context,
+              team: team,
+              accentColor: accentColor,
+              availableTeams: availableTeams,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1815,10 +1889,12 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     Color? accentColor,
     bool isActive = false,
   }) {
+    final isDark = context.isDarkMode;
+    final fg = isActive || isDark ? Colors.white : const Color(0xFF0F172A);
     return Material(
       color: isActive
           ? (accentColor ?? BUTTON)
-          : Colors.white.withValues(alpha: 0.12),
+          : (isDark ? Colors.white.withValues(alpha: 0.12) : Colors.white),
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -1830,20 +1906,22 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
             border: Border.all(
               color: accentColor != null
                   ? accentColor.withValues(alpha: 0.6)
-                  : Colors.white.withValues(alpha: 0.18),
+                  : (isDark
+                        ? Colors.white.withValues(alpha: 0.18)
+                        : const Color(0xFFE2E8F0)),
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 15, color: Colors.white),
+              Icon(icon, size: 15, color: fg),
               const SizedBox(width: 6),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: fg,
                 ),
               ),
             ],
@@ -1860,6 +1938,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     required List<TeamModel> availableTeams,
   }) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
+    final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+    final isCollapsed = _vm.isDockCollapsed && !keyboardOpen;
     return Container(
       decoration: BoxDecoration(
         color: context.cardColor,
@@ -1876,17 +1956,51 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 핸들 + 탭 바
-          const SizedBox(height: 8),
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: context.borderColor,
-              borderRadius: BorderRadius.circular(999),
+          // 핸들 (탭 또는 위/아래 드래그로 도크 접기·펼치기)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _vm.toggleDockCollapsed());
+            },
+            onVerticalDragEnd: (details) {
+              final vy = details.primaryVelocity ?? 0;
+              if (vy > 120 && !_vm.isDockCollapsed) {
+                HapticFeedback.selectionClick();
+                setState(() => _vm.setDockCollapsed(true));
+              } else if (vy < -120 && _vm.isDockCollapsed) {
+                HapticFeedback.selectionClick();
+                setState(() => _vm.setDockCollapsed(false));
+              }
+            },
+            onVerticalDragUpdate: (details) {
+              final dy = details.delta.dy;
+              if (dy > 6 && !_vm.isDockCollapsed) {
+                HapticFeedback.selectionClick();
+                setState(() => _vm.setDockCollapsed(true));
+              } else if (dy < -6 && _vm.isDockCollapsed) {
+                HapticFeedback.selectionClick();
+                setState(() => _vm.setDockCollapsed(false));
+              }
+            },
+            child: SizedBox(
+              width: double.infinity,
+              height: 24,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: isCollapsed ? 44 : 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isCollapsed
+                        ? accentColor.withValues(alpha: 0.55)
+                        : context.borderColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Container(
@@ -1925,20 +2039,32 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-
-          // 선택된 탭 컨텐츠
-          SizedBox(
-            height: 186,
-            child: IndexedStack(
-              index: _activeTab.clamp(0, 3),
-              children: [
-                _buildLayoutTab(team, accentColor),
-                _buildFilterTab(accentColor),
-                _buildThemeAndTeamTab(team, availableTeams, accentColor),
-                _buildDiyTab(accentColor),
-              ],
-            ),
+          // 선택된 탭 컨텐츠 (접기·펼치기 애니메이션)
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: isCollapsed
+                ? const SizedBox(width: double.infinity, height: 4)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: SizedBox(
+                      height: 186,
+                      child: IndexedStack(
+                        index: _activeTab.clamp(0, 3),
+                        children: [
+                          _buildLayoutTab(team, accentColor),
+                          _buildFilterTab(accentColor),
+                          _buildThemeAndTeamTab(
+                            team,
+                            availableTeams,
+                            accentColor,
+                          ),
+                          _buildDiyTab(accentColor),
+                        ],
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),
@@ -1968,6 +2094,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           }
           setState(() {
             _activeTab = index;
+            _vm.setDockCollapsed(false);
             if (index == 3) {
               _design = FourCutFrameDesign.customPhoto;
             }
@@ -2396,15 +2523,6 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
                             color: context.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          _design.description,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: context.textSecondary,
                           ),
                         ),
                       ],
@@ -3472,6 +3590,34 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         ),
       );
     }
+    if (layout == FourCutLayout.gridStaggered) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 5.5, height: 5.2, color: color),
+              const SizedBox(height: 1.5),
+              Container(width: 5.5, height: 5.2, color: color),
+            ],
+          ),
+          const SizedBox(width: 1.5),
+          Padding(
+            padding: const EdgeInsets.only(top: 2.2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(width: 5.5, height: 5.2, color: color),
+                const SizedBox(height: 1.5),
+                Container(width: 5.5, height: 5.2, color: color),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     if (layout == FourCutLayout.grid2x3) {
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -3582,14 +3728,12 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
 
     const categories = <({String id, String label})>[
       (id: 'all', label: '전체'),
-      (id: 'event', label: '시즌·이벤트'),
-      (id: 'fan', label: '직관 감성'),
-      (id: 'aesthetic', label: '다꾸 무드'),
-      (id: 'holiday', label: '홀리데이'),
-      (id: 'meme', label: '야구 밈'),
-      (id: 'stadium', label: '구장 뷰'),
-      (id: 'special', label: '시즌·기타'),
       (id: 'basic', label: '기본'),
+      (id: 'baseball', label: '야구'),
+      (id: 'season', label: '시즌'),
+      (id: 'mood', label: '감성'),
+      (id: 'intuition', label: '직관'),
+      (id: 'meme', label: '밈'),
     ];
 
     final result =
@@ -3882,7 +4026,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                     final isActive = selectedCat == cat.id;
                                     return Padding(
                                       padding: EdgeInsets.only(
-                                        right: cat.id != 'basic' ? 6 : 0,
+                                        right: cat.id != categories.last.id
+                                            ? 6
+                                            : 0,
                                       ),
                                       child: GestureDetector(
                                         onTap: () => setSheetState(
@@ -4132,17 +4278,6 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                                 ),
                                             ],
                                           ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            item.description,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 10.5,
-                                              color: Color(0xFF64748B),
-                                              height: 1.25,
-                                            ),
-                                          ),
                                         ],
                                       ),
                                       Positioned(
@@ -4280,8 +4415,18 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         _design = result.design;
         _opponentTeam = result.oppTeam;
         final sc = result.design.seasonalDefaultCaption;
+        final currentComment = _commentController.text.trim();
+        final isAutoCaption =
+            currentComment.toLowerCase() == 'merry baseball' ||
+            FourCutFrameDesign.values.any(
+              (d) =>
+                  d.seasonalDefaultCaption != null &&
+                  d.seasonalDefaultCaption!.trim() == currentComment,
+            );
         if (sc != null) {
           _commentController.text = sc;
+        } else if (isAutoCaption) {
+          _commentController.clear();
         }
       });
       if (result.design == FourCutFrameDesign.awayTrip &&
@@ -4354,13 +4499,6 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
-                        ),
-                      ),
-                      Text(
-                        design.description,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.white70,
                         ),
                       ),
                     ],
@@ -4539,6 +4677,113 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               ),
             ),
             const SizedBox(height: 10),
+          ] else ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              decoration: BoxDecoration(
+                color: context.bgColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: context.borderColor),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: context.cardColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: context.borderColor),
+                    ),
+                    child: Icon(
+                      Icons.palette_outlined,
+                      size: 18,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '전용 컬러 프레임이에요',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: context.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_design.label}의 무드를 살리기 위해\n배경 컬러가 고정되어 있어요.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.4,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () =>
+                            _showFramePickerSheet(team, accentColor),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: context.textPrimary,
+                          side: BorderSide(color: context.borderColor),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          '프레임 변경',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _design = FourCutFrameDesign.classic;
+                          });
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accentColor,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          '기본 프레임으로 쓰기',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ],
         ],
       ),

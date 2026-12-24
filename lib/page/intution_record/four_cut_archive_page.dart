@@ -417,6 +417,17 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
     required bool isHighlighted,
     required Color accentColor,
   }) {
+    final design = FourCutFrameDesign.values
+        .where((e) => e.name == item.design)
+        .firstOrNull;
+    final bool isSharpFrame =
+        design != null &&
+        (design.isSimpleInningFilm ||
+            design.isBaseballObjectSeries ||
+            design == FourCutFrameDesign.retroFilm ||
+            design == FourCutFrameDesign.newspaperHero ||
+            design.isMeme);
+    final double thumbRadius = isSharpFrame ? 0.0 : 14.0;
     return GestureDetector(
       onTap: () => _openDetail(item),
       child: Container(
@@ -444,7 +455,7 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(thumbRadius),
                   child: AspectRatio(
                     aspectRatio: item.aspectRatio,
                     child: Hero(

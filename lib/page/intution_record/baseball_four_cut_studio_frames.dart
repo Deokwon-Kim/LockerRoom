@@ -53,13 +53,16 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
               : (design != FourCutFrameDesign.nightLights &&
                     design != FourCutFrameDesign.christmas &&
                     design != FourCutFrameDesign.christmasSanta &&
+                    design != FourCutFrameDesign.christmasSantaRed &&
+                    design != FourCutFrameDesign.christmasSleigh &&
                     _theme != FourCutTheme.dark))
         : _theme.isLight;
     final fgColor = specialSpec != null
         ? specialSpec.fgColor
         : design == FourCutFrameDesign.christmas
         ? const Color(0xFFF6DFAF)
-        : (design == FourCutFrameDesign.christmasSanta
+        : (design == FourCutFrameDesign.christmasSanta ||
+                  design == FourCutFrameDesign.christmasSantaRed
               ? const Color(0xFFFFFBEB)
               : (isLightFrame ? const Color(0xFF111827) : Colors.white));
     final isStrip = layout.isNarrowStrip;
@@ -245,6 +248,15 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           );
           break;
         case FourCutFrameDesign.christmasSanta:
+      case FourCutFrameDesign.christmasSantaRed:
+      case FourCutFrameDesign.christmasSleigh:
+      case FourCutFrameDesign.springCherryPhoto:
+      case FourCutFrameDesign.summerOceanPhoto:
+      case FourCutFrameDesign.summerWavePhoto:
+      case FourCutFrameDesign.autumnMaplePhoto:
+      case FourCutFrameDesign.winterForestPhoto:
+      case FourCutFrameDesign.winterSparklePhoto:
+      case FourCutFrameDesign.holidayGoldTreePhoto:
           frameDecoration = BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
@@ -443,10 +455,36 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       );
     }
 
-    if (InningFilmVectorFrame.supportedKeys.contains(design.name)) {
+    if (InningFilmBaseballFrame.supportedKeys.contains(design.name)) {
+      final frameIsLight = _resolveFixedFrameIsLight(design) ?? isLightFrame;
       final cuts = _buildCutsStage(
-        isLightFrame,
-        isLightFrame ? const Color(0xFF111827) : Colors.white,
+        frameIsLight,
+        frameIsLight ? const Color(0xFF111827) : Colors.white,
+        overrideLayout: layout,
+        overrideDesign: design,
+        isThumbnail: isThumbnail,
+      );
+      return InningFilmBaseballFrame(
+        designKey: design.name,
+        frameWidth: frameWidth,
+        cuts: cuts,
+        team: team,
+        dateLabel: (_dateText?.trim().isNotEmpty ?? false)
+            ? _dateText!.trim()
+            : _todayDateLabel(),
+        opponentName: _opponentName,
+        myScore: _myScore,
+        oppScore: _oppScore,
+        isStrip: isStrip,
+        isThumbnail: isThumbnail,
+      );
+    }
+
+    if (InningFilmVectorFrame.supportedKeys.contains(design.name)) {
+      final frameIsLight = _resolveFixedFrameIsLight(design) ?? isLightFrame;
+      final cuts = _buildCutsStage(
+        frameIsLight,
+        frameIsLight ? const Color(0xFF111827) : Colors.white,
         overrideLayout: layout,
         overrideDesign: design,
         isThumbnail: isThumbnail,
@@ -664,6 +702,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
               specialSpec?.pattern == SpecialFramePattern.film ? 19 : 13,
               (design == FourCutFrameDesign.christmas ||
                       design == FourCutFrameDesign.christmasSanta ||
+                      design == FourCutFrameDesign.christmasSantaRed ||
+                      design == FourCutFrameDesign.christmasSleigh ||
                       specialSpec != null)
                   ? 16
                   : 13,
@@ -674,8 +714,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (specialSpec?.pattern ==
-                    SpecialFramePattern.scoreboard) ...[
+                if (specialSpec?.pattern == SpecialFramePattern.scoreboard) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -712,8 +751,23 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                         ),
                       ),
                     ),
-                    child: Text(
-                      'THE ILU BASEBALL DAILY',
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(text: 'THE '),
+                          TextSpan(
+                            text: 'ilu',
+                            style: TextStyle(
+                              fontFamily: '.SF Pro Display',
+                              fontWeight: FontWeight.w900,
+                              fontStyle: FontStyle.italic,
+                              letterSpacing: -0.4,
+                              fontSize: isStrip ? 10.5 : 12,
+                            ),
+                          ),
+                          const TextSpan(text: ' BASEBALL DAILY'),
+                        ],
+                      ),
                       textAlign: TextAlign.center,
                       style: GoogleFonts.playfairDisplay(
                         fontSize: isStrip ? 9.5 : 11,
@@ -726,6 +780,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                   const SizedBox(height: 6),
                 ] else if (design != FourCutFrameDesign.christmas &&
                     design != FourCutFrameDesign.christmasSanta &&
+                    design != FourCutFrameDesign.christmasSantaRed &&
+                    design != FourCutFrameDesign.christmasSleigh &&
                     specialSpec == null) ...[
                   if (showLogoFreeHeader)
                     _buildLogoFreeHeader(
@@ -758,17 +814,17 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                               color: fgColor,
                             ),
                           ),
-                          Text(
-                            (_dateText?.trim().isNotEmpty ?? false)
-                                ? _dateText!.trim()
-                                : _todayDateLabel(),
-                            style: TextStyle(
-                              fontSize: isStrip ? 8.5 : 9.5,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.9,
-                              color: fgColor.withValues(alpha: 0.52),
+                          if (design.supportsScheduleSync &&
+                              (_dateText?.trim().isNotEmpty ?? false))
+                            Text(
+                              _dateText!.trim(),
+                              style: TextStyle(
+                                fontSize: isStrip ? 8.5 : 9.5,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: 0.9,
+                                color: fgColor.withValues(alpha: 0.52),
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     )
@@ -784,11 +840,11 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                             compact: isStrip,
                           ),
                         ),
-                        if (!isStrip)
+                        if (!isStrip &&
+                            design.supportsScheduleSync &&
+                            (_dateText?.trim().isNotEmpty ?? false))
                           Text(
-                            (_dateText?.trim().isNotEmpty ?? false)
-                                ? _dateText!.trim()
-                                : _todayDateLabel(),
+                            _dateText!.trim(),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -949,6 +1005,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                                           'Autumn Classic · 가을야구',
                                           'Winter Stove · 겨울 기록',
                                           'Merry Baseball · HOLIDAY',
+                                          'Merry Baseball',
+                                          'MERRY BASEBALL',
                                           'Ho Ho Baseball · SANTA',
                                         };
                                         final rawText = _commentController.text
@@ -990,6 +1048,9 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                                                 height: 1.05,
                                                 color: fgColor,
                                               );
+                                        if (displayText.trim().isEmpty) {
+                                          return const SizedBox.shrink();
+                                        }
                                         return Text(
                                           displayText,
                                           textAlign: TextAlign.center,
@@ -1035,7 +1096,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                             ),
                             const SizedBox(height: 4),
                           ] else ...[
-                            if (_hasLinkedMatchInfo) ...[
+                            if (design.supportsScheduleSync &&
+                                _hasLinkedMatchInfo) ...[
                               Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
@@ -1068,58 +1130,79 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                               const SizedBox(height: 4),
                             ],
                             if (isStrip) ...[
-                              Text(
-                                (overrideDesign != null &&
-                                        overrideDesign != _design &&
-                                        design.seasonalDefaultCaption != null)
-                                    ? design.seasonalDefaultCaption!
-                                    : (_commentController.text.trim().isEmpty
-                                          ? (design.seasonalDefaultCaption ??
-                                                ' ')
-                                          : _commentController.text.trim()),
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: fgColor,
-                                ),
+                              Builder(
+                                builder: (_) {
+                                  final footerCaption =
+                                      _resolveSafeFooterCaption(
+                                        design,
+                                        overrideDesign,
+                                      );
+                                  if (footerCaption.isEmpty &&
+                                      _selectedSticker.isEmpty) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (footerCaption.isNotEmpty)
+                                        Text(
+                                          footerCaption,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: fgColor,
+                                          ),
+                                        ),
+                                      if (_selectedSticker.isNotEmpty) ...[
+                                        if (footerCaption.isNotEmpty)
+                                          const SizedBox(height: 5),
+                                        _buildStickerPill(),
+                                      ],
+                                      const SizedBox(height: 8),
+                                    ],
+                                  );
+                                },
                               ),
-                              if (_selectedSticker.isNotEmpty) ...[
-                                const SizedBox(height: 5),
-                                _buildStickerPill(),
-                              ],
                             ] else
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      (overrideDesign != null &&
-                                              overrideDesign != _design &&
-                                              design.seasonalDefaultCaption !=
-                                                  null)
-                                          ? design.seasonalDefaultCaption!
-                                          : (_commentController.text
-                                                    .trim()
-                                                    .isEmpty
-                                                ? (design.seasonalDefaultCaption ??
-                                                      ' ')
-                                                : _commentController.text
-                                                      .trim()),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: fgColor,
-                                      ),
+                              Builder(
+                                builder: (_) {
+                                  final footerCaption =
+                                      _resolveSafeFooterCaption(
+                                        design,
+                                        overrideDesign,
+                                      );
+                                  if (footerCaption.isEmpty &&
+                                      _selectedSticker.isEmpty) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Row(
+                                      children: [
+                                        if (footerCaption.isNotEmpty)
+                                          Expanded(
+                                            child: Text(
+                                              footerCaption,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: fgColor,
+                                              ),
+                                            ),
+                                          ),
+                                        if (_selectedSticker.isNotEmpty) ...[
+                                          if (footerCaption.isNotEmpty)
+                                            const SizedBox(width: 6),
+                                          _buildStickerPill(),
+                                        ],
+                                      ],
                                     ),
-                                  ),
-                                  if (_selectedSticker.isNotEmpty) ...[
-                                    const SizedBox(width: 6),
-                                    _buildStickerPill(),
-                                  ],
-                                ],
+                                  );
+                                },
                               ),
-                            const SizedBox(height: 8),
                             Container(
                               padding: const EdgeInsets.only(top: 6),
                               decoration: BoxDecoration(
@@ -1132,32 +1215,45 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                               child: Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Text(
-                                        'inning film',
-                                        style: TextStyle(
-                                          fontSize: isStrip ? 10.5 : 12,
-                                          fontWeight: FontWeight.w800,
-                                          fontStyle: FontStyle.italic,
-                                          letterSpacing: -0.2,
-                                          color: fgColor.withValues(
-                                            alpha: 0.90,
+                                  Flexible(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'inning film',
+                                          style: TextStyle(
+                                            fontSize: isStrip ? 10.5 : 12,
+                                            fontWeight: FontWeight.w800,
+                                            fontStyle: FontStyle.italic,
+                                            letterSpacing: -0.2,
+                                            color: fgColor.withValues(
+                                              alpha: 0.90,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (!isStrip)
-                                    Text(
-                                      'ILU APP',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w700,
-                                        color: fgColor.withValues(alpha: 0.65),
-                                      ),
+                                        const SizedBox(height: 1.5),
+                                        _buildTakeAInningFilmWatermark(
+                                          fgColor,
+                                          alignment: Alignment.centerLeft,
+                                        ),
+                                      ],
                                     ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'ilu',
+                                    style: TextStyle(
+                                      fontSize: isStrip ? 9.5 : 10.5,
+                                      fontWeight: FontWeight.w900,
+                                      fontStyle: FontStyle.italic,
+                                      letterSpacing: -0.3,
+                                      color: fgColor.withValues(alpha: 0.72),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -1269,7 +1365,6 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       ),
     );
   }
-
 
   Future<void> _showAwayTripGuideDialog(Color accentColor) async {
     await showDialog<void>(
@@ -1594,9 +1689,10 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         : dateLabel;
     final commentText = _commentController.text.trim();
 
+    final frameIsLight = _resolveFixedFrameIsLight(design) ?? isLightFrame;
     final cuts = _buildCutsStage(
-      isLightFrame,
-      isLightFrame ? const Color(0xFF111827) : Colors.white,
+      frameIsLight,
+      frameIsLight ? const Color(0xFF111827) : Colors.white,
       overrideLayout: layout,
       overrideDesign: design,
       isThumbnail: isThumbnail,
@@ -2197,11 +2293,13 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'ILU 400',
+                          'ilu 400',
                           style: GoogleFonts.courierPrime(
-                            fontSize: 8,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w700,
+                            fontStyle: FontStyle.italic,
                             color: Colors.white60,
-                            letterSpacing: 1.0,
+                            letterSpacing: 0.6,
                           ),
                         ),
                         Text(
@@ -2412,12 +2510,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     required bool isStrip,
     required bool isThumbnail,
   }) {
-    final dateLabel = (_dateText?.trim().isNotEmpty ?? false)
-        ? _dateText!.trim()
-        : _todayDateLabel();
     final subColor = fgColor.withValues(alpha: 0.50);
     final lineColor = fgColor.withValues(alpha: 0.16);
-    final commentText = _commentController.text.trim();
 
     Text wordmark(double fontSize) => Text(
       'inning film',
@@ -2431,15 +2525,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       ),
     );
 
-    Text dateWidget(double fontSize) => Text(
-      dateLabel,
-      style: TextStyle(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.9,
-        color: subColor,
-      ),
-    );
+    Widget dateWidget(double fontSize) => const SizedBox.shrink();
 
     final cuts = _buildCutsStage(
       isLightFrame,
@@ -2458,9 +2544,9 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       case FourCutFrameDesign.classicBottom:
         content = Padding(
           padding: EdgeInsets.fromLTRB(
-            isStrip ? 11 : 14,
-            isStrip ? 11 : 14,
-            isStrip ? 11 : 14,
+            isStrip ? 10 : 12,
+            isStrip ? 10 : 12,
+            isStrip ? 10 : 12,
             0,
           ),
           child: Column(
@@ -2469,15 +2555,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
             children: [
               cuts,
               SizedBox(
-                height: isStrip ? 56 : 68,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    wordmark(isStrip ? 16 : 20),
-                    const SizedBox(height: 4),
-                    dateWidget(isStrip ? 8 : 9),
-                  ],
-                ),
+                height: isStrip ? 38 : 44,
+                child: Center(child: wordmark(isStrip ? 13 : 15)),
               ),
             ],
           ),
@@ -2486,28 +2565,21 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       case FourCutFrameDesign.edgeSide:
         content = Padding(
           padding: EdgeInsets.fromLTRB(
-            isStrip ? 10 : 12,
-            isStrip ? 10 : 12,
-            isStrip ? 30 : 38,
-            isStrip ? 10 : 12,
+            isStrip ? 9 : 11,
+            isStrip ? 9 : 11,
+            isStrip ? 26 : 32,
+            isStrip ? 9 : 11,
           ),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               cuts,
               Positioned(
-                right: isStrip ? -22 : -28,
+                right: isStrip ? -19 : -24,
                 bottom: 2,
                 child: RotatedBox(
                   quarterTurns: 3,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      dateWidget(isStrip ? 7.5 : 8.5),
-                      const SizedBox(width: 8),
-                      wordmark(isStrip ? 13 : 15),
-                    ],
-                  ),
+                  child: wordmark(isStrip ? 11 : 12.5),
                 ),
               ),
             ],
@@ -2515,11 +2587,12 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         );
         break;
       case FourCutFrameDesign.polaroidShort:
+        final polaroidCaption = _resolveSafeFooterCaption(design, design);
         content = Padding(
           padding: EdgeInsets.fromLTRB(
-            isStrip ? 10 : 12,
-            isStrip ? 10 : 12,
-            isStrip ? 10 : 12,
+            isStrip ? 9 : 11,
+            isStrip ? 9 : 11,
+            isStrip ? 9 : 11,
             0,
           ),
           child: Column(
@@ -2528,35 +2601,41 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
             children: [
               cuts,
               SizedBox(
-                height: isStrip ? 62 : 76,
+                height: polaroidCaption.isNotEmpty
+                    ? (isStrip ? 42 : 50)
+                    : (isStrip ? 28 : 32),
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 10, bottom: 14),
+                  padding: EdgeInsets.only(
+                    top: polaroidCaption.isNotEmpty ? 6 : 4,
+                    bottom: polaroidCaption.isNotEmpty ? 10 : 6,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          wordmark(isStrip ? 14.5 : 18),
-                          const SizedBox(height: 4),
-                          Text(
-                            commentText.isNotEmpty
-                                ? commentText
-                                : 'INNING FILM · BASEBALL',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: isStrip ? 7 : 8,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1.1,
-                              color: subColor,
-                            ),
-                          ),
-                        ],
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            wordmark(isStrip ? 12 : 14),
+                            if (polaroidCaption.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                polaroidCaption,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: isStrip ? 7 : 8,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.0,
+                                  color: subColor,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                      if (!isStrip) dateWidget(8.5),
                     ],
                   ),
                 ),
@@ -2596,10 +2675,10 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                 ],
               ),
               SizedBox(
-                height: 36,
+                height: 30,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [wordmark(14.5), dateWidget(8.5)],
+                  children: [wordmark(12), dateWidget(8.5)],
                 ),
               ),
               Row(
@@ -2634,11 +2713,11 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
             children: [
               cuts,
               SizedBox(
-                height: 34,
+                height: 28,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    wordmark(isStrip ? 12.5 : 14),
+                    wordmark(isStrip ? 11 : 12),
                     if (!isStrip) dateWidget(8.5),
                   ],
                 ),
@@ -2664,28 +2743,15 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               cuts,
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Container(
-                height: isStrip ? 42 : 50,
+                height: isStrip ? 34 : 38,
                 decoration: BoxDecoration(
                   border: Border(top: BorderSide(color: lineColor, width: 1)),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    wordmark(isStrip ? 13 : 15.5),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: lineColor, width: 1),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: dateWidget(isStrip ? 7.5 : 8.5),
-                    ),
-                  ],
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: wordmark(isStrip ? 11 : 13),
                 ),
               ),
             ],
@@ -2696,24 +2762,20 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         // classic (01 · 오리지널 탑)
         content = Padding(
           padding: EdgeInsets.fromLTRB(
-            isStrip ? 11 : 14,
+            isStrip ? 10 : 12,
             0,
-            isStrip ? 11 : 14,
-            isStrip ? 11 : 14,
+            isStrip ? 10 : 12,
+            isStrip ? 10 : 12,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: isStrip ? 44 : 54,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    wordmark(isStrip ? 15 : 19),
-                    dateWidget(isStrip ? 8 : 9.5),
-                  ],
+                height: isStrip ? 34 : 40,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: wordmark(isStrip ? 12.5 : 14.5),
                 ),
               ),
               cuts,
@@ -2731,6 +2793,81 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     );
   }
 
+  /// 현재 프레임에 속하지 않는 다른 프레임의 자동 기본 문구(seasonalDefaultCaption)가
+  /// 밈/폴라 프레임이나 프레임 선택 썸네일에 따라가지 않도록 차단한다.
+  String _resolveSafeFooterCaption(
+    FourCutFrameDesign design,
+    FourCutFrameDesign? overrideDesign,
+  ) {
+    final own = design.seasonalDefaultCaption?.trim();
+    if (overrideDesign != null && overrideDesign != _design) {
+      return own ?? '';
+    }
+    final raw = _commentController.text.trim();
+    if (raw.isEmpty) return own ?? '';
+    final isAnyAutoCaption =
+        raw.toLowerCase() == 'merry baseball' ||
+        FourCutFrameDesign.values.any(
+          (d) =>
+              d.seasonalDefaultCaption != null &&
+              d.seasonalDefaultCaption!.trim() == raw,
+        );
+    if (isAnyAutoCaption && raw != own) {
+      return own ?? '';
+    }
+    return raw;
+  }
+
+  /// 고정 배경색을 갖는 프레임의 명도 여부 (어두운 프레임: false → 흰색 텍스트, 밝은 프레임: true → 검정 텍스트)
+  bool? _resolveFixedFrameIsLight(FourCutFrameDesign design) {
+    switch (design) {
+      case FourCutFrameDesign.lineScore:
+      case FourCutFrameDesign.starryFireworks:
+      case FourCutFrameDesign.spookyHalloween:
+      case FourCutFrameDesign.allStar:
+      case FourCutFrameDesign.christmas:
+      case FourCutFrameDesign.christmasSanta:
+      case FourCutFrameDesign.christmasSantaRed:
+      case FourCutFrameDesign.christmasSleigh:
+      case FourCutFrameDesign.springCherryPhoto:
+      case FourCutFrameDesign.summerOceanPhoto:
+      case FourCutFrameDesign.summerWavePhoto:
+      case FourCutFrameDesign.autumnMaplePhoto:
+      case FourCutFrameDesign.winterForestPhoto:
+      case FourCutFrameDesign.winterSparklePhoto:
+      case FourCutFrameDesign.holidayGoldTreePhoto:
+      case FourCutFrameDesign.rainyDay:
+      case FourCutFrameDesign.rainyMoodPhoto:
+      case FourCutFrameDesign.extraInnings:
+      case FourCutFrameDesign.sweetValentine:
+      case FourCutFrameDesign.championship:
+      case FourCutFrameDesign.retroFilm:
+        return false;
+      case FourCutFrameDesign.ticketStub:
+      case FourCutFrameDesign.infieldDiamond:
+      case FourCutFrameDesign.dugoutLineup:
+      case FourCutFrameDesign.lockerRoom:
+      case FourCutFrameDesign.foodieSnack:
+      case FourCutFrameDesign.coquetteRibbon:
+      case FourCutFrameDesign.cherryPicnic:
+      case FourCutFrameDesign.biasBirthday:
+      case FourCutFrameDesign.luckyCharm:
+      case FourCutFrameDesign.y2kHologram:
+      case FourCutFrameDesign.bestieTwin:
+      case FourCutFrameDesign.newYearCamp:
+      case FourCutFrameDesign.springCherry:
+      case FourCutFrameDesign.summerWater:
+      case FourCutFrameDesign.autumnPostseason:
+      case FourCutFrameDesign.winter:
+      case FourCutFrameDesign.openingDay:
+      case FourCutFrameDesign.awayTrip:
+      case FourCutFrameDesign.newspaperHero:
+        return true;
+      default:
+        return null;
+    }
+  }
+
   Widget _buildCutsStage(
     bool isLightFrame,
     Color fgColor, {
@@ -2741,7 +2878,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     final layout = overrideLayout ?? _layout;
     final design = overrideDesign ?? _design;
     final spec = design.specialSpec;
-    final bool isSimple = design.isSimpleInningFilm;
+    final bool isSimple =
+        design.isSimpleInningFilm || design.isBaseballObjectSeries;
     final bool sharpCorner =
         design.isMeme ||
         spec?.pattern == SpecialFramePattern.film ||
@@ -2758,9 +2896,10 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         ? 4.0
         : 9.0;
 
+    final Widget stage;
     switch (layout) {
       case FourCutLayout.strip1x3:
-        return Column(
+        stage = Column(
           children: [
             for (int i = 0; i < 3; i++) ...[
               _buildCutSlot(
@@ -2777,7 +2916,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           ],
         );
       case FourCutLayout.strip:
-        return Column(
+        stage = Column(
           children: [
             for (int i = 0; i < 4; i++) ...[
               _buildCutSlot(
@@ -2794,15 +2933,84 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           ],
         );
       case FourCutLayout.grid:
-        return _build2x2Grid(
+        stage = _build2x2Grid(
           height: 174,
           gap: 7,
           radius: radius,
           overrideDesign: design,
           isThumbnail: isThumbnail,
         );
+      case FourCutLayout.gridStaggered:
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildCutSlot(
+                    0,
+                    height: 158,
+                    radius: radius,
+                    overrideDesign: design,
+                    isThumbnail: isThumbnail,
+                  ),
+                  const SizedBox(height: 7),
+                  _buildCutSlot(
+                    2,
+                    height: 158,
+                    radius: radius,
+                    overrideDesign: design,
+                    isThumbnail: isThumbnail,
+                  ),
+                  SizedBox(
+                    height: 22,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 2),
+                        child: _buildIluMark(fgColor),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 22,
+                    child: _buildTakeAInningFilmWatermark(
+                      fgColor,
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 2),
+                    ),
+                  ),
+                  _buildCutSlot(
+                    1,
+                    height: 158,
+                    radius: radius,
+                    overrideDesign: design,
+                    isThumbnail: isThumbnail,
+                  ),
+                  const SizedBox(height: 7),
+                  _buildCutSlot(
+                    3,
+                    height: 158,
+                    radius: radius,
+                    overrideDesign: design,
+                    isThumbnail: isThumbnail,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
       case FourCutLayout.grid2x3:
-        return Column(
+        stage = Column(
           children: [
             for (int r = 0; r < 3; r++) ...[
               Row(
@@ -2833,7 +3041,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           ],
         );
       case FourCutLayout.landscape2x2:
-        return _build2x2Grid(
+        stage = _build2x2Grid(
           height: 112,
           gap: 6,
           radius: radius,
@@ -2841,7 +3049,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           isThumbnail: isThumbnail,
         );
       case FourCutLayout.landscape1plus3:
-        return SizedBox(
+        stage = SizedBox(
           height: 204,
           child: Row(
             children: [
@@ -2901,6 +3109,83 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           ),
         );
     }
+
+    if (isThumbnail || design.isMeme) return stage;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        stage,
+        const SizedBox(height: 5),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Flexible(
+              child: _buildTakeAInningFilmWatermark(
+                fgColor,
+                alignment: Alignment.centerLeft,
+              ),
+            ),
+            const SizedBox(width: 4),
+            _buildIluMark(fgColor),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIluMark(Color fgColor) {
+    return Text(
+      'ilu',
+      style: TextStyle(
+        fontSize: 9.5,
+        fontWeight: FontWeight.w900,
+        fontStyle: FontStyle.italic,
+        letterSpacing: -0.35,
+        height: 1.0,
+        color: fgColor.withValues(alpha: 0.78),
+      ),
+    );
+  }
+
+  Widget _buildTakeAInningFilmWatermark(
+    Color fgColor, {
+    Alignment alignment = Alignment.center,
+    EdgeInsetsGeometry padding = EdgeInsets.zero,
+  }) {
+    return Align(
+      alignment: alignment,
+      child: Padding(
+        padding: padding,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'TAKE A ',
+                style: TextStyle(
+                  fontSize: 7.0,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.9,
+                  color: fgColor.withValues(alpha: 0.78),
+                ),
+              ),
+              TextSpan(
+                text: 'inningfilm',
+                style: TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w900,
+                  fontStyle: FontStyle.italic,
+                  letterSpacing: -0.25,
+                  color: fgColor.withValues(alpha: 0.78),
+                ),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
   }
 
   Widget _build2x2Grid({
@@ -2979,7 +3264,9 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     final specialSpec = activeDesign.specialSpec;
     final bool isChristmasTree = activeDesign == FourCutFrameDesign.christmas;
     final bool isChristmasSanta =
-        activeDesign == FourCutFrameDesign.christmasSanta;
+        activeDesign == FourCutFrameDesign.christmasSanta ||
+        activeDesign == FourCutFrameDesign.christmasSantaRed ||
+        activeDesign == FourCutFrameDesign.christmasSleigh;
     final bool isChristmasLightSlot =
         isChristmasTree || isChristmasSanta || specialSpec != null;
     const placeholders = [
@@ -3646,6 +3933,15 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           ),
         ];
       case FourCutFrameDesign.christmasSanta:
+      case FourCutFrameDesign.christmasSantaRed:
+      case FourCutFrameDesign.christmasSleigh:
+      case FourCutFrameDesign.springCherryPhoto:
+      case FourCutFrameDesign.summerOceanPhoto:
+      case FourCutFrameDesign.summerWavePhoto:
+      case FourCutFrameDesign.autumnMaplePhoto:
+      case FourCutFrameDesign.winterForestPhoto:
+      case FourCutFrameDesign.winterSparklePhoto:
+      case FourCutFrameDesign.holidayGoldTreePhoto:
         return [
           const Positioned(
             top: 0,
@@ -3756,7 +4052,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     final String leftLabel;
     switch (design) {
       case FourCutFrameDesign.receipt:
-        leftLabel = 'ILU BASEBALL RECEIPT';
+        leftLabel = 'ilu BASEBALL RECEIPT';
         break;
       case FourCutFrameDesign.springCherry:
         leftLabel = '🌸 SPRING OPENING';
@@ -3771,9 +4067,18 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         leftLabel = '❄️ WINTER STOVE';
         break;
       case FourCutFrameDesign.christmas:
-        leftLabel = '🎄 MERRY BASEBALL';
+        leftLabel = '';
         break;
       case FourCutFrameDesign.christmasSanta:
+      case FourCutFrameDesign.christmasSantaRed:
+      case FourCutFrameDesign.christmasSleigh:
+      case FourCutFrameDesign.springCherryPhoto:
+      case FourCutFrameDesign.summerOceanPhoto:
+      case FourCutFrameDesign.summerWavePhoto:
+      case FourCutFrameDesign.autumnMaplePhoto:
+      case FourCutFrameDesign.winterForestPhoto:
+      case FourCutFrameDesign.winterSparklePhoto:
+      case FourCutFrameDesign.holidayGoldTreePhoto:
         leftLabel = '🎅 SANTA EDITION';
         break;
       case FourCutFrameDesign.nightLights:
@@ -3788,7 +4093,10 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       default:
         leftLabel = design.isStadium
             ? '📍 ${profile.stadiumName}'
-            : 'ILU × $primaryNick';
+            : 'ilu × $primaryNick';
+    }
+    if (leftLabel.isEmpty) {
+      return const SizedBox.shrink();
     }
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -3827,75 +4135,6 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
             ),
           ),
         ),
-        const SizedBox(width: 6),
-        if (!const {
-              FourCutFrameDesign.springCherry,
-              FourCutFrameDesign.summerWater,
-              FourCutFrameDesign.autumnPostseason,
-              FourCutFrameDesign.winter,
-              FourCutFrameDesign.christmas,
-              FourCutFrameDesign.christmasSanta,
-            }.contains(design) &&
-            (_badgeStyle != TopBadgeStyle.hidden ||
-                design == FourCutFrameDesign.splitRival))
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: isStrip ? 6 : 8,
-              vertical: 3.5,
-            ),
-            decoration: BoxDecoration(
-              color: design.isStadium
-                  ? Colors.white.withValues(alpha: 0.92)
-                  : profile.softTint,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: teamColor,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                if (design == FourCutFrameDesign.splitRival) ...[
-                  const Text(
-                    'VS',
-                    style: TextStyle(
-                      fontSize: 8,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF111827),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: oppColor,
-                    ),
-                  ),
-                ] else
-                  Text(
-                    switch (_badgeStyle) {
-                      TopBadgeStyle.english => profile.code,
-                      TopBadgeStyle.korean => teamKor,
-                      TopBadgeStyle.nickname => primaryNick,
-                      TopBadgeStyle.hidden => '',
-                    },
-                    style: TextStyle(
-                      fontSize: isStrip ? 8 : 9,
-                      fontWeight: FontWeight.w800,
-                      color: teamColor,
-                    ),
-                  ),
-              ],
-            ),
-          ),
       ],
     );
   }

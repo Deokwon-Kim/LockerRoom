@@ -8,6 +8,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lockerroom/model/scanned_ticket_data.dart';
 import 'package:lockerroom/page/intution_record/intution_record_list_page.dart';
+import 'package:lockerroom/page/seat_view/seat_view_upload_page.dart';
 import 'package:lockerroom/widgets/stadium_receipt_card.dart';
 import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
@@ -358,6 +359,134 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                   key: capturedStadium,
                                   label: capturedStadium,
                                 );
+                              }
+                            }
+
+                            if (!mounted) return;
+                            if (ok && capturedStadium.trim().isNotEmpty) {
+                              final shareNow = await showModalBottomSheet<bool>(
+                                context: context,
+                                backgroundColor: Colors.white,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(24),
+                                  ),
+                                ),
+                                builder: (sheetCtx) => Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    22,
+                                    14,
+                                    22,
+                                    MediaQuery.of(sheetCtx).padding.bottom + 22,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 36,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFD1D5DB),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      const Text(
+                                        '좌석시야에도 함께 공유할까요?',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF171A21),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        '방금 기록한 $capturedStadium 좌석 사진을\n라운지 › 좌석시야에 바로 올릴 수 있어요.',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          height: 1.45,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 18),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: OutlinedButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(sheetCtx, false),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: const Color(
+                                                  0xFF475569,
+                                                ),
+                                                side: const BorderSide(
+                                                  color: Color(0xFFD1D5DB),
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 12,
+                                                    ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              child: const Text(
+                                                '괜찮아요',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: ElevatedButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(sheetCtx, true),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: accentColor,
+                                                foregroundColor: Colors.white,
+                                                elevation: 0,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 12,
+                                                    ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              child: const Text(
+                                                '바로 공유',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                              if (!mounted) return;
+                              if (shareNow == true) {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => SeatViewUploadPage(
+                                      initialStadium: capturedStadium,
+                                    ),
+                                  ),
+                                );
+                                return;
                               }
                             }
 

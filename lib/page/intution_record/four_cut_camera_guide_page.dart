@@ -191,6 +191,7 @@ class _FourCutCameraGuidePageState extends State<FourCutCameraGuidePage>
       case FourCutLayout.landscape2x2:
         return 4 / 3;
       case FourCutLayout.grid:
+      case FourCutLayout.gridStaggered:
       case FourCutLayout.grid2x3:
         return 3 / 4;
       case FourCutLayout.landscape1plus3:
@@ -206,6 +207,8 @@ class _FourCutCameraGuidePageState extends State<FourCutCameraGuidePage>
         return '4 : 3 네컷';
       case FourCutLayout.grid:
         return '3 : 4 세로 인물 컷';
+      case FourCutLayout.gridStaggered:
+        return '3 : 4 스태거드 컷';
       case FourCutLayout.grid2x3:
         return '3 : 4 세로 앨범 컷';
       case FourCutLayout.landscape2x2:

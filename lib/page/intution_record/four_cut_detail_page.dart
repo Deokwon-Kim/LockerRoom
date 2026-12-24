@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
@@ -302,16 +303,41 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        title: Text(
-          item.displayTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF0E1528),
-          ),
-        ),
+        title: item.displayTitle.contains('inning film')
+            ? Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: item.displayTitle.replaceFirst('inning film', ''),
+                    ),
+                    const TextSpan(
+                      text: 'inning film',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0E1528),
+                ),
+              )
+            : Text(
+                item.displayTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0E1528),
+                ),
+              ),
         actions: [
           IconButton(
             tooltip: '삭제',
@@ -356,45 +382,39 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
               ),
               const SizedBox(height: 16),
 
-              // 네컷 원본 비율 뷰어 (Hero 전환 · 3D 틸트 반사광 · 핀치 줌)
+              // 네컷 원본 비율 뷰어 (Hero 전환 · 자연광 3D 틸트 · 핀치 줌)
               _TiltGlareCard(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(color: const Color(0xFFE6EAF2)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0E1528).withValues(alpha: 0.06),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 490),
+                  child: InteractiveViewer(
+                    minScale: 1.0,
+                    maxScale: 3.0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF0E1528,
+                            ).withValues(alpha: 0.14),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 460),
-                    child: InteractiveViewer(
-                      minScale: 1.0,
-                      maxScale: 3.0,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: AspectRatio(
-                          aspectRatio: item.aspectRatio,
-                          child: Hero(
-                            tag: 'fourcut_${item.id}',
-                            child: CachedNetworkImage(
-                              imageUrl: item.compositeUrl,
-                              fit: BoxFit.contain,
-                              placeholder: (_, _) => const Center(
-                                child: CircularProgressIndicator(),
-                              ),
-                              errorWidget: (_, _, _) => const Center(
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 40,
-                                ),
+                      child: AspectRatio(
+                        aspectRatio: item.aspectRatio,
+                        child: Hero(
+                          tag: 'fourcut_${item.id}',
+                          child: CachedNetworkImage(
+                            imageUrl: item.compositeUrl,
+                            fit: BoxFit.contain,
+                            placeholder: (_, _) => const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                            errorWidget: (_, _, _) => const Center(
+                              child: Icon(
+                                Icons.broken_image_outlined,
+                                size: 40,
                               ),
                             ),
                           ),
@@ -552,32 +572,76 @@ class _TiltGlareCard extends StatefulWidget {
   State<_TiltGlareCard> createState() => _TiltGlareCardState();
 }
 
-class _TiltGlareCardState extends State<_TiltGlareCard> {
+class _TiltGlareCardState extends State<_TiltGlareCard>
+    with SingleTickerProviderStateMixin {
   final Set<int> _activePointers = {};
-  double _rotX = 0.0;
-  double _rotY = 0.0;
-  Alignment _glareAlign = Alignment.center;
-  bool _dragging = false;
+  final ValueNotifier<({double rx, double ry, double scale, double sx, double sy, double sheen})> _tilt =
+      ValueNotifier((rx: 0.0, ry: 0.0, scale: 1.0, sx: 0.0, sy: 0.0, sheen: 0.0));
+  final ValueNotifier<bool> _hasInteracted = ValueNotifier(false);
+  late final AnimationController _resetCtrl;
+  double _resetFromRx = 0.0;
+  double _resetFromRy = 0.0;
+  double _resetFromScale = 1.0;
+  double _resetFromSx = 0.0;
+  double _resetFromSy = 0.0;
+  double _resetFromSheen = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetCtrl =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 260),
+        )..addListener(() {
+          final t = Curves.easeOutCubic.transform(_resetCtrl.value);
+          _tilt.value = (
+            rx: _resetFromRx * (1 - t),
+            ry: _resetFromRy * (1 - t),
+            scale: _resetFromScale + (1.0 - _resetFromScale) * t,
+            sx: _resetFromSx * (1 - t),
+            sy: _resetFromSy * (1 - t),
+            sheen: _resetFromSheen * (1 - t),
+          );
+        });
+  }
+
+  @override
+  void dispose() {
+    _resetCtrl.dispose();
+    _tilt.dispose();
+    _hasInteracted.dispose();
+    super.dispose();
+  }
 
   void _updateFromLocal(Offset localPos, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
+    if (_resetCtrl.isAnimating) _resetCtrl.stop();
+    if (!_hasInteracted.value) _hasInteracted.value = true;
     final px = (localPos.dx / size.width).clamp(0.0, 1.0);
     final py = (localPos.dy / size.height).clamp(0.0, 1.0);
-    setState(() {
-      _dragging = true;
-      _rotY = (px - 0.5) * 0.26; // 약 ±7.5°
-      _rotX = -(py - 0.5) * 0.26;
-      _glareAlign = Alignment(px * 2 - 1, py * 2 - 1);
-    });
+    _tilt.value = (
+      rx: -(py - 0.5) * 0.22,
+      ry: (px - 0.5) * 0.22,
+      scale: 1.015,
+      sx: (px - 0.5) * 2.0,
+      sy: (py - 0.5) * 2.0,
+      sheen: 1.0,
+    );
   }
 
   void _resetTilt() {
-    if (!_dragging && _rotX == 0 && _rotY == 0) return;
-    setState(() {
-      _dragging = false;
-      _rotX = 0.0;
-      _rotY = 0.0;
-    });
+    final cur = _tilt.value;
+    if (cur.rx == 0 && cur.ry == 0 && cur.scale == 1.0 && cur.sheen == 0.0) {
+      return;
+    }
+    _resetFromRx = cur.rx;
+    _resetFromRy = cur.ry;
+    _resetFromScale = cur.scale;
+    _resetFromSx = cur.sx;
+    _resetFromSy = cur.sy;
+    _resetFromSheen = cur.sheen;
+    _resetCtrl.forward(from: 0.0);
   }
 
   @override
@@ -586,91 +650,169 @@ class _TiltGlareCardState extends State<_TiltGlareCard> {
       return widget.child;
     }
 
-    return RepaintBoundary(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Listener(
-            onPointerDown: (e) {
-              _activePointers.add(e.pointer);
-              if (_activePointers.length == 1) {
-                final box = context.findRenderObject() as RenderBox?;
-                if (box != null) {
-                  _updateFromLocal(box.globalToLocal(e.position), box.size);
-                }
-              } else {
-                _resetTilt();
-              }
-            },
-            onPointerMove: (e) {
-              if (_activePointers.length != 1) return;
+    final cachedChild = RepaintBoundary(child: widget.child);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Listener(
+          onPointerDown: (e) {
+            _activePointers.add(e.pointer);
+            if (_activePointers.length == 1) {
               final box = context.findRenderObject() as RenderBox?;
               if (box != null) {
                 _updateFromLocal(box.globalToLocal(e.position), box.size);
               }
-            },
-            onPointerUp: (e) {
-              _activePointers.remove(e.pointer);
-              if (_activePointers.isEmpty) _resetTilt();
-            },
-            onPointerCancel: (e) {
-              _activePointers.remove(e.pointer);
-              if (_activePointers.isEmpty) _resetTilt();
-            },
-            child: TweenAnimationBuilder<Matrix4>(
-              tween: Matrix4Tween(
-                begin: Matrix4.identity(),
-                end: Matrix4.identity()
-                  ..setEntry(3, 2, 0.0014)
-                  ..rotateX(_rotX)
-                  ..rotateY(_rotY)
-                  ..scaleByDouble(
-                    _dragging ? 1.015 : 1.0,
-                    _dragging ? 1.015 : 1.0,
-                    1.0,
-                    1.0,
-                  ),
-              ),
-              duration: Duration(milliseconds: _dragging ? 40 : 280),
-              curve: Curves.easeOutCubic,
-              builder: (context, matrix, child) {
-                return Transform(
-                  alignment: Alignment.center,
-                  transform: matrix,
-                  child: child,
-                );
-              },
-              child: Stack(
-                children: [
-                  widget.child,
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        opacity: _dragging ? 1.0 : 0.0,
-                        duration: const Duration(milliseconds: 180),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(26),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: RadialGradient(
-                                center: _glareAlign,
-                                radius: 0.9,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.28),
-                                  Colors.white.withValues(alpha: 0.0),
-                                ],
+            } else {
+              _resetTilt();
+            }
+          },
+          onPointerMove: (e) {
+            if (_activePointers.length != 1) return;
+            final box = context.findRenderObject() as RenderBox?;
+            if (box != null) {
+              _updateFromLocal(box.globalToLocal(e.position), box.size);
+            }
+          },
+          onPointerUp: (e) {
+            _activePointers.remove(e.pointer);
+            if (_activePointers.isEmpty) _resetTilt();
+          },
+          onPointerCancel: (e) {
+            _activePointers.remove(e.pointer);
+            if (_activePointers.isEmpty) _resetTilt();
+          },
+          child: ValueListenableBuilder<
+            ({double rx, double ry, double scale, double sx, double sy, double sheen})
+          >(
+            valueListenable: _tilt,
+            child: cachedChild,
+            builder: (context, t, child) {
+              final m = Matrix4.identity()
+                ..setEntry(3, 2, 0.0014)
+                ..rotateX(t.rx)
+                ..rotateY(t.ry)
+                ..scaleByDouble(t.scale, t.scale, 1.0, 1.0);
+              return Transform(
+                alignment: Alignment.center,
+                transform: m,
+                child: Stack(
+                  children: [
+                    child!,
+                    if (t.sheen > 0.01)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: ClipRect(
+                            child: CustomPaint(
+                              painter: _NaturalDaylightSheenPainter(
+                                nx: t.sx,
+                                ny: t.sy,
+                                sheen: t.sheen,
                               ),
                             ),
                           ),
                         ),
                       ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: _hasInteracted,
+          builder: (context, interacted, _) {
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              height: interacted ? 0 : 28,
+              padding: EdgeInsets.only(top: interacted ? 0 : 10),
+              clipBehavior: Clip.hardEdge,
+              decoration: const BoxDecoration(),
+              child: interacted
+                  ? const SizedBox.shrink()
+                  : const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.swipe_rounded,
+                          size: 13,
+                          color: Color(0xFF94A3B8),
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          '카드를 살짝 움직여 보세요',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF94A3B8),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+            );
+          },
+        ),
+      ],
     );
   }
+}
+
+/// E안 · 자연광 소프트 반사 (무광 인화지 질감, 그라데이션 0%)
+class _NaturalDaylightSheenPainter extends CustomPainter {
+  final double nx; // -1.0 ~ 1.0
+  final double ny; // -1.0 ~ 1.0
+  final double sheen; // 0.0 ~ 1.0
+
+  const _NaturalDaylightSheenPainter({
+    required this.nx,
+    required this.ny,
+    required this.sheen,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (sheen <= 0.01) return;
+
+    // 1. 손가락 위치를 부드럽게 따라다니는 따뜻한 자연광 확산원
+    final cx = size.width * (0.5 + nx * 0.42);
+    final cy = size.height * (0.5 + ny * 0.42);
+    final glowPaint = Paint()
+      ..color = const Color(0xFFFFFAEE).withValues(alpha: 0.22 * sheen)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 42);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(cx, cy),
+        width: size.width * 0.65,
+        height: size.height * 0.52,
+      ),
+      glowPaint,
+    );
+
+    // 2. 움직인 반대 방향으로 천천히 스치는 사선 자연광 띠
+    final angle = math.atan2(ny, nx) * 0.14 - 0.38;
+    canvas.save();
+    canvas.translate(
+      size.width * 0.5 - nx * size.width * 0.22,
+      size.height * 0.5 - ny * size.height * 0.16,
+    );
+    canvas.rotate(angle);
+    final bandPaint = Paint()
+      ..color = const Color(0xFFFFFCF5).withValues(alpha: 0.14 * sheen)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 26);
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: size.width * 0.28,
+        height: size.height * 1.9,
+      ),
+      bandPaint,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _NaturalDaylightSheenPainter oldDelegate) =>
+      oldDelegate.nx != nx ||
+      oldDelegate.ny != ny ||
+      oldDelegate.sheen != sheen;
 }

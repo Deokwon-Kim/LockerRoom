@@ -25,6 +25,7 @@ class InningFilmVectorFrame extends StatelessWidget {
 
   static const Set<String> supportedKeys = {
     'rainyDay',
+    'rainyMoodPhoto',
     'foodieSnack',
     'coquetteRibbon',
     'cherryPicnic',
@@ -44,6 +45,15 @@ class InningFilmVectorFrame extends StatelessWidget {
     'winter',
     'christmas',
     'christmasSanta',
+    'christmasSantaRed',
+    'christmasSleigh',
+    'springCherryPhoto',
+    'summerOceanPhoto',
+    'summerWavePhoto',
+    'autumnMaplePhoto',
+    'winterForestPhoto',
+    'winterSparklePhoto',
+    'holidayGoldTreePhoto',
   };
 
   @override
@@ -102,66 +112,39 @@ class InningFilmVectorFrame extends StatelessWidget {
 
     switch (designKey) {
       case 'rainyDay':
-        const ink = Color(0xFF1E3D59);
-        return wrapArt(
-          bg: const Color(0xFFDFECF5),
-          borderColor: const Color(0xFFC5D9E8),
-          painter: const _RainyArtPainter(),
-          padding: EdgeInsets.fromLTRB(
-            isStrip ? 10 : 12,
-            isStrip ? 22 : 28,
-            isStrip ? 10 : 12,
-            isStrip ? 20 : 26,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'RAIN DELAY',
-                    style: GoogleFonts.courierPrime(
-                      fontSize: isStrip ? 10.5 : 12.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
-                      color: ink,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    color: ink,
-                    child: const Text(
-                      'CANCELED',
-                      style: TextStyle(
-                        fontSize: 7,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.9,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              cuts,
-              const SizedBox(height: 16),
-              wm(ink),
-              const SizedBox(height: 2),
-              const Text(
-                '우천취소도 추억이 되는 날',
-                style: TextStyle(
-                  fontSize: 8,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF4B7191),
-                ),
-              ),
-            ],
-          ),
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_rainy_cancel.jpg',
+          kicker: 'RAIN DELAY · CANCELED',
+          title: 'Rainy Ballpark',
+          dateLine: '우천취소도 추억이 되는 날',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+          borderColor: const Color(0xFFD8E4EE),
+          accentColor: const Color(0xFFC5D7E6),
+          scrimColor: const Color(0xFF0E1620),
+          scrimAlpha: 0.34,
+          alignment: Alignment.center,
+        );
+
+      case 'rainyMoodPhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_rainy_mood.jpg',
+          kicker: 'RAINY MOOD',
+          title: 'Rainy Day',
+          dateLine: 'SOFT RAIN · INNING FILM',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+          borderColor: const Color(0xFFE0ECE6),
+          accentColor: const Color(0xFFCDE0D6),
+          scrimColor: const Color(0xFF0C1814),
+          scrimAlpha: 0.28,
+          alignment: Alignment.center,
         );
 
       case 'foodieSnack':
@@ -1174,142 +1157,259 @@ class InningFilmVectorFrame extends StatelessWidget {
 
       case 'christmas':
         const gold = Color(0xFFF2DFB6);
-        return wrapArt(
-          bg: const Color(0xFF153026),
-          borderColor: const Color(0xFF0E221B),
-          painter: const _ChristmasTreeArtPainter(),
-          padding: EdgeInsets.fromLTRB(
-            isStrip ? 10 : 14,
-            isStrip ? 12 : 16,
-            isStrip ? 10 : 14,
-            isStrip ? 14 : 18,
+        return Container(
+          width: frameWidth,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A1424),
+            border: Border.all(color: const Color(0xFF1A263A), width: 1),
+            boxShadow: shadow,
           ),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-            decoration: BoxDecoration(
-              border: Border.all(color: gold.withValues(alpha: 0.45)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'WINTER HOLIDAY',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 6.5,
-                    letterSpacing: 2.2,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFE2C27A),
-                  ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/christmas_night_backdrop.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
                 ),
-                Text(
-                  'Merry Christmas',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.playfairDisplay(
-                    fontSize: isStrip ? 14 : 18.5,
-                    fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.w700,
-                    color: gold,
-                  ),
+              ),
+              Positioned.fill(
+                child: ColoredBox(
+                  color: const Color(0xFF070E1A).withValues(alpha: 0.22),
                 ),
-                const SizedBox(height: 10),
-                cuts,
-                const SizedBox(height: 14),
-                Padding(
-                  padding: const EdgeInsets.only(right: 48),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  isStrip ? 10 : 14,
+                  isStrip ? 12 : 16,
+                  isStrip ? 10 : 14,
+                  isStrip ? 14 : 18,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: gold.withValues(alpha: 0.50)),
+                  ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      wm(Colors.white),
-                      const SizedBox(height: 2),
-                      Text(
-                        'DEC 25 · 2026',
+                      const Text(
+                        'WINTER HOLIDAY',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 7.5,
-                          letterSpacing: 1.3,
-                          color: gold.withValues(alpha: 0.72),
+                          fontSize: 6.5,
+                          letterSpacing: 2.2,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFEBD08E),
                         ),
+                      ),
+                      Text(
+                        'Merry Christmas',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.playfairDisplay(
+                          fontSize: isStrip ? 14 : 18.5,
+                          fontStyle: FontStyle.italic,
+                          fontWeight: FontWeight.w700,
+                          color: gold,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      cuts,
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              wm(Colors.white),
+                              const SizedBox(height: 2),
+                              Text(
+                                'DEC 25 · ${DateTime.now().year}',
+                                style: TextStyle(
+                                  fontSize: 7.5,
+                                  letterSpacing: 1.3,
+                                  color: gold.withValues(alpha: 0.80),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
 
       case 'christmasSanta':
-        const cream = Color(0xFFFDF3E7);
-        return wrapArt(
-          bg: const Color(0xFF7D1F28),
-          borderColor: const Color(0xFF5E141B),
-          painter: const _ChristmasSantaArtPainter(),
-          padding: EdgeInsets.fromLTRB(
-            isStrip ? 10 : 14,
-            isStrip ? 12 : 16,
-            isStrip ? 10 : 14,
-            isStrip ? 14 : 18,
-          ),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: cream.withValues(alpha: 0.50),
-                width: 1.1,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Column(
-                    children: [
-                      const Text(
-                        'SPECIAL EDITION',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 6.5,
-                          letterSpacing: 2.0,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFF2D07A),
-                        ),
-                      ),
-                      Text(
-                        "Santa's Night",
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.playfairDisplay(
-                          fontSize: isStrip ? 14 : 18,
-                          fontStyle: FontStyle.italic,
-                          fontWeight: FontWeight.w700,
-                          color: cream,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 11),
-                cuts,
-                const SizedBox(height: 14),
-                Column(
-                  children: [
-                    wm(Colors.white),
-                    const SizedBox(height: 2),
-                    Text(
-                      'DEC 25 · MERRY DAY',
-                      style: TextStyle(
-                        fontSize: 7.5,
-                        letterSpacing: 1.3,
-                        color: cream.withValues(alpha: 0.78),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/christmas_santa_backdrop.jpg',
+          kicker: 'SPECIAL EDITION',
+          title: "Santa's Night",
+          dateLine: 'DEC 25 · ${DateTime.now().year}',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+        );
+
+      case 'christmasSantaRed':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/christmas_santa_red_backdrop.jpg',
+          kicker: 'HOLIDAY EDITION',
+          title: 'Merry Santa',
+          dateLine: 'DEC 25 · ${DateTime.now().year}',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+        );
+
+      case 'christmasSleigh':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/christmas_sleigh_backdrop.jpg',
+          kicker: 'WINTER HOLIDAY',
+          title: 'Santa Sleigh',
+          dateLine: 'DEC 25 · ${DateTime.now().year}',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+        );
+
+      case 'springCherryPhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_spring_cherry.jpg',
+          kicker: 'SPRING OPENING',
+          title: 'Spring Opening',
+          dateLine: 'MAR · MAY',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+          borderColor: const Color(0xFFFFF0F4),
+          accentColor: const Color(0xFFFDE7EE),
+          scrimColor: const Color(0xFF1A0E12),
+          scrimAlpha: 0.28,
+          alignment: Alignment.center,
+        );
+
+      case 'summerOceanPhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_summer_ocean.jpg',
+          kicker: 'SUMMER BALLPARK',
+          title: 'Summer Ocean',
+          dateLine: 'JUN · AUG',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+          borderColor: const Color(0xFFE1F4F8),
+          accentColor: const Color(0xFFCBEAF0),
+          scrimColor: const Color(0xFF0A1C24),
+          scrimAlpha: 0.28,
+          alignment: Alignment.center,
+        );
+
+      case 'summerWavePhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_summer_wave.jpg',
+          kicker: 'SUMMER WAVE',
+          title: 'Blue Inning',
+          dateLine: 'JUN · AUG',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+          borderColor: const Color(0xFFE0F5FF),
+          accentColor: const Color(0xFFD8F4FF),
+          scrimColor: const Color(0xFF08202E),
+          scrimAlpha: 0.24,
+          alignment: Alignment.center,
+        );
+
+      case 'autumnMaplePhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_autumn_maple.jpg',
+          kicker: 'AUTUMN BASEBALL',
+          title: 'Autumn Classic',
+          dateLine: 'SEP · NOV',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+          borderColor: const Color(0xFFF8E0C2),
+          accentColor: const Color(0xFFF3C995),
+          scrimColor: const Color(0xFF180E0A),
+          scrimAlpha: 0.30,
+          alignment: Alignment.center,
+        );
+
+      case 'winterForestPhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_winter_forest.jpg',
+          kicker: 'WINTER STOVE',
+          title: 'Winter Inning',
+          dateLine: 'DEC · FEB',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+          borderColor: const Color(0xFFEBF3FA),
+          accentColor: const Color(0xFFDCE8F4),
+          scrimColor: const Color(0xFF0F1822),
+          scrimAlpha: 0.28,
+          alignment: Alignment.center,
+        );
+
+      case 'winterSparklePhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_winter_sparkle.jpg',
+          kicker: 'SNOW SPARKLE',
+          title: 'Snowy Diary',
+          dateLine: 'DEC · FEB',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+          borderColor: const Color(0xFFFFF4E2),
+          accentColor: const Color(0xFFF7E2BC),
+          scrimColor: const Color(0xFF14100E),
+          scrimAlpha: 0.28,
+          alignment: Alignment.center,
+        );
+
+      case 'holidayGoldTreePhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_holiday_gold_tree.jpg',
+          kicker: 'WINTER HOLIDAY',
+          title: 'Merry Christmas',
+          dateLine: 'DEC 25',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+          borderColor: const Color(0xFFF5E0B4),
+          accentColor: const Color(0xFFF0D39A),
+          scrimColor: const Color(0xFF16100C),
+          scrimAlpha: 0.26,
+          alignment: Alignment.center,
         );
 
       default:
@@ -1368,6 +1468,107 @@ class InningFilmVectorFrame extends StatelessWidget {
           ),
         );
     }
+  }
+
+  Widget _buildPhotoHolidayFrame({
+    required String assetPath,
+    required String kicker,
+    required String title,
+    required String dateLine,
+    required Widget cuts,
+    required bool isStrip,
+    required double frameWidth,
+    required List<BoxShadow>? shadow,
+    required Widget Function(Color) wm,
+    Color borderColor = const Color(0xFFF2DFB6),
+    Color accentColor = const Color(0xFFEBD08E),
+    Color scrimColor = const Color(0xFF070E1A),
+    double scrimAlpha = 0.22,
+    Alignment alignment = Alignment.centerRight,
+  }) {
+    return Container(
+      width: frameWidth,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A1424),
+        border: Border.all(color: const Color(0xFF1A263A), width: 1),
+        boxShadow: shadow,
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              assetPath,
+              fit: BoxFit.cover,
+              alignment: alignment,
+            ),
+          ),
+          Positioned.fill(
+            child: ColoredBox(
+              color: scrimColor.withValues(alpha: scrimAlpha),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              isStrip ? 10 : 14,
+              isStrip ? 12 : 16,
+              isStrip ? 10 : 14,
+              isStrip ? 14 : 18,
+            ),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+              decoration: BoxDecoration(
+                border: Border.all(color: borderColor.withValues(alpha: 0.58)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    kicker,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 6.5,
+                      letterSpacing: 2.2,
+                      fontWeight: FontWeight.w700,
+                      color: accentColor,
+                    ),
+                  ),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: isStrip ? 14 : 18.5,
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  cuts,
+                  const SizedBox(height: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      wm(Colors.white),
+                      const SizedBox(height: 2),
+                      Text(
+                        dateLine,
+                        style: TextStyle(
+                          fontSize: 7.5,
+                          letterSpacing: 1.3,
+                          color: accentColor.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildScoreboard12() {
@@ -2384,45 +2585,144 @@ class _SummerOceanPainter extends CustomPainter {
 class _BotanicalMaplePainter extends CustomPainter {
   const _BotanicalMaplePainter();
 
+  /// 참조 설탕단풍(Sugar Maple) 실루엣을 반영한 5열편 단풍잎 벡터
+  Path _maplePath(double s) {
+    final p = Path()
+      // 오른쪽 하단 기저부(줄기 연결점)에서 시계방향으로 회전
+      ..moveTo(0.8 * s, 9.5 * s)
+      // 1. 우측 하단 열편 (Basal lobe)
+      ..quadraticBezierTo(5.5 * s, 11.2 * s, 9.2 * s, 14.8 * s)
+      ..quadraticBezierTo(8.3 * s, 12.2 * s, 9.5 * s, 10.6 * s)
+      ..quadraticBezierTo(12.2 * s, 10.4 * s, 14.8 * s, 11.0 * s)
+      ..quadraticBezierTo(13.8 * s, 9.6 * s, 14.4 * s, 8.8 * s)
+      ..quadraticBezierTo(17.8 * s, 8.2 * s, 21.8 * s, 8.2 * s)
+      // 하단-상단 열편 사이 깊은 U자 만입
+      ..quadraticBezierTo(15.6 * s, 5.2 * s, 11.6 * s, 3.0 * s)
+      // 2. 우측 상단 주 열편 (3개의 톱니)
+      ..quadraticBezierTo(15.8 * s, 1.4 * s, 19.6 * s, 1.0 * s)
+      ..quadraticBezierTo(18.0 * s, -0.6 * s, 18.8 * s, -2.0 * s)
+      ..quadraticBezierTo(20.6 * s, -2.4 * s, 21.2 * s, -2.6 * s)
+      ..quadraticBezierTo(18.8 * s, -4.4 * s, 18.2 * s, -6.2 * s)
+      ..quadraticBezierTo(20.8 * s, -9.8 * s, 21.8 * s, -11.8 * s)
+      ..quadraticBezierTo(16.6 * s, -9.2 * s, 14.4 * s, -8.8 * s)
+      ..quadraticBezierTo(14.0 * s, -10.8 * s, 14.2 * s, -12.6 * s)
+      ..quadraticBezierTo(11.6 * s, -9.2 * s, 9.2 * s, -8.2 * s)
+      // 우측 상단-중앙 열편 사이 U자 만입
+      ..cubicTo(6.6 * s, -6.2 * s, 4.4 * s, -6.8 * s, 4.6 * s, -9.4 * s)
+      // 3. 중앙 주 열편 (좌우 보조 톱니 + 중앙 뾰족한 끝)
+      ..quadraticBezierTo(5.6 * s, -13.6 * s, 7.6 * s, -17.4 * s)
+      ..quadraticBezierTo(4.6 * s, -16.2 * s, 3.2 * s, -17.4 * s)
+      ..quadraticBezierTo(2.4 * s, -21.0 * s, 0.0 * s, -26.0 * s)
+      ..quadraticBezierTo(-2.4 * s, -21.0 * s, -3.2 * s, -17.4 * s)
+      ..quadraticBezierTo(-4.6 * s, -16.2 * s, -7.6 * s, -17.4 * s)
+      ..quadraticBezierTo(-5.6 * s, -13.6 * s, -4.6 * s, -9.4 * s)
+      // 좌측 상단-중앙 열편 사이 U자 만입
+      ..cubicTo(-4.4 * s, -6.8 * s, -6.6 * s, -6.2 * s, -9.2 * s, -8.2 * s)
+      // 4. 좌측 상단 주 열편 (3개의 톱니)
+      ..quadraticBezierTo(-11.6 * s, -9.2 * s, -14.2 * s, -12.6 * s)
+      ..quadraticBezierTo(-14.0 * s, -10.8 * s, -14.4 * s, -8.8 * s)
+      ..quadraticBezierTo(-16.6 * s, -9.2 * s, -21.8 * s, -11.8 * s)
+      ..quadraticBezierTo(-20.8 * s, -9.8 * s, -18.2 * s, -6.2 * s)
+      ..quadraticBezierTo(-18.8 * s, -4.4 * s, -21.2 * s, -2.6 * s)
+      ..quadraticBezierTo(-20.6 * s, -2.4 * s, -18.8 * s, -2.0 * s)
+      ..quadraticBezierTo(-18.0 * s, -0.6 * s, -19.6 * s, 1.0 * s)
+      ..quadraticBezierTo(-15.8 * s, 1.4 * s, -11.6 * s, 3.0 * s)
+      // 좌측 하단-상단 열편 사이 깊은 U자 만입
+      ..quadraticBezierTo(-15.6 * s, 5.2 * s, -21.8 * s, 8.2 * s)
+      // 5. 좌측 하단 열편 (Basal lobe)
+      ..quadraticBezierTo(-17.8 * s, 8.2 * s, -14.4 * s, 8.8 * s)
+      ..quadraticBezierTo(-13.8 * s, 9.6 * s, -14.8 * s, 11.0 * s)
+      ..quadraticBezierTo(-12.2 * s, 10.4 * s, -9.5 * s, 10.6 * s)
+      ..quadraticBezierTo(-8.3 * s, 12.2 * s, -9.2 * s, 14.8 * s)
+      ..quadraticBezierTo(-5.5 * s, 11.2 * s, -0.8 * s, 9.5 * s)
+      ..close();
+    return p;
+  }
+
   void _drawMaple(Canvas canvas, Offset c, double s, double rot, Color fill) {
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.rotate(rot);
-    canvas.drawLine(
-      Offset(0, 11 * s),
-      Offset(-3 * s, 22 * s),
-      Paint()
-        ..color = const Color(0xFF6E2E1D)
-        ..strokeWidth = 1.2
-        ..strokeCap = StrokeCap.round,
-    );
-    final leaf = Path()
-      ..moveTo(0, 11 * s)
-      ..lineTo(-5 * s, 13 * s)
-      ..lineTo(-12 * s, 9 * s)
-      ..lineTo(-7 * s, 2 * s)
-      ..lineTo(-18 * s, -1 * s)
-      ..lineTo(-9 * s, -6 * s)
-      ..lineTo(-14 * s, -14 * s)
-      ..lineTo(-5 * s, -9 * s)
-      ..lineTo(0, -22 * s)
-      ..lineTo(5 * s, -9 * s)
-      ..lineTo(14 * s, -14 * s)
-      ..lineTo(9 * s, -6 * s)
-      ..lineTo(18 * s, -1 * s)
-      ..lineTo(7 * s, 2 * s)
-      ..lineTo(12 * s, 9 * s)
-      ..lineTo(5 * s, 13 * s)
+
+    // 아래쪽으로 곧게 뻗고 끝이 미세하게 두꺼워지는 잎자루(stem)
+    final stem = Path()
+      ..moveTo(-0.55 * s, 9.0 * s)
+      ..lineTo(0.55 * s, 9.0 * s)
+      ..lineTo(0.95 * s, 22.8 * s)
+      ..quadraticBezierTo(0.0, 23.8 * s, -0.95 * s, 22.8 * s)
       ..close();
+    canvas.drawPath(stem, Paint()..color = const Color(0xFF6B3A20));
+
+    final leaf = _maplePath(s);
     canvas.drawPath(leaf, Paint()..color = fill);
-    final vein = Paint()
-      ..color = const Color(0xFFFFF5E8).withValues(alpha: 0.55)
-      ..strokeWidth = 0.65;
-    canvas.drawLine(Offset(0, 10 * s), Offset(0, -16 * s), vein);
-    canvas.drawLine(Offset(0, 5 * s), Offset(-14 * s, -1 * s), vein);
-    canvas.drawLine(Offset(0, 5 * s), Offset(14 * s, -1 * s), vein);
-    canvas.drawLine(Offset(0, 0), Offset(-10 * s, -11 * s), vein);
-    canvas.drawLine(Offset(0, 0), Offset(10 * s, -11 * s), vein);
+    canvas.drawPath(
+      leaf,
+      Paint()
+        ..color = const Color(0xFF5A2614).withValues(alpha: 0.28)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.75 * s
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // 중심점에서 방사형으로 뻗는 5개 주맥 + 좌우 측맥
+    final mainVein = Paint()
+      ..color = const Color(0xFF5A2614).withValues(alpha: 0.52)
+      ..strokeWidth = 0.72 * s
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final subVein = Paint()
+      ..color = const Color(0xFF5A2614).withValues(alpha: 0.34)
+      ..strokeWidth = 0.45 * s
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final origin = Offset(0, 9.2 * s);
+    // 주맥 5줄
+    canvas.drawLine(origin, Offset(0, -24.2 * s), mainVein);
+    canvas.drawLine(origin, Offset(-20.2 * s, -10.8 * s), mainVein);
+    canvas.drawLine(origin, Offset(20.2 * s, -10.8 * s), mainVein);
+    canvas.drawLine(origin, Offset(-20.2 * s, 7.8 * s), mainVein);
+    canvas.drawLine(origin, Offset(20.2 * s, 7.8 * s), mainVein);
+
+    // 중앙 열편 측맥
+    canvas.drawLine(Offset(0, -1.5 * s), Offset(-4.0 * s, -8.0 * s), subVein);
+    canvas.drawLine(Offset(0, -1.5 * s), Offset(4.0 * s, -8.0 * s), subVein);
+    canvas.drawLine(Offset(0, -9.5 * s), Offset(-6.2 * s, -15.8 * s), subVein);
+    canvas.drawLine(Offset(0, -9.5 * s), Offset(6.2 * s, -15.8 * s), subVein);
+
+    // 좌/우 상단 열편 측맥
+    canvas.drawLine(
+      Offset(-9.5 * s, -0.4 * s),
+      Offset(-13.6 * s, -10.8 * s),
+      subVein,
+    );
+    canvas.drawLine(
+      Offset(9.5 * s, -0.4 * s),
+      Offset(13.6 * s, -10.8 * s),
+      subVein,
+    );
+    canvas.drawLine(
+      Offset(-11.2 * s, -1.8 * s),
+      Offset(-18.6 * s, -2.5 * s),
+      subVein,
+    );
+    canvas.drawLine(
+      Offset(11.2 * s, -1.8 * s),
+      Offset(18.6 * s, -2.5 * s),
+      subVein,
+    );
+
+    // 좌/우 하단 열편 보조맥
+    canvas.drawLine(
+      Offset(-6.5 * s, 8.8 * s),
+      Offset(-9.0 * s, 13.4 * s),
+      subVein,
+    );
+    canvas.drawLine(
+      Offset(6.5 * s, 8.8 * s),
+      Offset(9.0 * s, 13.4 * s),
+      subVein,
+    );
     canvas.restore();
   }
 
@@ -2430,7 +2730,7 @@ class _BotanicalMaplePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    _drawMaple(canvas, Offset(w - 30, 32), 1.0, -0.4, const Color(0xFF9E3223));
+    _drawMaple(canvas, Offset(w - 30, 32), 1.0, -0.4, const Color(0xFFB33F22));
     _drawMaple(canvas, Offset(w - 64, 24), 0.72, -0.9, const Color(0xFFD9822B));
     _drawMaple(canvas, Offset(w - 18, 62), 0.62, 0.35, const Color(0xFFC8552E));
     _drawMaple(canvas, Offset(30, h - 28), 0.82, 0.55, const Color(0xFFC8552E));

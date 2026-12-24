@@ -753,37 +753,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BaseballMemoStudioPage(
-                          initialDate: attendance.date,
-                          initialStadium: attendance.stadium,
-                          initialHomeTeam: attendance.myTeam,
-                          initialAwayTeam: attendance.oppTeam,
-                          initialHomeScore: attendance.myScore,
-                          initialAwayScore: attendance.opponentScore,
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.note_alt_outlined, size: 16),
-                  label: const Text('야구 다이어리'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: WHITE,
-                    side: BorderSide(color: WHITE.withValues(alpha: 0.28)),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
+                // 야구 다이어리 진입 버튼은 추후 시즌 오픈 시 복구
               ],
             ],
           ),

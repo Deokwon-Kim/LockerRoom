@@ -59,6 +59,7 @@ class FourCutItem {
     'strip1x3' => '1×3 스트립',
     'strip' => '1×4 스트립',
     'grid' => '2×2 그리드',
+    'gridStaggered' => '스태거드 2×2',
     'grid2x3' => '2×3 그리드',
     'landscape2x2' => '가로 2×2',
     'landscape1plus3' => '가로 1+3',
@@ -167,7 +168,7 @@ class FourCutItem {
 
   static double defaultAspectRatioForLayout(String layout) => switch (layout) {
     'strip' || 'strip1x3' => 0.34,
-    'grid' || 'grid2x3' => 0.67,
+    'grid' || 'gridStaggered' || 'grid2x3' => 0.67,
     'landscape2x2' || 'landscape1plus3' => 1.38,
     _ => 0.67,
   };

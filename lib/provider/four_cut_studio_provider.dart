@@ -19,6 +19,7 @@ class FourCutStudioProvider extends ChangeNotifier {
   FourCutFrameDesign design;
   FourCutTheme theme;
   int activeTab;
+  bool isDockCollapsed = false;
   bool isExporting = false;
   bool loadingDialogVisible = false;
 
@@ -136,6 +137,18 @@ class FourCutStudioProvider extends ChangeNotifier {
 
   void setActiveTab(int index) {
     activeTab = index.clamp(0, 3);
+    isDockCollapsed = false;
+    notifyListeners();
+  }
+
+  void setDockCollapsed(bool collapsed) {
+    if (isDockCollapsed == collapsed) return;
+    isDockCollapsed = collapsed;
+    notifyListeners();
+  }
+
+  void toggleDockCollapsed() {
+    isDockCollapsed = !isDockCollapsed;
     notifyListeners();
   }
 

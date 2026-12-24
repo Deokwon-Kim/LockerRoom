@@ -6,9 +6,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/intution_record/analysis_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_list_page.dart';
 import 'package:lockerroom/page/intution_record/win_rate_page.dart';
-import 'package:lockerroom/page/seat_view/seat_view_feed_page.dart';
 import 'package:lockerroom/provider/intution_record_list_provider.dart';
-import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_tab_bar.dart';
 import 'package:lockerroom/widgets/svg_icon.dart';
 import 'package:provider/provider.dart';
@@ -28,7 +26,7 @@ class _IntutionTabBarState extends State<IntutionTabBar> {
   @override
   void initState() {
     super.initState();
-    _selectedIndex = widget.initialIndex;
+    _selectedIndex = widget.initialIndex.clamp(0, 2);
   }
 
   void _onItemTapped(int index) {
@@ -41,12 +39,10 @@ class _IntutionTabBarState extends State<IntutionTabBar> {
 
   @override
   Widget build(BuildContext context) {
-    final initialStadium = context.read<TeamProvider>().selectedTeam?.stadium;
     final pages = [
       WinRatePage(),
       IntutionRecordListPage(),
       AnalysisPage(),
-      SeatViewFeedPage(initialStadium: initialStadium),
     ];
 
     final isDark = context.isDarkMode;
@@ -105,14 +101,6 @@ class _IntutionTabBarState extends State<IntutionTabBar> {
               index: 2,
               unselectedIcon: CupertinoIcons.graph_circle,
               selectedIcon: CupertinoIcons.graph_circle_fill,
-              activeColor: activeIconColor,
-              inactiveColor: inactiveIconColor,
-              size: 24,
-            ),
-            _buildIconItem(
-              index: 3,
-              unselectedIcon: Icons.photo_camera_front_outlined,
-              selectedIcon: Icons.photo_camera_front_rounded,
               activeColor: activeIconColor,
               inactiveColor: inactiveIconColor,
               size: 24,
