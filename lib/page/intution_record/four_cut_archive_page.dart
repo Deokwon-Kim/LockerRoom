@@ -19,8 +19,20 @@ class FourCutArchivePage extends StatefulWidget {
 
   const FourCutArchivePage({super.key, this.highlightItemId});
 
-  /// 언제든 네컷 보관함(저장 뷰)을 상시로 여는 통합 진입점
-  static Future<void> openEntry(BuildContext context) {
+  /// 언제든 네컷 보관함(저장 뷰) 또는 특정 프레임 스튜디오를 여는 통합 진입점
+  static Future<void> openEntry(
+    BuildContext context, {
+    FourCutFrameDesign? initialDesign,
+  }) {
+    if (initialDesign != null) {
+      return Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              BaseballFourCutStudioPage(initialDesign: initialDesign),
+        ),
+      );
+    }
     return Navigator.push<void>(
       context,
       MaterialPageRoute(builder: (_) => const FourCutArchivePage()),
