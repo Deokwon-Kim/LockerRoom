@@ -248,7 +248,10 @@ class _SeatViewUploadPageState extends State<SeatViewUploadPage> {
     final uploadStatusText = seatViewProvider.uploadStatusText;
     final uploadZones = kSeatViewZones.where((z) => z != '전체').toList();
 
-    return Scaffold(
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
       backgroundColor: BACKGROUND_COLOR,
       appBar: AppBar(
         backgroundColor: BACKGROUND_COLOR,
@@ -417,6 +420,7 @@ class _SeatViewUploadPageState extends State<SeatViewUploadPage> {
                   cursorColor: BUTTON,
                   decoration: InputDecoration(
                     hintText: '예: 1루 네이비석 306블럭 3열',
+                    hintStyle: const TextStyle(color: GRAYSCALE_LABEL_500),
                     filled: true,
                     fillColor: WHITE,
                     prefixIcon: const Icon(Icons.event_seat_outlined, size: 20),
@@ -612,6 +616,7 @@ class _SeatViewUploadPageState extends State<SeatViewUploadPage> {
                   cursorColor: BUTTON,
                   decoration: InputDecoration(
                     hintText: '그물망 가림 여부, 햇빛, 응원 열기 등을 적어주세요',
+                    hintStyle: const TextStyle(color: GRAYSCALE_LABEL_500),
                     filled: true,
                     fillColor: WHITE,
                     enabledBorder: OutlineInputBorder(
@@ -730,6 +735,7 @@ class _SeatViewUploadPageState extends State<SeatViewUploadPage> {
               ),
             ),
         ],
+      ),
       ),
     );
   }

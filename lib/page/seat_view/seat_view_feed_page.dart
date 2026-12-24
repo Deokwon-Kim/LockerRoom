@@ -19,8 +19,13 @@ import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class SeatViewFeedPage extends StatefulWidget {
   final String? initialStadium;
+  final bool embedded;
 
-  const SeatViewFeedPage({super.key, this.initialStadium});
+  const SeatViewFeedPage({
+    super.key,
+    this.initialStadium,
+    this.embedded = false,
+  });
 
   @override
   State<SeatViewFeedPage> createState() => _SeatViewFeedPageState();
@@ -75,64 +80,71 @@ class _SeatViewFeedPageState extends State<SeatViewFeedPage> {
         context.watch<TeamProvider>().selectedTeam?.color ?? BUTTON;
     final stadiumFilters = ['전체 구장', ...kSeatViewStadiums];
 
-    return Scaffold(
-      backgroundColor: context.bgColor,
-      appBar: AppBar(
-        backgroundColor: context.bgColor,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              '👀 구장별 좌석 시야',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: context.textPrimary,
-              ),
-            ),
-            Text(
-              _selectedStadium,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: context.textMuted,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => SeatViewUploadPage(
-                    initialStadium: _selectedStadium == '전체 구장'
-                        ? null
-                        : _selectedStadium,
+    final bodyContent = Column(
+      children: [
+        if (widget.embedded)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _selectedStadium,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: context.textSecondary,
                   ),
                 ),
-              );
-            },
-            icon: Icon(Icons.add_a_photo_outlined, size: 18, color: teamColor),
-            label: Text(
-              '시야 올리기',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: teamColor,
-              ),
+                GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SeatViewUploadPage(
+                          initialStadium: _selectedStadium == '전체 구장'
+                              ? null
+                              : _selectedStadium,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: teamColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.add_a_photo_outlined,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          '시야 올리기',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // 1. 구장 선택 원형 사진 바
-          SizedBox(
-            height: 80,
+        // 1. 구장 선택 원형 사진 바
+        SizedBox(
+          height: 80,
             child: ListView.separated(
               controller: _stadiumScrollController,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -211,19 +223,21 @@ class _SeatViewFeedPageState extends State<SeatViewFeedPage> {
                                 ),
                         ),
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        shortLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: selected
-                              ? FontWeight.w800
-                              : FontWeight.w500,
-                          color: selected
-                              ? context.readableColor(teamColor)
-                              : context.textSecondary,
+                      if (st != '전체 구장') ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          shortLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: selected
+                                ? FontWeight.w800
+                                : FontWeight.w500,
+                            color: selected
+                                ? context.readableColor(teamColor)
+                                : context.textSecondary,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 );
@@ -425,7 +439,64 @@ class _SeatViewFeedPageState extends State<SeatViewFeedPage> {
             ),
           ),
         ],
+      );
+
+    if (widget.embedded) return bodyContent;
+
+    return Scaffold(
+      backgroundColor: context.bgColor,
+      appBar: AppBar(
+        backgroundColor: context.bgColor,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              '구장별 좌석 시야',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: context.textPrimary,
+              ),
+            ),
+            Text(
+              _selectedStadium,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: context.textMuted,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => SeatViewUploadPage(
+                    initialStadium: _selectedStadium == '전체 구장'
+                        ? null
+                        : _selectedStadium,
+                  ),
+                ),
+              );
+            },
+            icon: Icon(Icons.add_a_photo_outlined, size: 18, color: teamColor),
+            label: Text(
+              '시야 올리기',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: teamColor,
+              ),
+            ),
+          ),
+        ],
       ),
+      body: bodyContent,
     );
   }
 }
@@ -504,13 +575,39 @@ class _SeatViewPostCardState extends State<_SeatViewPostCard> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  nickName,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: context.textPrimary,
-                                  ),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        nickName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          color: context.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                      child: Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 14,
+                                        color: context.textMuted,
+                                      ),
+                                    ),
+                                    Text(
+                                      '좌석시야',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: context.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 Text(
                                   '${post.stadium} · ${_timeAgo(post.createdAt)}${post.updatedAt != null ? ' · 수정됨' : ''}',

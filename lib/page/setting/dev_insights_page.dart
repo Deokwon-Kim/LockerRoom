@@ -2,6 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/model/baseball_memo_book_model.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
+import 'package:lockerroom/model/four_cut_studio_models.dart';
+import 'package:lockerroom/page/intution_record/inning_film_baseball_frames.dart';
+import 'package:lockerroom/page/intution_record/inning_film_vector_frames.dart';
 import 'package:lockerroom/page/intution_record/widgets/baseball_memo_book_cover_widget.dart';
 import 'package:lockerroom/page/intution_record/widgets/baseball_memo_sheet_widget.dart';
 import 'package:lockerroom/provider/team_provider.dart';
@@ -451,6 +454,7 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
       ('diary_cover', '다이어리 표지'),
       ('diary_sheet', '다이어리 속지'),
       ('four_cut', '야구네컷'),
+      ('four_cut_design', '네컷 프레임'),
       ('photobook', '포토북'),
     ];
     final items = _byCategory(_designSub);
@@ -646,40 +650,11 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
         ),
       );
     }
+    if (item.category == 'four_cut_design') {
+      return _buildFourCutDesignPreview(item, teamColor);
+    }
     if (item.category == 'four_cut') {
-      return AspectRatio(
-        aspectRatio: 0.54,
-        child: Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E293B),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Column(
-            children: [
-              for (int i = 0; i < 4; i++) ...[
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 2),
-              ],
-              const Text(
-                'ILU',
-                style: TextStyle(
-                  fontSize: 6,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      return _buildFourCutStatPreview(item, teamColor);
     }
     return AspectRatio(
       aspectRatio: 0.78,
@@ -716,6 +691,412 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
                     ),
                   ),
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFourCutDesignPreview(DevUsageStatItem item, Color teamColor) {
+    final key = item.key.trim();
+    final placeholderCuts = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (int r = 0; r < 2; r++) ...[
+          Row(
+            children: [
+              for (int c = 0; c < 2; c++) ...[
+                Expanded(
+                  child: AspectRatio(
+                    aspectRatio: 0.82,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.24),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.45),
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (c == 0) const SizedBox(width: 6),
+              ],
+            ],
+          ),
+          if (r == 0) const SizedBox(height: 6),
+        ],
+      ],
+    );
+
+    if (InningFilmVectorFrame.supportedKeys.contains(key)) {
+      return FittedBox(
+        fit: BoxFit.contain,
+        child: IgnorePointer(
+          child: InningFilmVectorFrame(
+            designKey: key,
+            frameWidth: 220,
+            cuts: placeholderCuts,
+            dateLabel: '',
+            isStrip: false,
+            isThumbnail: true,
+          ),
+        ),
+      );
+    }
+
+    if (InningFilmBaseballFrame.supportedKeys.contains(key)) {
+      final selectedTeam = context.read<TeamProvider>().selectedTeam;
+      return FittedBox(
+        fit: BoxFit.contain,
+        child: IgnorePointer(
+          child: InningFilmBaseballFrame(
+            designKey: key,
+            frameWidth: 220,
+            cuts: placeholderCuts,
+            team: selectedTeam,
+            dateLabel: '',
+            isStrip: false,
+            isThumbnail: true,
+          ),
+        ),
+      );
+    }
+
+    if (key == FourCutFrameDesign.customPhoto.name) {
+      return AspectRatio(
+        aspectRatio: 0.72,
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0D1526),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      'DIY',
+                      style: TextStyle(
+                        fontSize: 5.5,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 10,
+                    color: Color(0xFF64748B),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (int r = 0; r < 2; r++) ...[
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(2),
+                                  border: Border.all(
+                                    color: const Color(0xFFE2E8F0),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 2.5),
+                            Expanded(
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(2),
+                                  border: Border.all(
+                                    color: const Color(0xFFE2E8F0),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (r == 0) const SizedBox(height: 2.5),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 3),
+              const Text(
+                'ilu',
+                style: TextStyle(
+                  fontSize: 6.5,
+                  fontWeight: FontWeight.w900,
+                  fontStyle: FontStyle.italic,
+                  color: Color(0xFF0D1526),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return _buildFourCutStatPreview(item, teamColor);
+  }
+
+  Widget _buildFourCutStatPreview(DevUsageStatItem item, Color teamColor) {
+    final key = item.key.toLowerCase();
+    final label = item.label.toLowerCase();
+    final combined = '$key $label';
+
+    // 배경 테마 컬러 매핑
+    Color bg;
+    Color fg;
+    Color slotColor;
+    Color? borderColor;
+    if (combined.contains('white') || combined.contains('화이트')) {
+      bg = Colors.white;
+      fg = const Color(0xFF0D1526);
+      slotColor = const Color(0xFFE2E8F0);
+      borderColor = const Color(0xFFCBD5E1);
+    } else if (combined.contains('cream') || combined.contains('크림')) {
+      bg = const Color(0xFFF5F1E8);
+      fg = const Color(0xFF16231C);
+      slotColor = const Color(0xFFE3DAC7);
+      borderColor = const Color(0xFFD6CCB6);
+    } else if (combined.contains('pastel') || combined.contains('파스텔')) {
+      bg = const Color(0xFFFCEEF2);
+      fg = const Color(0xFF7A2841);
+      slotColor = const Color(0xFFF3D5DF);
+      borderColor = const Color(0xFFE8C2CF);
+    } else if (combined.contains('team') || combined.contains('구단')) {
+      bg = teamColor;
+      final isLight = bg.computeLuminance() > 0.55;
+      fg = isLight ? const Color(0xFF0D1526) : Colors.white;
+      slotColor = isLight
+          ? Colors.black.withValues(alpha: 0.14)
+          : Colors.white.withValues(alpha: 0.85);
+      borderColor = isLight ? Colors.black.withValues(alpha: 0.12) : null;
+    } else if (combined.contains('green') || combined.contains('전광판')) {
+      bg = const Color(0xFF1D4233);
+      fg = const Color(0xFFF3F0E4);
+      slotColor = const Color(0xFF2B5B48);
+    } else {
+      bg = const Color(0xFF131D36);
+      fg = Colors.white;
+      slotColor = Colors.white.withValues(alpha: 0.82);
+    }
+
+    Widget slot([double radius = 1.5]) => Container(
+      decoration: BoxDecoration(
+        color: slotColor,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+
+    final isStrip1x3 = combined.contains('strip1x3') || combined.contains('1×3');
+    final isStrip = !isStrip1x3 && (combined.contains('1×4') || key.startsWith('strip'));
+    final isStaggered = combined.contains('staggered') || combined.contains('스태거드');
+    final isGrid2x3 = combined.contains('grid2x3') || combined.contains('2×3');
+    final isLand1plus3 = combined.contains('1plus3') || combined.contains('1+3');
+    final isLand2x2 = !isLand1plus3 && (combined.contains('landscape') || combined.contains('가로'));
+
+    final double ratio;
+    final Widget cuts;
+    if (isStrip1x3) {
+      ratio = 0.44;
+      cuts = Column(
+        children: [
+          for (int i = 0; i < 3; i++) ...[
+            Expanded(child: slot()),
+            if (i < 2) const SizedBox(height: 2.5),
+          ],
+        ],
+      );
+    } else if (isStrip) {
+      ratio = 0.42;
+      cuts = Column(
+        children: [
+          for (int i = 0; i < 4; i++) ...[
+            Expanded(child: slot()),
+            if (i < 3) const SizedBox(height: 2),
+          ],
+        ],
+      );
+    } else if (isStaggered) {
+      ratio = 0.68;
+      cuts = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(child: slot()),
+                const SizedBox(height: 2.5),
+                Expanded(child: slot()),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+          const SizedBox(width: 2.5),
+          Expanded(
+            child: Column(
+              children: [
+                const SizedBox(height: 8),
+                Expanded(child: slot()),
+                const SizedBox(height: 2.5),
+                Expanded(child: slot()),
+              ],
+            ),
+          ),
+        ],
+      );
+    } else if (isGrid2x3) {
+      ratio = 0.62;
+      cuts = Column(
+        children: [
+          for (int r = 0; r < 3; r++) ...[
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(child: slot()),
+                  const SizedBox(width: 2.5),
+                  Expanded(child: slot()),
+                ],
+              ),
+            ),
+            if (r < 2) const SizedBox(height: 2.5),
+          ],
+        ],
+      );
+    } else if (isLand1plus3) {
+      ratio = 1.25;
+      cuts = Row(
+        children: [
+          Expanded(flex: 10, child: slot()),
+          const SizedBox(width: 2.5),
+          Expanded(
+            flex: 12,
+            child: Column(
+              children: [
+                Expanded(flex: 11, child: slot()),
+                const SizedBox(height: 2.5),
+                Expanded(
+                  flex: 10,
+                  child: Row(
+                    children: [
+                      Expanded(child: slot()),
+                      const SizedBox(width: 2.5),
+                      Expanded(child: slot()),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    } else if (isLand2x2) {
+      ratio = 1.25;
+      cuts = Column(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(child: slot()),
+                const SizedBox(width: 2.5),
+                Expanded(child: slot()),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2.5),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(child: slot()),
+                const SizedBox(width: 2.5),
+                Expanded(child: slot()),
+              ],
+            ),
+          ),
+        ],
+      );
+    } else {
+      // 2×2 기본 그리드
+      ratio = 0.72;
+      cuts = Column(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(child: slot()),
+                const SizedBox(width: 2.5),
+                Expanded(child: slot()),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2.5),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(child: slot()),
+                const SizedBox(width: 2.5),
+                Expanded(child: slot()),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return AspectRatio(
+      aspectRatio: ratio,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(5, 5, 5, 4),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(5),
+          border: borderColor != null ? Border.all(color: borderColor) : null,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Expanded(child: cuts),
+            const SizedBox(height: 3),
+            Text(
+              'ilu',
+              style: TextStyle(
+                fontSize: 6.5,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+                letterSpacing: -0.2,
+                color: fg.withValues(alpha: 0.85),
+                height: 1.0,
               ),
             ),
           ],

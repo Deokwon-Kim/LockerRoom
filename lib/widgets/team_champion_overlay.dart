@@ -631,9 +631,9 @@ class _TeamChampionOverlayState extends State<TeamChampionOverlay>
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Text(
-                  '2026 ILU TEAM CHAMPION',
-                  style: TextStyle(
+                Text(
+                  '${RegExp(r'\d{4}').firstMatch(widget.seasonLabel)?.group(0) ?? DateTime.now().year} ILU TEAM CHAMPION',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,

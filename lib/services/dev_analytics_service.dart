@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:lockerroom/model/baseball_memo_book_model.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
+import 'package:lockerroom/model/four_cut_studio_models.dart';
 
 class DevUsageStatItem {
   final String id;
@@ -312,6 +313,10 @@ class DevAnalyticsService {
           record('four_cut', key, label, dt);
           fourCutsCount++;
         }
+        final design = (fourCut['design'] ?? '').toString().trim();
+        if (design.isNotEmpty) {
+          record('four_cut_design', design, _fourCutDesignLabel(design), dt);
+        }
       }
     }
 
@@ -401,11 +406,19 @@ class DevAnalyticsService {
     return DateTime.tryParse(normalized);
   }
 
+  static String _fourCutDesignLabel(String key) {
+    for (final d in FourCutFrameDesign.values) {
+      if (d.name == key) return d.label;
+    }
+    return key;
+  }
+
   static String _fourCutLayoutLabel(String key) {
     return switch (key) {
       'strip1x3' => '1×3 스트립',
       'strip' => '1×4 스트립',
       'grid' => '2×2 그리드',
+      'gridStaggered' => '스태거드 2×2',
       'grid2x3' => '2×3 그리드',
       'landscape2x2' => '가로 2×2',
       'landscape1plus3' => '가로 1+3',

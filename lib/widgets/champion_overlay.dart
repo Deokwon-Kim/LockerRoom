@@ -581,6 +581,10 @@ class _ChampionOverlayState extends State<ChampionOverlay>
     );
   }
 
+  String get _displaySeasonYear =>
+      RegExp(r'\d{4}').firstMatch(widget.seasonLabel)?.group(0) ??
+      '${DateTime.now().year}';
+
   Widget _buildCeremonyHeader() {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -588,9 +592,9 @@ class _ChampionOverlayState extends State<ChampionOverlay>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
-              '2026 ILU KBO AWARDS',
-              style: TextStyle(
+            Text(
+              '$_displaySeasonYear ILU KBO AWARDS',
+              style: const TextStyle(
                 color: Color(0xFFE5C158),
                 fontSize: 10.5,
                 fontWeight: FontWeight.w800,

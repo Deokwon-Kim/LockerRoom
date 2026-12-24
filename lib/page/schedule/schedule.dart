@@ -45,11 +45,7 @@ class _GameStatusMeta {
 class SchedulePage extends StatefulWidget {
   final TeamModel teamModel;
   final DateTime? initialMonth;
-  const SchedulePage({
-    super.key,
-    required this.teamModel,
-    this.initialMonth,
-  });
+  const SchedulePage({super.key, required this.teamModel, this.initialMonth});
 
   @override
   State<SchedulePage> createState() => _SchedulePageState();
@@ -65,19 +61,11 @@ class _SchedulePageState extends State<SchedulePage> {
 
   late DateTime _currentMonth = widget.initialMonth != null
       ? DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 1)
-      : DateTime(
-          DateTime.now().year,
-          DateTime.now().month,
-          1,
-        );
+      : DateTime(DateTime.now().year, DateTime.now().month, 1);
 
   late DateTime _selectedDate = widget.initialMonth != null
       ? DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 1)
-      : DateTime(
-          DateTime.now().year,
-          DateTime.now().month,
-          DateTime.now().day,
-        );
+      : DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
 
   @override
   void initState() {
@@ -665,10 +653,7 @@ class _SchedulePageState extends State<SchedulePage> {
     );
   }
 
-  Widget _buildCalendarView(
-    TeamProvider teamProvider,
-    TeamModel selectedTeam,
-  ) {
+  Widget _buildCalendarView(TeamProvider teamProvider, TeamModel selectedTeam) {
     final scheduleProvider = context.watch<ScheduleProvider>();
     final recordedGameIds = context
         .watch<IntutionRecordListProvider>()
@@ -695,8 +680,7 @@ class _SchedulePageState extends State<SchedulePage> {
       }
       if (currentFilterTeam.symplename == '전체') return true;
       return s.homeTeam == focusTeam || s.awayTeam == focusTeam;
-    }).toList()
-      ..sort((a, b) => a.dateTimeKst.compareTo(b.dateTimeKst));
+    }).toList()..sort((a, b) => a.dateTimeKst.compareTo(b.dateTimeKst));
 
     final Map<int, List<ScheduleModel>> gamesByDay = {};
     for (final g in monthGames) {
@@ -729,7 +713,9 @@ class _SchedulePageState extends State<SchedulePage> {
 
     final dayGamesRaw = gamesByDay[activeSelectedDate.day] ?? const [];
     final dayGames = dayGamesRaw
-        .where((g) => _matchesCalendarQuickFilter(g, focusTeam, recordedGameIds))
+        .where(
+          (g) => _matchesCalendarQuickFilter(g, focusTeam, recordedGameIds),
+        )
         .toList();
 
     return SingleChildScrollView(
@@ -750,7 +736,9 @@ class _SchedulePageState extends State<SchedulePage> {
               border: Border.all(color: context.borderColor),
               boxShadow: [
                 BoxShadow(
-                  color: BLACK.withValues(alpha: context.isDarkMode ? 0.2 : 0.04),
+                  color: BLACK.withValues(
+                    alpha: context.isDarkMode ? 0.2 : 0.04,
+                  ),
                   blurRadius: 14,
                   offset: const Offset(0, 4),
                 ),
@@ -802,7 +790,7 @@ class _SchedulePageState extends State<SchedulePage> {
                                 final dayNum = cellIndex - leadingEmpty + 1;
                                 if (dayNum < 1 || dayNum > daysInMonth) {
                                   return const Expanded(
-                                    child: SizedBox(height: 66),
+                                    child: SizedBox(height: 76),
                                   );
                                 }
                                 final date = DateTime(
@@ -1065,17 +1053,22 @@ class _SchedulePageState extends State<SchedulePage> {
       }
     }
 
-    // 상대팀 로고 (focusTeam 기준 반대편 팀 로고)
+    // 상대팀 로고 및 약칭 (focusTeam 기준 반대편 팀)
     String oppLogo = '';
+    String oppShortName = '';
     if (firstGame != null) {
       final isFocusAway = firstGame.awayTeam == focusTeam;
       final oppName = isFocusAway ? firstGame.homeTeam : firstGame.awayTeam;
+      final oppTeam = nameToTeam[oppName];
       final oppCustom = isFocusAway
           ? firstGame.homeLogoPath
           : firstGame.awayLogoPath;
       oppLogo = (oppCustom != null && oppCustom.isNotEmpty)
           ? oppCustom
-          : (nameToTeam[oppName]?.calenderLogo ?? '');
+          : (oppTeam?.calenderLogo ?? '');
+      oppShortName = (oppTeam?.symplename.trim().isNotEmpty ?? false)
+          ? oppTeam!.symplename.trim()
+          : oppName.trim();
     }
 
     Widget? statusPill;
@@ -1109,9 +1102,7 @@ class _SchedulePageState extends State<SchedulePage> {
         pillFg = const Color(0xFFDC2626);
       } else if (meta.isCompleted) {
         if (focusIsTeam) {
-          final prefix = meta.focusWon
-              ? 'W'
-              : (meta.focusLost ? 'L' : 'D');
+          final prefix = meta.focusWon ? 'W' : (meta.focusLost ? 'L' : 'D');
           text = '$prefix $myScore:$oppScore';
           pillBg = meta.focusWon
               ? const Color(0xFFECFDF5)
@@ -1141,25 +1132,43 @@ class _SchedulePageState extends State<SchedulePage> {
         }
       }
 
-      statusPill = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 1.5),
-        decoration: BoxDecoration(
-          color: pillBg,
-          borderRadius: BorderRadius.circular(5),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            text,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 8.5,
-              fontWeight: FontWeight.w800,
-              color: pillFg,
-            ),
-          ),
-        ),
-      );
+      final hidePillContainer =
+          !meta.isCancelled && !meta.isInPlay && !meta.isCompleted;
+      statusPill = hidePillContainer
+          ? FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w800,
+                  color: pillFg,
+                ),
+              ),
+            )
+          : Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 3.5,
+                vertical: 1.5,
+              ),
+              decoration: BoxDecoration(
+                color: pillBg,
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                    color: pillFg,
+                  ),
+                ),
+              ),
+            );
     }
 
     return GestureDetector(
@@ -1167,7 +1176,7 @@ class _SchedulePageState extends State<SchedulePage> {
       child: Opacity(
         opacity: isDimmed ? 0.28 : 1.0,
         child: Container(
-          height: 68,
+          height: 76,
           margin: const EdgeInsets.symmetric(horizontal: 1.5),
           padding: const EdgeInsets.fromLTRB(2, 4, 2, 4),
           decoration: BoxDecoration(
@@ -1227,28 +1236,50 @@ class _SchedulePageState extends State<SchedulePage> {
                     ],
                   ),
                   if (oppLogo.isNotEmpty)
-                    Container(
-                      width: 24,
-                      height: 24,
-                      padding: EdgeInsets.all(isFocusHome ? 2.5 : 1),
-                      decoration: isFocusHome
-                          ? BoxDecoration(
-                              color: WHITE.withValues(alpha: 0.94),
-                              shape: BoxShape.circle,
-                            )
-                          : null,
-                      child: Image.asset(
-                        oppLogo,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.sports_baseball_outlined,
-                          size: 16,
-                          color: isDarkHomeBg ? WHITE : context.textMuted,
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 20,
+                          padding: EdgeInsets.all(isFocusHome ? 2.0 : 0.5),
+                          decoration: isFocusHome
+                              ? BoxDecoration(
+                                  color: WHITE.withValues(alpha: 0.94),
+                                  shape: BoxShape.circle,
+                                )
+                              : null,
+                          child: Image.asset(
+                            oppLogo,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => Icon(
+                              Icons.sports_baseball_outlined,
+                              size: 15,
+                              color: isDarkHomeBg ? WHITE : context.textMuted,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (oppShortName.isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          Text(
+                            oppShortName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                              height: 1.05,
+                              color: isDarkHomeBg
+                                  ? WHITE.withValues(alpha: 0.94)
+                                  : context.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ],
                     )
                   else
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 32),
                   statusPill ?? const SizedBox(height: 12),
                 ],
               ),
@@ -1998,7 +2029,9 @@ class _SchedulePageState extends State<SchedulePage> {
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: isFocusHome
-                              ? (isDarkHomeChip ? WHITE : const Color(0xFF0E1528))
+                              ? (isDarkHomeChip
+                                    ? WHITE
+                                    : const Color(0xFF0E1528))
                               : context.textSecondary,
                         ),
                       ),
@@ -2020,8 +2053,7 @@ class _SchedulePageState extends State<SchedulePage> {
     required bool isWinner,
     required Color accentColor,
   }) {
-    final effectiveLogo =
-        (customLogoPath != null && customLogoPath.isNotEmpty)
+    final effectiveLogo = (customLogoPath != null && customLogoPath.isNotEmpty)
         ? customLogoPath
         : (teamModel?.calenderLogo ?? '');
     return Column(
@@ -2049,10 +2081,7 @@ class _SchedulePageState extends State<SchedulePage> {
           child: effectiveLogo.isNotEmpty
               ? Padding(
                   padding: const EdgeInsets.all(6),
-                  child: Image.asset(
-                    effectiveLogo,
-                    fit: BoxFit.contain,
-                  ),
+                  child: Image.asset(effectiveLogo, fit: BoxFit.contain),
                 )
               : Icon(Icons.sports_baseball, color: context.textMuted, size: 22),
         ),

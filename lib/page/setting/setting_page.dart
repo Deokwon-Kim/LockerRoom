@@ -201,7 +201,12 @@ class SettingPage extends StatelessWidget {
                           );
                           if (!context.mounted) return;
                           if (changed is String && changed.isNotEmpty) {
-                            LiquidGlassToast.show(context, '팀이 변경되었습니다: $changed', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
+                            LiquidGlassToast.show(
+                              context,
+                              '팀이 변경되었습니다: $changed',
+                              type: LiquidGlassToastType.success,
+                              duration: const Duration(seconds: 2),
+                            );
                           }
                         },
                         child: Row(
@@ -225,9 +230,12 @@ class SettingPage extends StatelessWidget {
                                 );
                                 if (!context.mounted) return;
                                 if (changed is String && changed.isNotEmpty) {
-                                  LiquidGlassToast.show(context, '팀이 변경되었습니다: $changed', type: LiquidGlassToastType.success, duration: const Duration(
-                                      seconds: 2,
-                                    ));
+                                  LiquidGlassToast.show(
+                                    context,
+                                    '팀이 변경되었습니다: $changed',
+                                    type: LiquidGlassToastType.success,
+                                    duration: const Duration(seconds: 2),
+                                  );
                                 }
                               },
                               icon: Icon(
@@ -328,7 +336,7 @@ class SettingPage extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '1.4.3',
+                        '1.5.0',
                         style: TextStyle(
                           color: context.textPrimary,
                           fontSize: 16,
