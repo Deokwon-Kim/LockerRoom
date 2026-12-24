@@ -33,7 +33,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class QuizLobyPage extends StatefulWidget {
-  const QuizLobyPage({super.key});
+  final bool isBottomBarVisible;
+  const QuizLobyPage({super.key, this.isBottomBarVisible = true});
 
   @override
   State<QuizLobyPage> createState() => _QuizLobyPageState();
@@ -135,6 +136,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
       body: Stack(
         children: [
           SafeArea(
+            bottom: false,
             child: Column(
               children: [
                 Expanded(
@@ -179,6 +181,8 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         if (kDebugMode) ...[
                           const SizedBox(height: 8),
                           _buildTestCollectionToggle(isDarkMode),
+                          const SizedBox(height: 8),
+                          _buildDebugSeasonAndTierCard(isDarkMode),
                         ],
                       ],
                     ),
@@ -1551,12 +1555,15 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
         MediaQuery.of(context).platformBrightness == Brightness.dark;
     final teamProvider = context.read<TeamProvider>();
     final teamColor = teamProvider.selectedTeam?.color ?? BUTTON;
+    final media = MediaQuery.of(context);
+    final bottomPad = widget.isBottomBarVisible
+        ? (media.padding.bottom + 16)
+        : (media.viewPadding.bottom + 14);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
-      decoration: BoxDecoration(
-        color: isDarkMode ? const Color(0xFF0F172A) : BACKGROUND_COLOR,
-      ),
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      padding: EdgeInsets.fromLTRB(16, 10, 16, bottomPad),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () => _showCategorySheet(context),
@@ -2592,6 +2599,485 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     );
   }
 
+  Widget _buildDebugSeasonAndTierCard(bool isDarkMode) {
+    final teamColor =
+        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final rankingProvider = context.watch<QuizRankingProvider>();
+    final isEnded = rankingProvider.devSimulatedSeasonEnded;
+
+    return GestureDetector(
+      onTap: () => _showDebugSeasonAndTierSheet(isDarkMode),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: isEnded
+              ? const Color(0xFFFFF7E6)
+              : (isDarkMode ? const Color(0xFF1E293B) : Colors.white),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isEnded
+                ? const Color(0xFFF6D89B)
+                : (isDarkMode
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.06)),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: isEnded
+                    ? const Color(0xFFFDE68A)
+                    : teamColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.tune_rounded,
+                color: isEnded ? const Color(0xFF92400E) : teamColor,
+                size: 19,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isEnded
+                        ? 'DEBUG · 시즌 종료 미리보기 활성화 중'
+                        : '시즌 종료 · 티어 상승 시뮬레이터',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: isEnded
+                          ? const Color(0xFF92400E)
+                          : (isDarkMode
+                                ? Colors.white
+                                : const Color(0xFF0F172A)),
+                    ),
+                  ),
+                  Text(
+                    'DB 변경 없이 시즌 종료 연출 & 점수별 티어 상승 테스트',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isEnded
+                          ? const Color(0xFFB45309)
+                          : (isDarkMode
+                                ? Colors.white60
+                                : const Color(0xFF64748B)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: isEnded ? const Color(0xFF92400E) : Colors.grey,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showDebugSeasonAndTierSheet(bool isDarkMode) async {
+    final teamColor =
+        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final teamName =
+        context.read<TeamProvider>().selectedTeam?.name ?? '두산 베어스';
+    final rankingProvider = context.read<QuizRankingProvider>();
+
+    DevSeasonEndScenario selectedScenario =
+        rankingProvider.devSimulatedScenario;
+    final beforeCtrl = TextEditingController(text: '1150');
+    final afterCtrl = TextEditingController(text: '1250');
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDarkMode ? const Color(0xFF0F172A) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            final beforeVal = int.tryParse(beforeCtrl.text.trim()) ?? 0;
+            final afterVal = int.tryParse(afterCtrl.text.trim()) ?? 0;
+            final oldTier = QuizTierUtils.getTierName(beforeVal);
+            final newTier = QuizTierUtils.getTierName(afterVal);
+            final sameTier = oldTier == newTier;
+
+            final scenarios = [
+              (
+                DevSeasonEndScenario.king,
+                '타격왕 1위',
+                '개인 우승 오버레이 · 칭호',
+              ),
+              (
+                DevSeasonEndScenario.team,
+                '우승 구단 팬',
+                '팀 세레머니 · 구단 뱃지',
+              ),
+              (
+                DevSeasonEndScenario.both,
+                '타격왕 + 우승 구단',
+                '2관왕 오버레이 연속 재생',
+              ),
+              (
+                DevSeasonEndScenario.normal,
+                '일반 완주',
+                '종료 상태 라벨만 확인',
+              ),
+            ];
+            const presets = [
+              ('MINOR', 400),
+              ('MAJOR', 1200),
+              ('ALL-STAR', 2500),
+              ('MVP', 5000),
+              ('LEGEND', 10000),
+            ];
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                14,
+                20,
+                MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'DEBUG · 시즌 종료 & 티어 시뮬레이터',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: isDarkMode
+                            ? Colors.white
+                            : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '실제 Firestore 데이터를 변경하지 않는 로컬 테스트입니다.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDarkMode
+                            ? Colors.white60
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '1. 시즌 종료 시나리오',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDarkMode
+                            ? Colors.white70
+                            : const Color(0xFF334155),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 2.35,
+                      children: scenarios.map((sc) {
+                        final selected = selectedScenario == sc.$1;
+                        return GestureDetector(
+                          onTap: () =>
+                              setSheetState(() => selectedScenario = sc.$1),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? teamColor.withValues(alpha: 0.12)
+                                  : (isDarkMode
+                                        ? const Color(0xFF1E293B)
+                                        : const Color(0xFFF8FAFC)),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: selected
+                                    ? teamColor
+                                    : (isDarkMode
+                                          ? Colors.white12
+                                          : const Color(0xFFE2E8F0)),
+                                width: selected ? 1.4 : 1,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  sc.$2,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDarkMode
+                                        ? Colors.white
+                                        : const Color(0xFF0F172A),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  sc.$3,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: isDarkMode
+                                        ? Colors.white60
+                                        : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () async {
+                              rankingProvider.triggerDevSeasonEnd(
+                                selectedScenario,
+                                teamName: teamName,
+                              );
+                              Navigator.pop(sheetCtx);
+                              if (!mounted) return;
+                              if (selectedScenario ==
+                                      DevSeasonEndScenario.king ||
+                                  selectedScenario ==
+                                      DevSeasonEndScenario.both) {
+                                await _openChampionPreviewOverlay();
+                              }
+                              if (!mounted) return;
+                              if (selectedScenario ==
+                                      DevSeasonEndScenario.team ||
+                                  selectedScenario ==
+                                      DevSeasonEndScenario.both) {
+                                await _openTeamChampionPreviewOverlay();
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: teamColor,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text(
+                              '시즌 종료 실행하기',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: () {
+                            rankingProvider.resetDevSeasonEnd();
+                            Navigator.pop(sheetCtx);
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: isDarkMode
+                                ? Colors.white70
+                                : const Color(0xFF475569),
+                            side: BorderSide(
+                              color: isDarkMode
+                                  ? Colors.white24
+                                  : const Color(0xFFCBD5E1),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            '리셋',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Divider(
+                      height: 1,
+                      color: isDarkMode
+                          ? Colors.white12
+                          : const Color(0xFFE2E8F0),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '2. 티어 상승 시뮬레이션 (점수 직접 입력)',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDarkMode
+                            ? Colors.white70
+                            : const Color(0xFF334155),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: beforeCtrl,
+                            keyboardType: TextInputType.number,
+                            onChanged: (_) => setSheetState(() {}),
+                            decoration: InputDecoration(
+                              labelText: '이전 점수',
+                              isDense: true,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Icon(Icons.arrow_forward_rounded, size: 18),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: afterCtrl,
+                            keyboardType: TextInputType.number,
+                            onChanged: (_) => setSheetState(() {}),
+                            decoration: InputDecoration(
+                              labelText: '변경 점수',
+                              isDense: true,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: presets.map((p) {
+                        return ActionChip(
+                          label: Text(
+                            '${p.$1} (${p.$2})',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          onPressed: () {
+                            beforeCtrl.text = '${(p.$2 - 50).clamp(0, 99999)}';
+                            afterCtrl.text = '${p.$2 + 50}';
+                            setSheetState(() {});
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          sameTier
+                              ? '$oldTier (동일 티어)'
+                              : '$oldTier → $newTier',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: sameTier
+                                ? (isDarkMode
+                                      ? Colors.white60
+                                      : const Color(0xFF64748B))
+                                : teamColor,
+                          ),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(sheetCtx);
+                            if (!mounted) return;
+                            setState(() {
+                              _oldTier = oldTier;
+                              _newTier = newTier;
+                              _showTierUpOverlay = true;
+                            });
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F172A),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            '티어 상승 오버레이 실행',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    beforeCtrl.dispose();
+    afterCtrl.dispose();
+  }
+
   Widget _buildTestCollectionToggle(bool isDarkMode) {
     final teamColor =
         context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
@@ -2800,10 +3286,10 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     final step1 = (dailyPicked != null) || onePitchEver;
     final step2 = practiceDone || hasCheer;
     final step3 = hasOfficial;
-    final shouldGraduate =
-        !callUpShown && ((step1 && step2 && step3) || history.length >= 3);
+    final isVeteran = history.length >= 3;
+    final shouldGraduate = !callUpShown && !isVeteran && step1 && step2 && step3;
 
-    if (shouldGraduate) {
+    if (shouldGraduate || (!callUpShown && isVeteran)) {
       await prefs.setBool('rookie_callup_shown_$uid', true);
     }
 
@@ -2813,7 +3299,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
       _dailyOnePitchPicked = dailyPicked;
       _rookieOnePitchEverDone = step1;
       _rookiePracticeDone = practiceDone;
-      _rookieCallUpShown = callUpShown || shouldGraduate;
+      _rookieCallUpShown = callUpShown || shouldGraduate || isVeteran;
       if (shouldGraduate) {
         _showCallUpOverlay = true;
       } else if (_isRookieUser(context.read<QuizProvider>()) &&

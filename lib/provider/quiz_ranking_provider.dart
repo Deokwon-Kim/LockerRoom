@@ -64,6 +64,8 @@ class BattingKingEntry {
   }
 }
 
+enum DevSeasonEndScenario { king, team, both, normal }
+
 class QuizRankingProvider extends ChangeNotifier {
   static const int qualifyingAtBats = 30;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -173,6 +175,35 @@ class QuizRankingProvider extends ChangeNotifier {
   static const String devPreviewEmail = 'kdw0032@gmail.com';
   bool _devPreviewChampionRewards = false;
   String? _devPreviewTeamName;
+  bool _devSimulatedSeasonEnded = false;
+  DevSeasonEndScenario _devSimulatedScenario = DevSeasonEndScenario.king;
+
+  bool get devSimulatedSeasonEnded =>
+      isDevPreviewAccount && _devSimulatedSeasonEnded;
+
+  DevSeasonEndScenario get devSimulatedScenario => _devSimulatedScenario;
+
+  void triggerDevSeasonEnd(
+    DevSeasonEndScenario scenario, {
+    String? teamName,
+  }) {
+    if (!isDevPreviewAccount) return;
+    _devSimulatedSeasonEnded = true;
+    _devSimulatedScenario = scenario;
+    if (teamName != null && teamName.isNotEmpty) {
+      _devPreviewTeamName = teamName;
+    }
+    _devPreviewChampionRewards = scenario != DevSeasonEndScenario.normal;
+    notifyListeners();
+  }
+
+  void resetDevSeasonEnd() {
+    if (!isDevPreviewAccount) return;
+    _devSimulatedSeasonEnded = false;
+    _devSimulatedScenario = DevSeasonEndScenario.king;
+    _devPreviewChampionRewards = false;
+    notifyListeners();
+  }
 
   static bool get isDevPreviewAccount =>
       kDebugMode || FirebaseAuth.instance.currentUser?.email == devPreviewEmail;

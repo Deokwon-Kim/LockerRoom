@@ -1,23 +1,27 @@
 import 'package:lockerroom/model/quiz_question_model.dart';
 import 'package:lockerroom/page/quiz/kbo_history_quiz.dart';
+import 'package:lockerroom/services/quiz_remote_service.dart';
 
 class QuizData {
   static const String version = '1.0.0';
   static final DateTime lastUpdated = DateTime(2025, 12, 01);
 
   static Map<String, List<QuizQuestionModel>> getAllQuestions() {
+    final svc = QuizRemoteService.instance;
     return {
-      'KBO역사': kboHistoryQuestions,
-      '야구룰': baseballRuelQuestions,
-      '선수퀴즈': playerQuestions,
-      '기록': statsQuestions,
-      '응원가(인트로)': cheerSongQuestions
-          .where((q) => q.category == '응원가(인트로)')
-          .toList(),
-      '응원가(가사)': cheerSongQuestions
-          .where((q) => q.category == '응원가(가사)')
-          .toList(),
-      '랜덤': randomQuestions,
+      'KBO역사': svc.mergeWithLocal('KBO역사', kboHistoryQuestions),
+      '야구룰': svc.mergeWithLocal('야구룰', baseballRuelQuestions),
+      '선수퀴즈': svc.mergeWithLocal('선수퀴즈', playerQuestions),
+      '기록': svc.mergeWithLocal('기록', statsQuestions),
+      '응원가(인트로)': svc.mergeWithLocal(
+        '응원가(인트로)',
+        cheerSongQuestions.where((q) => q.category == '응원가(인트로)').toList(),
+      ),
+      '응원가(가사)': svc.mergeWithLocal(
+        '응원가(가사)',
+        cheerSongQuestions.where((q) => q.category == '응원가(가사)').toList(),
+      ),
+      '랜덤': svc.mergeWithLocal('랜덤', randomQuestions),
     };
   }
 

@@ -1913,6 +1913,10 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
   }
 
   String _getRemainingDaysText() {
+    final rankingProvider = context.watch<QuizRankingProvider>();
+    if (rankingProvider.devSimulatedSeasonEnded) {
+      return '시즌 종료됨 (DEBUG)';
+    }
     final diff = QuizSeasonUtils.getSeasonRemainingDays();
     return diff > 0 ? '시즌 종료까지 D-$diff' : '시즌 종료 임박!';
   }

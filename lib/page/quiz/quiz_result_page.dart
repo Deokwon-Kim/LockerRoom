@@ -33,10 +33,12 @@ import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 class QuizResultPage extends StatefulWidget {
   final QuizResultModel result;
   final List<WrongQuizReviewItem> wrongReviewItems;
+  final int? preQuizScore;
   const QuizResultPage({
     super.key,
     required this.result,
     this.wrongReviewItems = const [],
+    this.preQuizScore,
   });
 
   @override
@@ -142,9 +144,10 @@ class _QuizResultPageState extends State<QuizResultPage>
       final rankProvider = context.read<QuizRankingProvider>();
       final currentUserId = FirebaseAuth.instance.currentUser?.uid;
       if (currentUserId != null) {
-        final int preScore = rankProvider
-            .getOverallScore(currentUserId)
-            .clamp(0, 1 << 30);
+        final int preScore =
+            (widget.preQuizScore ??
+                    rankProvider.getOverallScore(currentUserId))
+                .clamp(0, 1 << 30);
         _preQuizScore = preScore;
         final int postScore =
             preScore +

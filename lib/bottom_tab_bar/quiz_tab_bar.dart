@@ -39,7 +39,7 @@ class _QuizTabBarState extends State<QuizTabBar> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      QuizLobyPage(),
+      QuizLobyPage(isBottomBarVisible: _isBottomBarVisible),
       QuizRecordPage(),
       MyBadgePage(),
       QuizRankingPage(),

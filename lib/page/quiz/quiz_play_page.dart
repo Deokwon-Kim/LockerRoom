@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/quiz/quiz_result_page.dart';
 import 'package:lockerroom/provider/quiz_provider.dart';
+import 'package:lockerroom/provider/quiz_ranking_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
+import 'package:lockerroom/services/quiz_remote_service.dart';
 import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:provider/provider.dart';
 
@@ -998,6 +1001,23 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                                                     : RED_DANGER_TEXT_50,
                                               ),
                                             ),
+                                            const Spacer(),
+                                            GestureDetector(
+                                              onTap: () =>
+                                                  _showQuizReportSheet(
+                                                    context,
+                                                    question.quizId,
+                                                    question.category,
+                                                  ),
+                                              child: const Text(
+                                                '오류 제보',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: GRAYSCALE_LABEL_600,
+                                                ),
+                                              ),
+                                            ),
                                           ],
                                         ),
                                         const SizedBox(height: 4),
@@ -1711,11 +1731,153 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     );
   }
 
+  Future<void> _showQuizReportSheet(
+    BuildContext context,
+    String quizId,
+    String category,
+  ) async {
+    const types = ['문구·오타', '정답 오류', '해설 보완', '새 문제 제안'];
+    String selectedType = types.first;
+    final ctrl = TextEditingController();
+    bool sending = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                14,
+                20,
+                MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD1D5DB),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    '오류 제보 · 새 문제 제안',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: types.map((t) {
+                      final active = selectedType == t;
+                      return ChoiceChip(
+                        label: Text(
+                          t,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: active
+                                ? Colors.white
+                                : const Color(0xFF475569),
+                          ),
+                        ),
+                        selected: active,
+                        selectedColor: const Color(0xFF131D36),
+                        onSelected: (_) =>
+                            setSheetState(() => selectedType = t),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: ctrl,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      hintText: '수정할 내용이나 제안할 문제를 적어주세요',
+                      hintStyle: const TextStyle(fontSize: 12.5),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: sending
+                          ? null
+                          : () async {
+                              if (ctrl.text.trim().isEmpty) return;
+                              setSheetState(() => sending = true);
+                              final ok = await QuizRemoteService.instance
+                                  .submitReport(
+                                    quizId: quizId,
+                                    category: category,
+                                    type: selectedType,
+                                    message: ctrl.text,
+                                  );
+                              if (sheetCtx.mounted) {
+                                Navigator.pop(sheetCtx);
+                              }
+                              if (context.mounted) {
+                                LiquidGlassToast.show(
+                                  context,
+                                  ok
+                                      ? '제보가 접수되었어요! 검토 후 반영됩니다'
+                                      : '제보 전송에 실패했어요',
+                                );
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF131D36),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        '제보 보내기',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    ctrl.dispose();
+  }
+
   Future<void> _finishQuiz(BuildContext _, QuizProvider quizProvider) async {
     if (_isFinishing) return;
     _isFinishing = true;
     final stateContext = this.context;
     final userNickName = stateContext.read<UserProvider>().nickname;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final preQuizScore = uid != null
+        ? stateContext.read<QuizRankingProvider>().getOverallScore(uid)
+        : null;
     final result = await quizProvider.completeQuiz(userNickName);
     if (mounted) {
       if (quizProvider.isPracticeMode) {
@@ -1775,6 +1937,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
           builder: (context) => QuizResultPage(
             result: result,
             wrongReviewItems: quizProvider.wrongReviewItems,
+            preQuizScore: preQuizScore,
           ),
         ),
       );
