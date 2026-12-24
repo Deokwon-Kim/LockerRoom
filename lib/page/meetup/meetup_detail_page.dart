@@ -1161,80 +1161,347 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
     );
   }
 
-  // 공유 옵션
+  // 공유 옵션 (A안 · 3열 채널 그리드 + 모임 미니 프리뷰 카드)
   void _showShareOptions(BuildContext context) {
+    final meetup = _latestMeetup;
+    final teamColor =
+        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: context.cardColor,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.only(left: 10, right: 10, bottom: 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final isDark = sheetContext.isDarkMode;
+        final sheetBg = isDark ? const Color(0xFF162138) : Colors.white;
+        final previewBg = isDark
+            ? const Color(0xFF0D1526)
+            : const Color(0xFFF4F6FA);
+        final ruleColor = isDark
+            ? const Color(0xFF24324F)
+            : const Color(0xFFE2E8F0);
+        final fg = isDark ? Colors.white : const Color(0xFF0D1526);
+        final muted = isDark
+            ? const Color(0xFF94A3B8)
+            : const Color(0xFF64748B);
+        final coral = isDark
+            ? const Color(0xFFE05A4E)
+            : const Color(0xFFC9473B);
+        final handleColor = isDark
+            ? const Color(0xFF334155)
+            : const Color(0xFFCBD5E1);
+        final feedIconBg = isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : const Color(0xFFEEF2F7);
+        final shareIconBg = isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : const Color(0xFFF1F5F9);
+        final shareIconFg = isDark
+            ? const Color(0xFFCBD5E1)
+            : const Color(0xFF334155);
+        final bottomPad = MediaQuery.of(sheetContext).padding.bottom;
 
-          children: [
-            ListTile(
-              leading: Icon(Icons.feed, color: context.textPrimary),
-              title: Text(
-                '피드에 공유',
-                style: TextStyle(color: context.textPrimary),
+        final metaParts = <String>[];
+        if (meetup != null) {
+          final dateTimeText = [
+            meetup.gameDate.trim(),
+            meetup.gameTime.trim(),
+          ].where((s) => s.isNotEmpty).join(' ');
+          if (dateTimeText.isNotEmpty) metaParts.add(dateTimeText);
+          if (meetup.stadium.trim().isNotEmpty) {
+            metaParts.add(meetup.stadium.trim());
+          }
+          metaParts.add(
+            '${meetup.participants.length}/${meetup.maxParticipants}명',
+          );
+        }
+
+        Widget channelCard({
+          required Widget iconBox,
+          required String label,
+          required String hint,
+          required VoidCallback onTap,
+        }) {
+          return Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: onTap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: previewBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: ruleColor),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    iconBox,
+                    const SizedBox(height: 8),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: fg,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              onTap: () {
-                Navigator.pop(context);
-                final uploadProvider = context.read<UploadProvider>();
-                uploadProvider.clearAll();
-                if (_latestMeetup == null) return;
+            ),
+          );
+        }
 
-                uploadProvider.setMeetupId(_latestMeetup!.id);
-                uploadProvider.setInitialCaption(
-                  '함께 직관 가요!✨\n${_latestMeetup!.title} 모임 참여하기',
-                );
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => FeedUploadPage(
-                      onUploaded: () {
-                        // 모든 스택을 닫고 메인 탭바(루트)로 이동
-                        Navigator.of(
-                          context,
-                        ).popUntil((route) => route.isFirst);
-                        context.read<TabProvider>().setSelectedIndex(1);
-                      },
+        return Container(
+          decoration: BoxDecoration(
+            color: sheetBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.fromLTRB(20, 10, 20, bottomPad + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 드래그 핸들
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: handleColor,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              // 헤더 + 닫기
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '모임 공유하기',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.35,
+                            color: fg,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '같이 직관 갈 친구에게 모임을 알려보세요',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: muted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: Image.asset('assets/images/logo/kakao.png', height: 24),
-              title: Text(
-                '카카오톡으로 공유',
-                style: TextStyle(color: context.textPrimary),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(sheetContext),
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: previewBg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: muted,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              onTap: () {
-                Navigator.pop(context);
-                _shareMeetupViaKakao();
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                CupertinoIcons.share_up,
-                color: context.textPrimary,
+              // 모임 미니 프리뷰 카드
+              if (meetup != null) ...[
+                const SizedBox(height: 14),
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: previewBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: ruleColor),
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(width: 3, color: isDark ? coral : teamColor),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 13,
+                              vertical: 11,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'MEETUP · 직관 메이트',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.0,
+                                    color: coral,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  meetup.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: fg,
+                                  ),
+                                ),
+                                if (metaParts.isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    metaParts.join(' · '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: muted,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 18),
+              // 3열 공유 채널 그리드
+              Row(
+                children: [
+                  channelCard(
+                    iconBox: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: feedIconBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        Icons.article_outlined,
+                        color: fg,
+                        size: 22,
+                      ),
+                    ),
+                    label: '피드에 공유',
+                    hint: '라운지 업로드',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      final uploadProvider = context.read<UploadProvider>();
+                      uploadProvider.clearAll();
+                      if (_latestMeetup == null) return;
+
+                      uploadProvider.setMeetupId(_latestMeetup!.id);
+                      uploadProvider.setInitialCaption(
+                        '함께 직관 가요!✨\n${_latestMeetup!.title} 모임 참여하기',
+                      );
+
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => FeedUploadPage(
+                            onUploaded: () {
+                              Navigator.of(
+                                context,
+                              ).popUntil((route) => route.isFirst);
+                              context.read<TabProvider>().setSelectedIndex(1);
+                            },
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 10),
+                  channelCard(
+                    iconBox: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEE500),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      alignment: Alignment.center,
+                      child: Image.asset(
+                        'assets/images/logo/kakao.png',
+                        width: 26,
+                        height: 26,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    label: '카카오톡',
+                    hint: '채팅방 초대',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      _shareMeetupViaKakao();
+                    },
+                  ),
+                  const SizedBox(width: 10),
+                  channelCard(
+                    iconBox: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: shareIconBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        CupertinoIcons.share_up,
+                        color: shareIconFg,
+                        size: 21,
+                      ),
+                    ),
+                    label: '기타 공유',
+                    hint: '인스타 · X',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      _shareMeetupWithImage();
+                    },
+                  ),
+                ],
               ),
-              title: Text(
-                '기타 SNS로 공유',
-                style: TextStyle(color: context.textPrimary),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                _shareMeetupWithImage();
-              },
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 

@@ -55,6 +55,8 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   final TextEditingController _textController = TextEditingController();
   List<Message> _serverMessages = [];
   final List<Message> _pendingMessages = [];
+  bool _isPreparingMedia = false;
+  String _preparingMediaLabel = '사진 불러오는 중...';
   List<UserModel> _participantsInfos = [];
   MeetupModel? _latestMeetup;
 
@@ -295,26 +297,35 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   // 카메라로 바로 전송
   void _handleCameraSend() async {
     final chatProvider = context.read<ChatProvider>();
-    final imageResult = await ImagePicker().pickImage(
-      source: ImageSource.camera,
-    );
+    if (mounted) {
+      setState(() {
+        _isPreparingMedia = true;
+        _preparingMediaLabel = '사진 준비 중...';
+      });
+    }
+    XFile? imageResult;
+    try {
+      imageResult = await ImagePicker().pickImage(source: ImageSource.camera);
+    } finally {
+      if (mounted) setState(() => _isPreparingMedia = false);
+    }
     if (imageResult != null) {
       final file = File(imageResult.path);
 
       // 즉시 화면에 보여주기 위한 임시 메시지 생성 (Optimistic UI)
       final tempMessage = Message.image(
-        id: 'temp-${file.path.hashCode}',
+        id: 'temp-${DateTime.now().microsecondsSinceEpoch}',
         authorId: _user.id,
         source: file.path,
-        size: file.lengthSync(),
+        size: 0,
         createdAt: DateTime.now(),
         metadata: {'isLocal': true},
       );
 
-      setState(() {
-        _pendingMessages.add(tempMessage);
-        _updateDisplayMessages();
-      });
+      _pendingMessages.add(tempMessage);
+      _updateDisplayMessages();
+      // 압축/업로드 시작 전 임시 말풍선을 먼저 한 프레임 그리도록 양보
+      await Future.delayed(Duration.zero);
 
       // 실제 업로드 시작 (단일 파일을 리스트로 감싸서 전달)
       try {
@@ -329,7 +340,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         debugPrint('카메라 업로드 실패: $e');
       } finally {
         if (mounted) {
-          _pendingMessages.remove(tempMessage);
+          _pendingMessages.removeWhere((m) => m.id == tempMessage.id);
           _updateDisplayMessages();
         }
       }
@@ -339,7 +350,18 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   // 이미지 선택 및 전송
   void _handleImageSelection() async {
     final chatProvider = context.read<ChatProvider>();
-    final result = await ImagePicker().pickMultiImage(limit: 10);
+    if (mounted) {
+      setState(() {
+        _isPreparingMedia = true;
+        _preparingMediaLabel = '사진 불러오는 중...';
+      });
+    }
+    List<XFile> result = [];
+    try {
+      result = await ImagePicker().pickMultiImage(limit: 10);
+    } finally {
+      if (mounted) setState(() => _isPreparingMedia = false);
+    }
     if (result.isNotEmpty) {
       final files = result.map((res) => File(res.path)).toList();
 
@@ -348,7 +370,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         id: 'temp-${DateTime.now().microsecondsSinceEpoch}',
         authorId: _user.id,
         source: files.first.path,
-        size: files.first.lengthSync(),
+        size: 0,
         createdAt: DateTime.now(),
         metadata: {
           'isLocal': true,
@@ -359,6 +381,8 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
 
       _pendingMessages.add(tempMessage);
       _updateDisplayMessages();
+      // 압축/업로드 시작 전 임시 말풍선을 먼저 한 프레임 그리도록 양보
+      await Future.delayed(Duration.zero);
 
       // 실제 업로드 시작
       try {
@@ -413,67 +437,210 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   void _showAttachmentMenu() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: WHITE,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-        height: 150,
-        child: GridView.count(
-          crossAxisCount: 3,
-          mainAxisSpacing: 20,
-          children: [
-            _buildMenuIcon(
-              Icons.camera_alt,
-              '카메라',
-              const Color(0xFF4A90E2),
-              _handleCameraSend,
-            ),
-            _buildMenuIcon(
-              Icons.image,
-              '사진',
-              const Color(0xFF7ED321),
-              _handleImageSelection,
-            ),
-            _buildMenuIcon(
-              Icons.how_to_vote,
-              '투표',
-              const Color(0xFFF5A623),
-              _showPollCreateSheet,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final isDark = sheetContext.isDarkMode;
+        final sheetBg = isDark ? const Color(0xFF162138) : Colors.white;
+        final cardBg = isDark
+            ? const Color(0xFF0D1526)
+            : const Color(0xFFF4F6FA);
+        final ruleColor = isDark
+            ? const Color(0xFF24324F)
+            : const Color(0xFFE2E8F0);
+        final fg = isDark ? Colors.white : const Color(0xFF0D1526);
+        final muted = isDark
+            ? const Color(0xFF94A3B8)
+            : const Color(0xFF64748B);
+        final handleColor = isDark
+            ? const Color(0xFF334155)
+            : const Color(0xFFCBD5E1);
+        final bottomPad = MediaQuery.of(sheetContext).padding.bottom;
 
-  Widget _buildMenuIcon(
-    IconData icon,
-    String label,
-    Color color,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: () {
-        Navigator.pop(context);
-        onTap();
+        final camBg = isDark
+            ? const Color(0xFF3B82F6).withValues(alpha: 0.16)
+            : const Color(0xFFEEF4FF);
+        final camFg = isDark
+            ? const Color(0xFF93C5FD)
+            : const Color(0xFF2563EB);
+        final imgBg = isDark
+            ? const Color(0xFF22C55E).withValues(alpha: 0.16)
+            : const Color(0xFFEEF7F1);
+        final imgFg = isDark
+            ? const Color(0xFF86EFAC)
+            : const Color(0xFF1F7A4C);
+        final voteBg = isDark
+            ? const Color(0xFFE05A4E).withValues(alpha: 0.16)
+            : const Color(0xFFFDF2F1);
+        final voteFg = isDark
+            ? const Color(0xFFFCA5A5)
+            : const Color(0xFFC9473B);
+
+        Widget menuCard({
+          required IconData icon,
+          required Color iconBg,
+          required Color iconFg,
+          required String label,
+          required String hint,
+          required VoidCallback onTap,
+        }) {
+          return Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                onTap();
+              },
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(8, 16, 8, 14),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: ruleColor),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: iconBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(icon, color: iconFg, size: 22),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: fg,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Container(
+          decoration: BoxDecoration(
+            color: sheetBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.fromLTRB(20, 10, 20, bottomPad + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: handleColor,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '보내기',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.35,
+                            color: fg,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '사진을 찍거나 투표를 열어보세요',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(sheetContext),
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  menuCard(
+                    icon: Icons.camera_alt_outlined,
+                    iconBg: camBg,
+                    iconFg: camFg,
+                    label: '카메라',
+                    hint: '바로 촬영',
+                    onTap: _handleCameraSend,
+                  ),
+                  const SizedBox(width: 10),
+                  menuCard(
+                    icon: Icons.image_outlined,
+                    iconBg: imgBg,
+                    iconFg: imgFg,
+                    label: '사진',
+                    hint: '앨범 선택',
+                    onTap: _handleImageSelection,
+                  ),
+                  const SizedBox(width: 10),
+                  menuCard(
+                    icon: Icons.how_to_vote_outlined,
+                    iconBg: voteBg,
+                    iconFg: voteFg,
+                    label: '투표',
+                    hint: '의견 모으기',
+                    onTap: _showPollCreateSheet,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
       },
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: Icon(icon, color: WHITE, size: 28),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: GRAYSCALE_LABEL_700),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1178,14 +1345,14 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                                                       ),
                                                 borderRadius: BorderRadius.only(
                                                   topLeft:
-                                                      const Radius.circular(18),
+                                                      const Radius.circular(15),
                                                   topRight:
-                                                      const Radius.circular(18),
+                                                      const Radius.circular(15),
                                                   bottomLeft: Radius.circular(
-                                                    isSentByMe ? 18 : 5,
+                                                    isSentByMe ? 15 : 4,
                                                   ),
                                                   bottomRight: Radius.circular(
-                                                    isSentByMe ? 5 : 18,
+                                                    isSentByMe ? 4 : 15,
                                                   ),
                                                 ),
                                                 boxShadow: [
@@ -1248,6 +1415,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                                 message: message,
                                 index: index,
                                 showTime: false,
+                                padding: EdgeInsets.zero,
                                 sentBackgroundColor: Colors.transparent,
                                 receivedBackgroundColor: Colors.transparent,
                                 sentTextStyle: const TextStyle(
@@ -1334,6 +1502,46 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (_isPreparingMedia)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.cardColor,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: context.borderColor),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: accentColor,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          _preparingMediaLabel,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: context.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             if (topWidget != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
@@ -1492,11 +1700,41 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
-                  color: BLACK.withValues(alpha: 0.30),
+                  color: BLACK.withValues(alpha: 0.36),
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Center(
-                  child: CircularProgressIndicator(color: WHITE),
+                alignment: Alignment.center,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: BLACK.withValues(alpha: 0.56),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.8,
+                          color: WHITE,
+                        ),
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        '전송 중',
+                        style: TextStyle(
+                          color: WHITE,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
