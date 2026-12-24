@@ -7,7 +7,10 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/meetup_model.dart';
 import 'package:lockerroom/model/post_model.dart';
 import 'package:lockerroom/widgets/attendance_feed_card.dart';
+import 'package:lockerroom/widgets/daily_cheer_card.dart';
 import 'package:lockerroom/widgets/daily_poll_card_widget.dart';
+import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
+import 'package:lockerroom/page/seat_view/seat_view_feed_page.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:lockerroom/widgets/feed_share_sheet.dart';
@@ -42,7 +45,7 @@ class _FeedPageState extends State<FeedPage> {
   VoidCallback? _blockListener;
   String _selectedFilter = '전체';
   bool _showSavedOnly = false;
-  final List<String> _filters = ['전체', '인기글', '직관모임', '사진·영상'];
+  final List<String> _filters = ['전체', '인기글', '직관모임', '좌석시야', '사진·영상'];
 
   @override
   void initState() {
@@ -106,13 +109,24 @@ class _FeedPageState extends State<FeedPage> {
         automaticallyImplyLeading: false,
         titleSpacing: 20,
         title: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Image.asset(context.appLogoAsset, height: 30, fit: BoxFit.contain),
-            const SizedBox(width: 8),
+            Text(
+              'ilu',
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+                color: context.textPrimary,
+                letterSpacing: -0.7,
+              ),
+            ),
+            const SizedBox(width: 5),
             Text(
               '라운지',
               style: TextStyle(
-                fontSize: 20,
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: context.textPrimary,
                 letterSpacing: -0.5,
@@ -192,10 +206,9 @@ class _FeedPageState extends State<FeedPage> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: LiquidGlassSegmentBar(
               labels: _filters,
-              selectedIndex: _filters.indexOf(_selectedFilter).clamp(
-                0,
-                _filters.length - 1,
-              ),
+              selectedIndex: _filters
+                  .indexOf(_selectedFilter)
+                  .clamp(0, _filters.length - 1),
               onChanged: (i) => setState(() => _selectedFilter = _filters[i]),
             ),
           ),
@@ -310,62 +323,95 @@ class _FeedPageState extends State<FeedPage> {
             },
           ),
           Expanded(
-            child: Consumer2<FeedProvider, ProfileProvider>(
-              builder: (context, feedProvider, profileProvider, child) {
-                final allPosts = _applyCategoryFilter(
-                  feedProvider.filteredPosts,
-                );
+            child: _selectedFilter == '좌석시야'
+                ? SeatViewFeedPage(
+                    embedded: true,
+                    initialStadium: context
+                        .watch<TeamProvider>()
+                        .selectedTeam
+                        ?.stadium,
+                  )
+                : Consumer2<FeedProvider, ProfileProvider>(
+                    builder: (context, feedProvider, profileProvider, child) {
+                      final allPosts = _applyCategoryFilter(
+                        feedProvider.filteredPosts,
+                      );
 
-                // 화면에 보이기 전에 상위 작성자 프로필을 미리 구독해 스크롤 깜빡임 방지
-                if (allPosts.isNotEmpty) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!mounted) return;
-                    final prof = context.read<ProfileProvider>();
-                    for (final p in allPosts.take(25)) {
-                      prof.subscribeUserProfile(p.userId);
-                    }
-                  });
-                }
+                      // 화면에 보이기 전에 상위 작성자 프로필을 미리 구독해 스크롤 깜빡임 방지
+                      if (allPosts.isNotEmpty) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!mounted) return;
+                          final prof = context.read<ProfileProvider>();
+                          for (final p in allPosts.take(25)) {
+                            prof.subscribeUserProfile(p.userId);
+                          }
+                        });
+                      }
 
-                if (allPosts.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          CupertinoIcons.chat_bubble_2,
-                          size: 42,
-                          color: GRAYSCALE_LABEL_400,
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          '해당 카테고리에 게시물이 없습니다',
-                          style: TextStyle(
-                            color: GRAYSCALE_LABEL_500,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                      if (allPosts.isEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                CupertinoIcons.chat_bubble_2,
+                                size: 42,
+                                color: GRAYSCALE_LABEL_400,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                '해당 카테고리에 게시물이 없습니다',
+                                style: TextStyle(
+                                  color: GRAYSCALE_LABEL_500,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
+                        );
+                      }
 
-                return ListView.builder(
-                  padding: const EdgeInsets.only(top: 4, bottom: 104),
-                  itemCount: allPosts.length + 1,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return const DailyPollCardWidget();
-                    }
-                    return PostWidget(
-                      post: allPosts[index - 1],
-                      feedProvider: feedProvider,
-                    );
-                  },
-                );
-              },
-            ),
+                      return ListView.builder(
+                        padding: const EdgeInsets.only(top: 4, bottom: 104),
+                        itemCount: allPosts.length + 1,
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            final selectedTeam = context
+                                .watch<TeamProvider>()
+                                .selectedTeam;
+                            return Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                DailyCheerCard(
+                                  teamName: selectedTeam?.symplename ?? 'ILU',
+                                  teamColor:
+                                      selectedTeam?.color ??
+                                      const Color(0xFF131D36),
+                                  onOpenInningFilm: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            BaseballFourCutStudioPage(
+                                              initialTeam: selectedTeam,
+                                            ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                const DailyPollCardWidget(),
+                              ],
+                            );
+                          }
+                          return PostWidget(
+                            post: allPosts[index - 1],
+                            feedProvider: feedProvider,
+                          );
+                        },
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -990,7 +1036,10 @@ class _PostWidgetState extends State<PostWidget> {
                       behavior: HitTestBehavior.opaque,
                       onTap: () async {
                         if (currentUserId == null) {
-                          LiquidGlassToast.show(context, '로그인 후 게시물을 저장할 수 있습니다.');
+                          LiquidGlassToast.show(
+                            context,
+                            '로그인 후 게시물을 저장할 수 있습니다.',
+                          );
                           return;
                         }
                         try {
@@ -1000,7 +1049,11 @@ class _PostWidgetState extends State<PostWidget> {
                                 userId: currentUserId,
                               );
                           if (!context.mounted) return;
-                          LiquidGlassToast.show(context, nowSaved ? '저장함에 게시물을 담았어요!' : '저장에서 해제되었습니다.', duration: const Duration(milliseconds: 1400));
+                          LiquidGlassToast.show(
+                            context,
+                            nowSaved ? '저장함에 게시물을 담았어요!' : '저장에서 해제되었습니다.',
+                            duration: const Duration(milliseconds: 1400),
+                          );
                         } catch (e) {
                           if (!context.mounted) return;
                           LiquidGlassToast.show(context, '저장 처리 실패: $e');
@@ -1110,7 +1163,12 @@ class _PostWidgetState extends State<PostWidget> {
                         content: '게시물을 삭제 하시겠습니까?',
                         onConfirm: () async {
                           await widget.feedProvider.deletePost(widget.post);
-                          LiquidGlassToast.show(context, '게시물을 삭제했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
+                          LiquidGlassToast.show(
+                            context,
+                            '게시물을 삭제했습니다',
+                            type: LiquidGlassToastType.success,
+                            duration: Duration(seconds: 2),
+                          );
                         },
                       ),
                     );
@@ -1148,7 +1206,12 @@ class _PostWidgetState extends State<PostWidget> {
                   onTap: () {
                     final reporter = FirebaseAuth.instance.currentUser;
                     if (reporter == null) {
-                      LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
+                      LiquidGlassToast.show(
+                        context,
+                        '로그인이 필요합니다',
+                        type: LiquidGlassToastType.error,
+                        duration: Duration(seconds: 2),
+                      );
                       return;
                     }
                     Navigator.pop(context); // 바텀시트 닫기
@@ -1386,7 +1449,12 @@ class _PostWidgetState extends State<PostWidget> {
                             final user = FirebaseAuth.instance.currentUser;
                             if (user == null) {
                               Navigator.pop(context);
-                              LiquidGlassToast.show(context, '로그인이 필요합니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
+                              LiquidGlassToast.show(
+                                context,
+                                '로그인이 필요합니다',
+                                type: LiquidGlassToastType.error,
+                                duration: Duration(seconds: 2),
+                              );
                               return;
                             }
 
@@ -1399,10 +1467,20 @@ class _PostWidgetState extends State<PostWidget> {
 
                             if (!mounted) return;
                             Navigator.pop(context);
-                            LiquidGlassToast.show(context, '신고가 접수되었습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
+                            LiquidGlassToast.show(
+                              context,
+                              '신고가 접수되었습니다',
+                              type: LiquidGlassToastType.success,
+                              duration: Duration(seconds: 2),
+                            );
                           } catch (e) {
                             Navigator.pop(context);
-                            LiquidGlassToast.show(context, '신고 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
+                            LiquidGlassToast.show(
+                              context,
+                              '신고 중 오류가 발생했습니다',
+                              type: LiquidGlassToastType.error,
+                              duration: Duration(seconds: 2),
+                            );
                           }
                         },
                         child: Container(
@@ -1556,7 +1634,12 @@ class _PostWidgetState extends State<PostWidget> {
                           );
                           Future.delayed(Duration.zero, () {
                             Navigator.pop(bottomSheetContext);
-                            LiquidGlassToast.show(bottomSheetContext, '${userNickName}님을 차단했습니다', type: LiquidGlassToastType.success, duration: Duration(seconds: 2));
+                            LiquidGlassToast.show(
+                              bottomSheetContext,
+                              '${userNickName}님을 차단했습니다',
+                              type: LiquidGlassToastType.success,
+                              duration: Duration(seconds: 2),
+                            );
                           });
                           if (!mounted) return;
                         } catch (e) {
@@ -1564,7 +1647,12 @@ class _PostWidgetState extends State<PostWidget> {
                             Navigator.pop(bottomSheetContext);
                           });
                           if (!mounted) return;
-                          LiquidGlassToast.show(bottomSheetContext, '차단 중 오류가 발생했습니다', type: LiquidGlassToastType.error, duration: Duration(seconds: 2));
+                          LiquidGlassToast.show(
+                            bottomSheetContext,
+                            '차단 중 오류가 발생했습니다',
+                            type: LiquidGlassToastType.error,
+                            duration: Duration(seconds: 2),
+                          );
                         }
                       },
                       child: Container(

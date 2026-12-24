@@ -155,12 +155,14 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
       backgroundColor: context.bgColor,
       appBar: AppBar(
         backgroundColor: context.bgColor,
-        title: Padding(
-          padding: const EdgeInsets.only(top: 10.0),
-          child: Column(
-            children: [
-              Image.asset(context.appLogoAsset, height: 36),
-            ],
+        title: Text(
+          'ilu',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            fontStyle: FontStyle.italic,
+            color: context.textPrimary,
+            letterSpacing: -0.7,
           ),
         ),
         centerTitle: true,

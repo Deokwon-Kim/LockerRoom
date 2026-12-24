@@ -47,12 +47,13 @@ class IluWatermarkFooter extends StatelessWidget {
             ),
           ),
           const Text(
-            'ILU',
+            'ilu',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: FontWeight.w900,
+              fontStyle: FontStyle.italic,
               color: Color(0xFF94A3B8),
-              letterSpacing: 1.0,
+              letterSpacing: -0.4,
             ),
           ),
         ],
@@ -69,6 +70,7 @@ Future<void> showIluWatermarkShareSheet({
   String? watermarkSubtitle,
 }) async {
   final screenshotController = ScreenshotController();
+  final contentOnlyController = ScreenshotController();
   bool isBusy = false;
 
   await showModalBottomSheet<void>(
@@ -81,8 +83,11 @@ Future<void> showIluWatermarkShareSheet({
     builder: (sheetCtx) {
       return StatefulBuilder(
         builder: (ctx, setSheetState) {
-          Future<String?> captureToFile() async {
-            final bytes = await screenshotController.capture(pixelRatio: 2.5);
+          Future<String?> captureToFile({bool includeWatermark = true}) async {
+            final ctrl = includeWatermark
+                ? screenshotController
+                : contentOnlyController;
+            final bytes = await ctrl.capture(pixelRatio: 2.5);
             if (bytes == null) return null;
             final dir = await getTemporaryDirectory();
             final path =
@@ -130,7 +135,10 @@ Future<void> showIluWatermarkShareSheet({
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              shareContent,
+                              Screenshot(
+                                controller: contentOnlyController,
+                                child: shareContent,
+                              ),
                               IluWatermarkFooter(subtitle: watermarkSubtitle),
                             ],
                           ),
@@ -150,7 +158,9 @@ Future<void> showIluWatermarkShareSheet({
                                 : () async {
                                     setSheetState(() => isBusy = true);
                                     try {
-                                      final path = await captureToFile();
+                                      final path = await captureToFile(
+                                        includeWatermark: false,
+                                      );
                                       if (path != null) {
                                         await Gal.putImage(path);
                                         if (ctx.mounted) {

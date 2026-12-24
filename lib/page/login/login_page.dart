@@ -12,7 +12,8 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends State<LoginPage>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
@@ -20,15 +21,45 @@ class _LoginPageState extends State<LoginPage> {
   bool _obscurePassword = true;
   bool _isLoading = false;
 
+  late final AnimationController _introCtrl;
+  late final Animation<double> _logoFade;
+  late final Animation<Offset> _logoSlide;
+  late final Animation<double> _logoScale;
+
   @override
   void initState() {
     super.initState();
     _emailController.addListener(_checkFields);
     _passwordController.addListener(_checkFields);
+    _introCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 780),
+    );
+    _logoFade = CurvedAnimation(
+      parent: _introCtrl,
+      curve: const Interval(0.0, 0.72, curve: Curves.easeOut),
+    );
+    _logoSlide = Tween<Offset>(
+      begin: const Offset(0, 0.14),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _introCtrl,
+        curve: const Interval(0.0, 0.80, curve: Curves.easeOutCubic),
+      ),
+    );
+    _logoScale = Tween<double>(begin: 0.92, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _introCtrl,
+        curve: const Interval(0.0, 0.80, curve: Curves.easeOutCubic),
+      ),
+    );
+    _introCtrl.forward();
   }
 
   @override
   void dispose() {
+    _introCtrl.dispose();
     _emailController.removeListener(_checkFields);
     _passwordController.removeListener(_checkFields);
     _emailController.dispose();
@@ -147,10 +178,19 @@ class _LoginPageState extends State<LoginPage> {
                     children: [
                       const SizedBox(height: 8),
                       Center(
-                        child: Image.asset(
-                          context.appLogoAsset,
-                          height: 112,
-                          fit: BoxFit.contain,
+                        child: FadeTransition(
+                          opacity: _logoFade,
+                          child: SlideTransition(
+                            position: _logoSlide,
+                            child: ScaleTransition(
+                              scale: _logoScale,
+                              child: Image.asset(
+                                'assets/images/applogo/ilu_logo_transparent.png',
+                                height: 118,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 18),

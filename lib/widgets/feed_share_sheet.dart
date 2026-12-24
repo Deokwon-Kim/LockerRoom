@@ -356,11 +356,13 @@ class _FeedShareSheetState extends State<_FeedShareSheet> {
               ),
               const SizedBox(width: 5),
               const Text(
-                'made with iLU',
+                'made with ilu',
                 style: TextStyle(
                   color: Color(0xFF64748B),
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
+                  fontStyle: FontStyle.italic,
+                  letterSpacing: -0.2,
                 ),
               ),
             ],

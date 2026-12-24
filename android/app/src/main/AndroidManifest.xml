@@ -80,14 +80,17 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Firebase Cloud Messaging 기본 알림 채널 -->
+        <!-- Firebase Cloud Messaging 기본 알림 아이콘 및 채널 -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="daily_channel_id" />
         <!-- Google Mobile Ads (테스트 App ID - 출시 전 실제 ID로 교체) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-8235857562123383~1129545844" />
         <service
             android:name="com.pravera.flutter_foreground_task.services.ForegroundService"
             android:foregroundServiceType="location"

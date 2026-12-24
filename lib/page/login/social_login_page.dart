@@ -16,8 +16,78 @@ class SocialLoginPage extends StatefulWidget {
   State<SocialLoginPage> createState() => _SocialLoginPageState();
 }
 
-class _SocialLoginPageState extends State<SocialLoginPage> {
+class _SocialLoginPageState extends State<SocialLoginPage>
+    with SingleTickerProviderStateMixin {
   bool _isLoading = false;
+  late final AnimationController _introCtrl;
+  late final Animation<double> _logoFade;
+  late final Animation<Offset> _logoSlide;
+  late final Animation<double> _logoScale;
+  late final Animation<double> _subFade;
+  late final Animation<Offset> _subSlide;
+  late final Animation<double> _btnFade;
+  late final Animation<Offset> _btnSlide;
+
+  @override
+  void initState() {
+    super.initState();
+    _introCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    _logoFade = CurvedAnimation(
+      parent: _introCtrl,
+      curve: const Interval(0.0, 0.52, curve: Curves.easeOut),
+    );
+    _logoSlide = Tween<Offset>(
+      begin: const Offset(0, 0.18),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _introCtrl,
+        curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
+      ),
+    );
+    _logoScale = Tween<double>(begin: 0.92, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _introCtrl,
+        curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
+      ),
+    );
+    _subFade = CurvedAnimation(
+      parent: _introCtrl,
+      curve: const Interval(0.20, 0.70, curve: Curves.easeOut),
+    );
+    _subSlide = Tween<Offset>(
+      begin: const Offset(0, 0.30),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _introCtrl,
+        curve: const Interval(0.20, 0.72, curve: Curves.easeOutCubic),
+      ),
+    );
+    _btnFade = CurvedAnimation(
+      parent: _introCtrl,
+      curve: const Interval(0.36, 1.0, curve: Curves.easeOut),
+    );
+    _btnSlide = Tween<Offset>(
+      begin: const Offset(0, 0.08),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _introCtrl,
+        curve: const Interval(0.36, 1.0, curve: Curves.easeOutCubic),
+      ),
+    );
+    _introCtrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _introCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _handleSocialLogin({
     required String method,
@@ -74,22 +144,44 @@ class _SocialLoginPageState extends State<SocialLoginPage> {
                       child: Column(
                         children: [
                           const Spacer(flex: 2),
-                          Image.asset(
-                            context.appLogoAsset,
-                            height: 175,
-                            fit: BoxFit.contain,
+                          FadeTransition(
+                            opacity: _logoFade,
+                            child: SlideTransition(
+                              position: _logoSlide,
+                              child: ScaleTransition(
+                                scale: _logoScale,
+                                child: Image.asset(
+                                  'assets/images/applogo/ilu_logo_transparent.png',
+                                  height: 170,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 18),
-                          const Text(
-                            '1루부터 시작하는 야구 일상',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: GRAYSCALE_LABEL_700,
-                              letterSpacing: -0.3,
+                          const SizedBox(height: 14),
+                          FadeTransition(
+                            opacity: _subFade,
+                            child: SlideTransition(
+                              position: _subSlide,
+                              child: const Text(
+                                '1루부터 시작하는 야구 일상',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: GRAYSCALE_LABEL_700,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
                             ),
                           ),
                           const Spacer(flex: 3),
+                          FadeTransition(
+                            opacity: _btnFade,
+                            child: SlideTransition(
+                              position: _btnSlide,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
                           if (Platform.isIOS) ...[
                             _SocialLoginButton(
                               backgroundColor: BLACK,
@@ -199,6 +291,10 @@ class _SocialLoginPageState extends State<SocialLoginPage> {
                             },
                           ),
                           const SizedBox(height: 8),
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),

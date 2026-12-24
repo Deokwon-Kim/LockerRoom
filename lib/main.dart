@@ -20,6 +20,7 @@ import 'package:lockerroom/page/legal/terms_of_service_page.dart';
 import 'package:lockerroom/page/login/signup_page.dart';
 import 'package:lockerroom/page/login/social_login_page.dart';
 import 'package:lockerroom/page/onboarding/onboarding_page.dart';
+import 'package:lockerroom/page/splash/ilu_splash_screen.dart';
 import 'package:lockerroom/page/login/social_profile_setting_page.dart';
 import 'package:lockerroom/page/my_post/likedPosts_page.dart';
 import 'package:lockerroom/page/notice/notice_list_page.dart';
@@ -308,7 +309,7 @@ class _MyAppState extends State<MyApp> {
           ),
         ],
         supportedLocales: const [Locale('ko', 'KR'), Locale('en', 'US')],
-        home: const AuthWrapper(),
+        home: const IluSplashGate(child: AuthWrapper()),
         routes: {
           // 한국어 라우트 (기존 코드 호환성 및 한글 호출용)
           '회원가입': (context) => const SignupPage(),
@@ -375,8 +376,6 @@ class AuthWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedColor =
-        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (BuildContext context, AsyncSnapshot<User?> snapshot) {
@@ -415,7 +414,7 @@ class AuthWrapper extends StatelessWidget {
         }
 
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Center(child: CircularProgressIndicator(color: selectedColor));
+          return const IluSplashView(animated: false);
         } else if (snapshot.hasError) {
           return const Center(child: Text('에러가 발생하였습니다.'));
         } else if (snapshot.hasData) {
@@ -448,14 +447,10 @@ class AuthWrapper extends StatelessWidget {
                 .snapshots(),
             builder: (context, userSnap) {
               if (userSnap.connectionState == ConnectionState.waiting) {
-                return Center(
-                  child: CircularProgressIndicator(color: selectedColor),
-                );
+                return const IluSplashView(animated: false);
               }
               if (!userSnap.hasData || userSnap.data == null) {
-                return Center(
-                  child: CircularProgressIndicator(color: selectedColor),
-                );
+                return const IluSplashView(animated: false);
               }
               final data = userSnap.data?.data() ?? {};
 
@@ -572,7 +567,7 @@ class _OnboardingGateState extends State<_OnboardingGate> {
   @override
   Widget build(BuildContext context) {
     if (_hasSeen == null) {
-      return const Scaffold(body: SizedBox.shrink());
+      return const IluSplashView(animated: false);
     }
     if (_hasSeen == false) {
       return OnboardingPage(

@@ -33,7 +33,7 @@ class NotificationService {
     if (_isInitialized) return;
 
     const initSettingAndroid = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
+      '@drawable/ic_notification',
     );
 
     const initSettingIOS = DarwinInitializationSettings(

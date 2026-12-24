@@ -50,7 +50,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     ),
     _OnboardingSlideData(
       tag: 'inning film',
-      title: '우리 팀 프레임으로\n감성 네컷 완성',
+      title: '야구 감성 프레임으로\n나만의 네컷 완성',
       description: '사진 4장만 고르면 완성되는 네컷,\n보관하고 친구들에게 자랑해보세요',
       imageAsset: 'assets/onboarding/onboarding_2_fourcut.jpg',
     ),
@@ -88,8 +88,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     HapticFeedback.selectionClick();
     if (_currentIndex < _slides.length - 1) {
       _pageController.nextPage(
-        duration: const Duration(milliseconds: 340),
-        curve: Curves.easeOutCubic,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeInOutCubic,
       );
     } else {
       _finish();
@@ -138,11 +138,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'ILU',
+                      'ilu',
                       style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.6,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                        letterSpacing: -0.6,
                         color: accent,
                       ),
                     ),
@@ -273,8 +274,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         return GestureDetector(
                           onTap: () => _pageController.animateToPage(
                             i,
-                            duration: const Duration(milliseconds: 320),
-                            curve: Curves.easeOutCubic,
+                            duration: const Duration(milliseconds: 420),
+                            curve: Curves.easeInOutCubic,
                           ),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 240),
