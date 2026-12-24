@@ -104,14 +104,28 @@ class _TermsGatePageState extends State<TermsGatePage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'ILU 가입을 환영합니다!',
-                                    style: TextStyle(
-                                      fontSize: 21,
-                                      fontWeight: FontWeight.w700,
-                                      color: GRAYSCALE_LABEL_950,
-                                      letterSpacing: -0.4,
-                                    ),
+                                  Row(
+                                    children: [
+                                      Text(
+                                        'ilu',
+                                        style: TextStyle(
+                                          fontSize: 21,
+                                          fontWeight: FontWeight.bold,
+                                          color: GRAYSCALE_LABEL_950,
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                      ),
+                                      SizedBox(width: 5),
+                                      Text(
+                                        '가입을 환영합니다!',
+                                        style: TextStyle(
+                                          fontSize: 21,
+                                          fontWeight: FontWeight.w700,
+                                          color: GRAYSCALE_LABEL_950,
+                                          letterSpacing: -0.4,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   SizedBox(height: 6),
                                   Text(
@@ -129,7 +143,7 @@ class _TermsGatePageState extends State<TermsGatePage> {
                             ),
                             const SizedBox(width: 12),
                             Image.asset(
-                              context.appLogoAsset,
+                              'assets/images/applogo/ilu_logo_transparent.png',
                               height: 76,
                               fit: BoxFit.contain,
                             ),
@@ -142,9 +156,7 @@ class _TermsGatePageState extends State<TermsGatePage> {
                             color: WHITE,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: _allChecked
-                                  ? BUTTON
-                                  : GRAYSCALE_LABEL_200,
+                              color: _allChecked ? BUTTON : GRAYSCALE_LABEL_200,
                               width: _allChecked ? 1.5 : 1,
                             ),
                           ),
@@ -197,9 +209,8 @@ class _TermsGatePageState extends State<TermsGatePage> {
                             children: [
                               _buildCheckItem(
                                 value: agreeTerms,
-                                onToggle: () => setState(
-                                  () => agreeTerms = !agreeTerms,
-                                ),
+                                onToggle: () =>
+                                    setState(() => agreeTerms = !agreeTerms),
                                 title: '이용약관 동의',
                                 isRequired: true,
                                 route: 'terms',
@@ -213,12 +224,11 @@ class _TermsGatePageState extends State<TermsGatePage> {
                               ),
                               _buildCheckItem(
                                 value: agreePolicy,
-                                onToggle: () => setState(
-                                  () => agreePolicy = !agreePolicy,
-                                ),
+                                onToggle: () =>
+                                    setState(() => agreePolicy = !agreePolicy),
                                 title: '개인정보 처리방침 동의',
                                 isRequired: true,
-                                route: 'policy',
+                                route: 'privacy',
                               ),
                               const Divider(
                                 height: 1,

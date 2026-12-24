@@ -251,7 +251,7 @@ class _SignupPageState extends State<SignupPage> {
             children: [
               Center(
                 child: Image.asset(
-                  context.appLogoAsset,
+                  'assets/images/applogo/ilu_logo_transparent.png',
                   height: 92,
                   fit: BoxFit.contain,
                 ),
