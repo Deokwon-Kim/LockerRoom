@@ -35,6 +35,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_scan_provider.dart';
 import 'package:lockerroom/services/daily_routine_service.dart';
 import 'package:lockerroom/services/feature_announcement_service.dart';
+import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/utils/quiz_tier_utils.dart';
 import 'package:lockerroom/widgets/daily_poll_card_widget.dart';
@@ -134,15 +135,21 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     if (_hasCheckedFeatureDialog) return;
     _hasCheckedFeatureDialog = true;
 
-    final announcement = await FeatureAnnouncementService()
+    final announcementFuture = FeatureAnnouncementService()
         .fetchActiveAnnouncement();
-    if (!mounted || announcement == null) return;
 
-    // 스플래시가 완전히 끝난 뒤 홈 화면 진입 시점에 노출되도록 대기
+    // 스플래시가 완전히 끝난 뒤 홈 화면 진입 시점에 ATT 요청 및 공지 노출
     await IluSplashGate.waitUntilDone();
     if (!mounted) return;
     await Future.delayed(const Duration(milliseconds: 250));
     if (!mounted) return;
+
+    // iOS ATT 권한 요청 (공지 유무와 관계없이 foreground 확정 시점에 호출)
+    await RewardedAdService.instance.requestTrackingPermissionIfNeeded();
+    if (!mounted) return;
+
+    final announcement = await announcementFuture;
+    if (!mounted || announcement == null) return;
 
     await FeatureAnnouncementDialog.show(
       context,
