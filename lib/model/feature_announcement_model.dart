@@ -32,6 +32,7 @@ class FeatureAnnouncementItem {
   final String title;
   final String ctaLabel;
   final String ctaTarget;
+  final String bgColorKey;
   final List<FeatureMediaItem> mediaItems;
 
   const FeatureAnnouncementItem({
@@ -40,6 +41,7 @@ class FeatureAnnouncementItem {
     required this.title,
     this.ctaLabel = '',
     this.ctaTarget = '',
+    this.bgColorKey = '',
     required this.mediaItems,
   });
 
@@ -51,6 +53,7 @@ class FeatureAnnouncementItem {
       title: (map['title'] ?? '').toString(),
       ctaLabel: (map['ctaLabel'] ?? '').toString(),
       ctaTarget: (map['ctaTarget'] ?? '').toString(),
+      bgColorKey: (map['bgColorKey'] ?? '').toString(),
       mediaItems: rawMedia
           .whereType<Map<String, dynamic>>()
           .map(FeatureMediaItem.fromMap)
@@ -66,6 +69,7 @@ class FeatureAnnouncementItem {
       'title': title,
       'ctaLabel': ctaLabel,
       'ctaTarget': ctaTarget,
+      'bgColorKey': bgColorKey,
       'mediaItems': mediaItems.map((e) => e.toMap()).toList(),
     };
   }

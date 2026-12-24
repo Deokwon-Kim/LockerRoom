@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -36,14 +37,33 @@ class FeatureAnnouncementDialog extends StatefulWidget {
       } catch (_) {}
     }
     if (!context.mounted) return;
-    return showDialog<void>(
+    return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      builder: (_) => FeatureAnnouncementDialog(
+      barrierLabel: '공지 닫기',
+      barrierColor: const Color(0xFF090D18).withValues(alpha: 0.62),
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (_, __, ___) => FeatureAnnouncementDialog(
         announcement: announcement,
         currentVersion: resolvedVersion,
         onNavigate: onNavigate,
       ),
+      transitionBuilder: (_, anim, __, child) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.14),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
     );
   }
 
@@ -54,6 +74,7 @@ class FeatureAnnouncementDialog extends StatefulWidget {
 
 class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
   final PageController _pageController = PageController();
+  Timer? _autoSlideTimer;
   int _featureIndex = 0;
   int _mediaIndex = 0;
   bool _dontShowAgain = false;
@@ -67,7 +88,29 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
       widget.announcement.needsAppUpdate(widget.currentVersion);
 
   @override
+  void initState() {
+    super.initState();
+    _restartAutoSlide();
+  }
+
+  void _restartAutoSlide() {
+    _autoSlideTimer?.cancel();
+    final count = widget.announcement.features.length;
+    if (count <= 1 || _isOutdated) return;
+    _autoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_pageController.hasClients) return;
+      final next = (_mediaIndex + 1) % count;
+      _pageController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  @override
   void dispose() {
+    _autoSlideTimer?.cancel();
     _pageController.dispose();
     super.dispose();
   }
@@ -150,389 +193,423 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
       );
     }
 
-    final features = widget.announcement.features;
-    final currentMedia = _mediaItems.isNotEmpty
-        ? _mediaItems[_mediaIndex.clamp(0, _mediaItems.length - 1)]
-        : null;
+    // 기능 1개당 카드 1장으로 표시 (사진이 여러 장이면 시안처럼 2장 겹침 썸네일)
+    final slides = widget.announcement.features;
+    if (slides.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 400),
-        decoration: BoxDecoration(
-          color: context.cardColor,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: context.borderColor),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 12, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: accentColor.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            widget.announcement.badge,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: accentColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          widget.announcement.title,
+    const paletteMap = <String, ({
+      Color bg,
+      Color fg,
+      Color kicker,
+      Color sub,
+      Color border,
+      Color pillBg,
+      Color pillFg,
+      Color dotOn,
+      Color dotOff,
+    })>{
+      'green': (
+        bg: Color(0xFF1A3D2E),
+        fg: Colors.white,
+        kicker: Color(0xFFE5D38A),
+        sub: Color(0xFFD9E6DF),
+        border: Color(0x22FFFFFF),
+        pillBg: Color(0x55000000),
+        pillFg: Colors.white,
+        dotOn: Colors.white,
+        dotOff: Color(0x52FFFFFF),
+      ),
+      'navy': (
+        bg: Color(0xFF0D1526),
+        fg: Colors.white,
+        kicker: Color(0xFFE8655A),
+        sub: Color(0xFFC5CEE0),
+        border: Color(0x22FFFFFF),
+        pillBg: Color(0x29FFFFFF),
+        pillFg: Colors.white,
+        dotOn: Colors.white,
+        dotOff: Color(0x4DFFFFFF),
+      ),
+      'cream': (
+        bg: Color(0xFFF5F1E8),
+        fg: Color(0xFF16231C),
+        kicker: Color(0xFFC9473B),
+        sub: Color(0xFF47544D),
+        border: Color(0xFFE2DAC6),
+        pillBg: Color(0x1F16231C),
+        pillFg: Color(0xFF16231C),
+        dotOn: Color(0xFF16231C),
+        dotOff: Color(0x3816231C),
+      ),
+      'burgundy': (
+        bg: Color(0xFF5B1B2B),
+        fg: Colors.white,
+        kicker: Color(0xFFF2D07A),
+        sub: Color(0xFFE8CFD6),
+        border: Color(0x22FFFFFF),
+        pillBg: Color(0x44000000),
+        pillFg: Colors.white,
+        dotOn: Colors.white,
+        dotOff: Color(0x52FFFFFF),
+      ),
+      'slate': (
+        bg: Color(0xFF1E293B),
+        fg: Colors.white,
+        kicker: Color(0xFF93C5FD),
+        sub: Color(0xFFCBD5E1),
+        border: Color(0x22FFFFFF),
+        pillBg: Color(0x29FFFFFF),
+        pillFg: Colors.white,
+        dotOn: Colors.white,
+        dotOff: Color(0x4DFFFFFF),
+      ),
+    };
+    final palettes = [
+      paletteMap['green']!,
+      paletteMap['navy']!,
+      paletteMap['cream']!,
+    ];
+
+    final currentIdx = _mediaIndex.clamp(0, slides.length - 1);
+    final activeKey = slides[currentIdx].bgColorKey;
+    final activePalette =
+        paletteMap[activeKey] ?? palettes[currentIdx % palettes.length];
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Material(
+        color: Colors.transparent,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(14, 0, 14, bottomInset + 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 상단 조작 행: 좌측 그만 보기 / 우측 닫기
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        _dontShowAgain = true;
+                        _close();
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        child: Text(
+                          '그만 보기',
                           style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: context.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => _close(),
-                    style: IconButton.styleFrom(
-                      backgroundColor: context.surfaceAltColor,
-                      minimumSize: const Size(32, 32),
-                      padding: EdgeInsets.zero,
-                    ),
-                    icon: Icon(
-                      Icons.close,
-                      size: 18,
-                      color: context.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // 2. Multi-Feature Tabs (hidden when only 1 feature)
-            if (features.length > 1)
-              SizedBox(
-                height: 36,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: features.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 6),
-                  itemBuilder: (context, idx) {
-                    final item = features[idx];
-                    final isSelected = idx == _featureIndex;
-                    return GestureDetector(
-                      onTap: () => _selectFeature(idx),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? accentColor
-                              : context.surfaceAltColor,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Center(
-                          child: Text(
-                            '${item.tabLabel} (${item.mediaItems.length})',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: isSelected
-                                  ? selectedTextColor
-                                  : context.textSecondary,
-                            ),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFD9DEE8),
                           ),
                         ),
                       ),
-                    );
-                  },
+                    ),
+                    GestureDetector(
+                      onTap: () => _close(),
+                      behavior: HitTestBehavior.opaque,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        child: Text(
+                          '닫기',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              // 하단 플로팅 스와이프 카드
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: SizedBox(
+                  height: 248,
+                  child: Stack(
+                    children: [
+                      PageView.builder(
+                        controller: _pageController,
+                        itemCount: slides.length,
+                        onPageChanged: (i) {
+                          setState(() {
+                            _mediaIndex = i;
+                          });
+                          _restartAutoSlide();
+                        },
+                        itemBuilder: (context, i) {
+                          final f = slides[i];
+                          final mediaList = f.mediaItems;
+                          final frontMedia = mediaList.isNotEmpty
+                              ? mediaList[0]
+                              : null;
+                          final backMedia = mediaList.length > 1
+                              ? mediaList[1]
+                              : null;
+                          final extraCount = mediaList.length > 2
+                              ? mediaList.length - 2
+                              : 0;
+                          final pal =
+                              paletteMap[f.bgColorKey] ??
+                              palettes[i % palettes.length];
+                          final kickerText = (widget.announcement.features.length > 1 &&
+                                  f.tabLabel.trim().isNotEmpty)
+                              ? f.tabLabel.trim()
+                              : (widget.announcement.badge.trim().isNotEmpty
+                                  ? widget.announcement.badge.trim()
+                                  : 'UPDATE');
+                          final subtitle =
+                              (frontMedia?.caption.trim().isNotEmpty ?? false)
+                              ? frontMedia!.caption.trim()
+                              : widget.announcement.title.trim();
 
-            if (features.length > 1) const SizedBox(height: 12),
-
-            // 3. Media Carousel (Image + Video horizontal swipe)
-            AspectRatio(
-              aspectRatio: 1,
-              child: Stack(
-                children: [
-                  Container(
-                    color: Colors.black,
-                    child: PageView.builder(
-                      key: ValueKey(
-                        'feature_${_featureIndex}_${_currentFeature.id}',
-                      ),
-                      controller: _pageController,
-                      itemCount: _mediaItems.length,
-                      onPageChanged: (idx) => setState(() => _mediaIndex = idx),
-                      itemBuilder: (context, idx) {
-                        final media = _mediaItems[idx];
-                        if (media.isVideo) {
-                          return _AnnouncementVideoSlide(
-                            url: media.url,
-                            isActive: idx == _mediaIndex,
-                            accentColor: accentColor,
+                          return GestureDetector(
+                            onTap: () => _close(ctaTarget: f.ctaTarget),
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(20, 22, 16, 18),
+                              decoration: BoxDecoration(
+                                color: pal.bg,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(color: pal.border),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          kickerText.toUpperCase(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.9,
+                                            color: pal.kicker,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          f.title,
+                                          maxLines: 3,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 18.5,
+                                            fontWeight: FontWeight.w900,
+                                            height: 1.26,
+                                            letterSpacing: -0.4,
+                                            color: pal.fg,
+                                          ),
+                                        ),
+                                        if (subtitle.isNotEmpty) ...[
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            subtitle,
+                                            maxLines: 4,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              height: 1.42,
+                                              fontWeight: FontWeight.w500,
+                                              color: pal.sub,
+                                            ),
+                                          ),
+                                        ],
+                                        if (slides.length > 1) ...[
+                                          const SizedBox(height: 14),
+                                          Row(
+                                            children: List.generate(
+                                              slides.length,
+                                              (dIdx) => AnimatedContainer(
+                                                duration: const Duration(
+                                                  milliseconds: 180,
+                                                ),
+                                                margin: const EdgeInsets.only(
+                                                  right: 5,
+                                                ),
+                                                height: 4,
+                                                width: dIdx == i ? 16 : 5,
+                                                decoration: BoxDecoration(
+                                                  color: dIdx == i
+                                                      ? pal.dotOn
+                                                      : pal.dotOff,
+                                                  borderRadius:
+                                                      BorderRadius.circular(99),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  if (frontMedia != null &&
+                                      frontMedia.url.isNotEmpty) ...[
+                                    const SizedBox(width: 10),
+                                    SizedBox(
+                                      width: 106,
+                                      height: 148,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          if (backMedia != null &&
+                                              backMedia.url.isNotEmpty)
+                                            Positioned(
+                                              right: -2,
+                                              top: 8,
+                                              child: Transform.rotate(
+                                                angle: 0.14,
+                                                child: _buildSlideMediaTile(
+                                                  backMedia,
+                                                  width: 72,
+                                                  height: 108,
+                                                  palPillBg: pal.pillBg,
+                                                  palSub: pal.sub,
+                                                ),
+                                              ),
+                                            ),
+                                          Positioned(
+                                            left: backMedia != null ? 0 : null,
+                                            top: 14,
+                                            child: Transform.rotate(
+                                              angle: -0.09,
+                                              child: _buildSlideMediaTile(
+                                                frontMedia,
+                                                width: backMedia != null ? 78 : 92,
+                                                height: backMedia != null ? 116 : 134,
+                                                palPillBg: pal.pillBg,
+                                                palSub: pal.sub,
+                                              ),
+                                            ),
+                                          ),
+                                          if (extraCount > 0)
+                                            Positioned(
+                                              right: 0,
+                                              bottom: 6,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2.5,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFF0D1526)
+                                                      .withValues(alpha: 0.85),
+                                                  borderRadius:
+                                                      BorderRadius.circular(999),
+                                                ),
+                                                child: Text(
+                                                  '+$extraCount',
+                                                  style: const TextStyle(
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           );
-                        }
-                        return CachedNetworkImage(
-                          imageUrl: media.url,
-                          fit: BoxFit.contain,
-                          placeholder: (_, _) => Center(
-                            child: CircularProgressIndicator(
-                              color: accentColor,
+                        },
+                      ),
+                      if (slides.length > 1)
+                        Positioned(
+                          top: 14,
+                          right: 14,
+                          child: IgnorePointer(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: activePalette.pillBg,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: activePalette.border),
+                              ),
+                              child: Text(
+                                '${currentIdx + 1} | ${slides.length}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: activePalette.pillFg,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                             ),
                           ),
-                          errorWidget: (_, _, _) => const Center(
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              color: Colors.white54,
-                              size: 40,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  // Top-left media type badge
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            (currentMedia?.isVideo ?? false)
-                                ? Icons.videocam_rounded
-                                : Icons.photo_rounded,
-                            size: 13,
-                            color: WHITE,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            (currentMedia?.isVideo ?? false) ? '동영상' : '사진',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: WHITE,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Top-right counter badge
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        '${_mediaIndex + 1} / ${_mediaItems.length}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: WHITE,
                         ),
-                      ),
-                    ),
+                    ],
                   ),
-                  if (_mediaItems.length > 1 || features.length > 1) ...[
-                    Positioned(
-                      left: 8,
-                      top: 0,
-                      bottom: 0,
-                      child: Center(
-                        child: _CarouselArrowButton(
-                          icon: Icons.chevron_left,
-                          onTap: _goPrev,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      right: 8,
-                      top: 0,
-                      bottom: 0,
-                      child: Center(
-                        child: _CarouselArrowButton(
-                          icon: Icons.chevron_right,
-                          onTap: _goNext,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
-            ),
-
-            // 4. Feature Subtitle, Caption & Dots
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: Column(
-                children: [
-                  if (_currentFeature.title.isNotEmpty &&
-                      _currentFeature.title != widget.announcement.title) ...[
-                    _buildKeepAllCenteredText(
-                      _currentFeature.title,
-                      TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        height: 1.4,
-                        color: context.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                  ],
-                  if (currentMedia != null && currentMedia.caption.isNotEmpty)
-                    _buildKeepAllCenteredText(
-                      currentMedia.caption,
-                      TextStyle(
-                        fontSize: 12.5,
-                        height: 1.45,
-                        color: context.textSecondary,
-                      ),
-                    ),
-                  if (_mediaItems.length > 1) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(_mediaItems.length, (i) {
-                        final active = i == _mediaIndex;
-                        return GestureDetector(
-                          onTap: () => _pageController.animateToPage(
-                            i,
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOut,
-                          ),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            width: active ? 18 : 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: active ? accentColor : context.borderColor,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-
-            // 5. Footer Actions
-            Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 16, 14),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: context.borderColor)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () =>
-                        setState(() => _dontShowAgain = !_dontShowAgain),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 4,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: Checkbox(
-                              value: _dontShowAgain,
-                              activeColor: accentColor,
-                              onChanged: (v) =>
-                                  setState(() => _dontShowAgain = v ?? false),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '다시 보지 않기',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: context.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  ElevatedButton(
-                    onPressed: () =>
-                        _close(ctaTarget: _currentFeature.ctaTarget),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: accentColor,
-                      foregroundColor: selectedTextColor,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(
-                      _currentFeature.ctaLabel.isNotEmpty
-                          ? _currentFeature.ctaLabel
-                          : '확인',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSlideMediaTile(
+    FeatureMediaItem item, {
+    required double width,
+    required double height,
+    required Color palPillBg,
+    required Color palSub,
+  }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(7),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.30),
+            blurRadius: 14,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: item.isVideo
+          ? const ColoredBox(
+              color: Color(0xFF1E293B),
+              child: Center(
+                child: Icon(
+                  Icons.play_circle_fill_rounded,
+                  color: Colors.white,
+                  size: 30,
+                ),
+              ),
+            )
+          : CachedNetworkImage(
+              imageUrl: item.url,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => ColoredBox(color: palPillBg),
+              errorWidget: (_, _, _) => ColoredBox(
+                color: palPillBg,
+                child: Icon(Icons.image_outlined, color: palSub),
+              ),
+            ),
     );
   }
 

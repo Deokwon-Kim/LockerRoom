@@ -28,37 +28,40 @@ class NewsCategoryBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     final Color fg;
     final Color bg;
-    final Color border;
     switch (category) {
       case NewsCategory.game:
-        fg = const Color(0xFF1D4ED8);
-        bg = const Color(0xFFEFF6FF);
-        border = const Color(0xFFBFDBFE);
+        fg = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF1E3A5F);
+        bg = isDark
+            ? const Color(0xFF94A3B8).withValues(alpha: 0.16)
+            : const Color(0xFF1E3A5F).withValues(alpha: 0.09);
       case NewsCategory.transfer:
-        fg = const Color(0xFFBE123C);
-        bg = const Color(0xFFFFF1F2);
-        border = const Color(0xFFFECDD3);
+        fg = isDark ? const Color(0xFFE05A4E) : const Color(0xFFC9473B);
+        bg = isDark
+            ? const Color(0xFFE05A4E).withValues(alpha: 0.16)
+            : const Color(0xFFFDF2F1);
       case NewsCategory.player:
       case NewsCategory.all:
-        fg = const Color(0xFFB45309);
-        bg = const Color(0xFFFFFBEB);
-        border = const Color(0xFFFDE68A);
+        fg = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
+        bg = isDark
+            ? const Color(0xFF94A3B8).withValues(alpha: 0.14)
+            : const Color(0xFFF1F5F9);
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: border, width: 0.8),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         category.label,
         style: TextStyle(
-          fontSize: 10.5,
+          fontSize: 9.5,
           fontWeight: FontWeight.w800,
+          letterSpacing: 0.1,
           color: fg,
           height: 1.1,
         ),
@@ -105,6 +108,14 @@ class _TeamNewsSectionState extends State<TeamNewsSection> {
   Widget build(BuildContext context) {
     final team = widget.selectedTeam;
     final teamColor = team.color;
+    final isDark = context.isDarkMode;
+    final cardBg = isDark ? const Color(0xFF162138) : Colors.white;
+    final ruleColor = isDark
+        ? const Color(0xFF24324F)
+        : const Color(0xFFE2E8F0);
+    final fg = isDark ? Colors.white : const Color(0xFF0D1526);
+    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final coral = isDark ? const Color(0xFFE05A4E) : const Color(0xFFC9473B);
 
     return Consumer<TeamNewsProvider>(
       builder: (context, np, _) {
@@ -112,66 +123,72 @@ class _TeamNewsSectionState extends State<TeamNewsSection> {
         final isLoading = np.isLoading(team.symplename);
         final error = np.errorForTeam(team.symplename);
 
-        return Container(
+        return SizedBox(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: context.cardColor,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: context.borderColor),
-            boxShadow: [
-              BoxShadow(
-                color: BLACK.withValues(alpha: 0.04),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    padding: const EdgeInsets.all(3.5),
-                    decoration: BoxDecoration(
-                      color: teamColor.withValues(alpha: 0.08),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Image.asset(team.logoPath, fit: BoxFit.contain),
-                  ),
-                  const SizedBox(width: 8),
                   Text(
-                    '${team.symplename} 주요뉴스',
+                    'TEAM NEWS',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 9.5,
                       fontWeight: FontWeight.w800,
-                      color: context.textPrimary,
+                      letterSpacing: 1.4,
+                      color: muted,
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      '${team.symplename} 주요뉴스',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.2,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
+                      horizontal: 6,
                       vertical: 2.5,
                     ),
                     decoration: BoxDecoration(
                       color: teamColor,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Text(
-                      'LIVE',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.3,
-                        color: WHITE,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 4,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: coral,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Text(
+                          'LIVE',
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.7,
+                            color: WHITE,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const Spacer(),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () {
                       Navigator.push(
@@ -181,49 +198,34 @@ class _TeamNewsSectionState extends State<TeamNewsSection> {
                         ),
                       );
                     },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.surfaceAltColor,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '전체보기',
-                            style: TextStyle(
-                              color: context.textSecondary,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            color: context.textMuted,
-                            size: 10,
-                          ),
-                        ],
+                    child: Text(
+                      '전체 →',
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 11),
               if (isLoading && newsList.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: ruleColor),
+                  ),
                   child: Center(
                     child: SizedBox(
-                      width: 22,
-                      height: 22,
+                      width: 20,
+                      height: 20,
                       child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: teamColor,
+                        strokeWidth: 2.2,
+                        color: fg,
                       ),
                     ),
                   ),
@@ -231,20 +233,21 @@ class _TeamNewsSectionState extends State<TeamNewsSection> {
               else if (error != null && newsList.isEmpty)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
-                    color: BACKGROUND_COLOR,
-                    borderRadius: BorderRadius.circular(14),
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: ruleColor),
                   ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           error,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: GRAYSCALE_LABEL_600,
-                          ),
+                          style: TextStyle(fontSize: 12, color: muted),
                         ),
                       ),
                       TextButton(
@@ -256,8 +259,8 @@ class _TeamNewsSectionState extends State<TeamNewsSection> {
                           '다시 시도',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: teamColor,
+                            fontWeight: FontWeight.w800,
+                            color: coral,
                           ),
                         ),
                       ),
@@ -265,11 +268,20 @@ class _TeamNewsSectionState extends State<TeamNewsSection> {
                   ),
                 )
               else if (newsList.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: ruleColor),
+                  ),
                   child: Text(
                     '현재 표시할 최신 뉴스가 없습니다.',
-                    style: TextStyle(fontSize: 12, color: GRAYSCALE_LABEL_500),
+                    style: TextStyle(fontSize: 12, color: muted),
                   ),
                 )
               else
@@ -330,12 +342,20 @@ class _RollingNewsCardState extends State<_RollingNewsCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final cardBg = isDark ? const Color(0xFF162138) : Colors.white;
+    final ruleColor = isDark
+        ? const Color(0xFF24324F)
+        : const Color(0xFFE2E8F0);
+    final fg = isDark ? Colors.white : const Color(0xFF0D1526);
+    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final coral = isDark ? const Color(0xFFE05A4E) : const Color(0xFFC9473B);
+
     final total = widget.articles.length;
     final activeIdx = _currentIndex % total;
     final article = widget.articles[activeIdx];
     final dotCount = total > 4 ? 4 : total;
     final activeDot = activeIdx % dotCount;
-    final accent = context.readableColor(widget.teamColor);
 
     final subArticles = <TeamNewsModel>[];
     if (total > 1) {
@@ -346,158 +366,174 @@ class _RollingNewsCardState extends State<_RollingNewsCard> {
 
     return Column(
       children: [
+        // 대표 기사 솔리드 카드 (그라데이션 제거 · 좌측 3px 응원팀 컬러 레일)
         InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(15),
           onTap: () => openNewsArticle(context, article),
           child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  widget.teamColor.withValues(
-                    alpha: context.isDarkMode ? 0.18 : 0.07,
-                  ),
-                  context.cardColor,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: context.borderColor,
-              ),
+              color: cardBg,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: ruleColor),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRect(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 380),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, animation) {
-                      final isIncoming = child.key == ValueKey(article.id);
-                      final offsetAnimation = Tween<Offset>(
-                        begin: isIncoming
-                            ? const Offset(0, 0.35)
-                            : const Offset(0, -0.35),
-                        end: Offset.zero,
-                      ).animate(animation);
-                      return SlideTransition(
-                        position: offsetAnimation,
-                        child: FadeTransition(
-                          opacity: animation,
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: Column(
-                      key: ValueKey(article.id),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            NewsCategoryBadge(category: article.category),
-                            const SizedBox(width: 7),
-                            Expanded(
-                              child: Text(
-                                article.relativeTimeText,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: context.textMuted,
-                                ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(width: 3, color: widget.teamColor),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+                      child: ClipRect(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 380),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) {
+                            final isIncoming =
+                                child.key == ValueKey(article.id);
+                            final offsetAnimation = Tween<Offset>(
+                              begin: isIncoming
+                                  ? const Offset(0, 0.35)
+                                  : const Offset(0, -0.35),
+                              end: Offset.zero,
+                            ).animate(animation);
+                            return SlideTransition(
+                              position: offsetAnimation,
+                              child: FadeTransition(
+                                opacity: animation,
+                                child: child,
                               ),
-                            ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
-                              color: context.textMuted,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          article.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: context.textPrimary,
-                            height: 1.4,
-                            letterSpacing: -0.25,
-                          ),
-                        ),
-                        const SizedBox(height: 9),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                article.source,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: context.textMuted,
-                                ),
-                              ),
-                            ),
-                            if (dotCount > 1)
+                            );
+                          },
+                          child: Column(
+                            key: ValueKey(article.id),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                               Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: List.generate(dotCount, (i) {
-                                  final isOn = i == activeDot;
-                                  return GestureDetector(
-                                    onTap: () {
-                                      setState(() => _currentIndex = i);
-                                      _timer?.cancel();
-                                      _startTimer();
-                                    },
-                                    child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 220,
-                                      ),
-                                      margin: const EdgeInsets.only(left: 4),
-                                      width: isOn ? 18 : 6,
-                                      height: 4,
-                                      decoration: BoxDecoration(
-                                        color: isOn
-                                            ? accent
-                                            : context.borderColor,
-                                        borderRadius: BorderRadius.circular(
-                                          999,
-                                        ),
+                                children: [
+                                  NewsCategoryBadge(category: article.category),
+                                  const SizedBox(width: 7),
+                                  Expanded(
+                                    child: Text(
+                                      article.relativeTimeText,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: muted,
                                       ),
                                     ),
-                                  );
-                                }),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 16,
+                                    color: muted,
+                                  ),
+                                ],
                               ),
-                          ],
+                              const SizedBox(height: 8),
+                              Text(
+                                article.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: fg,
+                                  height: 1.42,
+                                  letterSpacing: -0.25,
+                                ),
+                              ),
+                              const SizedBox(height: 11),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      article.source,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: muted,
+                                      ),
+                                    ),
+                                  ),
+                                  if (dotCount > 1)
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: List.generate(dotCount, (i) {
+                                        final isOn = i == activeDot;
+                                        return GestureDetector(
+                                          onTap: () {
+                                            setState(() => _currentIndex = i);
+                                            _timer?.cancel();
+                                            _startTimer();
+                                          },
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 220,
+                                            ),
+                                            margin: const EdgeInsets.only(
+                                              left: 4,
+                                            ),
+                                            width: isOn ? 16 : 6,
+                                            height: 2.5,
+                                            decoration: BoxDecoration(
+                                              color: isOn ? fg : ruleColor,
+                                              borderRadius:
+                                                  BorderRadius.circular(2),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
+        // 하위 기사 2건 (오픈 헤어라인 에디토리얼 리스트)
         if (subArticles.isNotEmpty) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           for (int i = 0; i < subArticles.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: context.dividerColor),
+            if (i > 0) Divider(height: 1, thickness: 1, color: ruleColor),
             InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(6),
               onTap: () => openNewsArticle(context, subArticles[i]),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+                padding: EdgeInsets.fromLTRB(
+                  2,
+                  11,
+                  2,
+                  i == subArticles.length - 1 ? 4 : 11,
+                ),
                 child: Row(
                   children: [
+                    SizedBox(
+                      width: 22,
+                      child: Text(
+                        '0${i + 2}',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          color: coral,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,12 +543,13 @@ class _RollingNewsCardState extends State<_RollingNewsCard> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12.2,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: context.textPrimary,
+                              letterSpacing: -0.2,
+                              color: fg,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             '${subArticles[i].category.label} · ${subArticles[i].relativeTimeText} · ${subArticles[i].source}',
                             maxLines: 1,
@@ -520,18 +557,14 @@ class _RollingNewsCardState extends State<_RollingNewsCard> {
                             style: TextStyle(
                               fontSize: 10.2,
                               fontWeight: FontWeight.w600,
-                              color: context.textMuted,
+                              color: muted,
                             ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 16,
-                      color: context.textMuted,
-                    ),
+                    Icon(Icons.chevron_right_rounded, size: 16, color: muted),
                   ],
                 ),
               ),

@@ -279,6 +279,7 @@ class _DraftFeature {
   final TextEditingController titleCtrl = TextEditingController();
   final TextEditingController ctaLabelCtrl = TextEditingController();
   String ctaTarget = '';
+  String bgColorKey = '';
   final List<_DraftMedia> media = [];
 
   void dispose() {
@@ -333,6 +334,7 @@ class _FeatureAnnouncementCreatePageState
         draft.titleCtrl.text = f.title;
         draft.ctaLabelCtrl.text = f.ctaLabel;
         draft.ctaTarget = f.ctaTarget;
+        draft.bgColorKey = f.bgColorKey;
         for (final m in f.mediaItems) {
           draft.media.add(
             _DraftMedia(
@@ -353,8 +355,20 @@ class _FeatureAnnouncementCreatePageState
     });
   }
 
+  static const _bgColorOptions = <({String key, String label, Color color})>[
+    (key: '', label: '자동', color: Color(0xFFCBD5E1)),
+    (key: 'green', label: '그린', color: Color(0xFF1A3D2E)),
+    (key: 'navy', label: '네이비', color: Color(0xFF0D1526)),
+    (key: 'cream', label: '크림', color: Color(0xFFF5F1E8)),
+    (key: 'burgundy', label: '버건디', color: Color(0xFF5B1B2B)),
+    (key: 'slate', label: '슬레이트', color: Color(0xFF1E293B)),
+  ];
+
   static const _ctaTargets = <MapEntry<String, String>>[
     MapEntry('', '이동 없음 (확인 버튼)'),
+    MapEntry('four_cut', 'inning film (네컷)'),
+    MapEntry('diary', '야구 다이어리'),
+    MapEntry('photobook', '직관 포토북'),
     MapEntry('ticket_scan', '스마트 티켓 스캔'),
     MapEntry('intuition_record', '나의 직관기록'),
     MapEntry('quiz', '야잘알 퀴즈'),
@@ -466,6 +480,7 @@ class _FeatureAnnouncementCreatePageState
             title: fTitle,
             ctaLabel: f.ctaLabelCtrl.text.trim(),
             ctaTarget: f.ctaTarget,
+            bgColorKey: f.bgColorKey,
             mediaItems: uploadedMedia,
           ),
         );
@@ -531,116 +546,170 @@ class _FeatureAnnouncementCreatePageState
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: _isUploading ? null : _submit,
-            child: _isUploading
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: accentColor,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton(
+              onPressed: _isUploading ? null : _submit,
+              style: TextButton.styleFrom(
+                backgroundColor: accentColor,
+                foregroundColor: WHITE,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              child: _isUploading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: WHITE,
+                      ),
+                    )
+                  : Text(
+                      _isEditMode ? '저장' : '등록',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  )
-                : Text(
-                    _isEditMode ? '저장' : '등록',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: accentColor,
-                    ),
-                  ),
+            ),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _buildSectionCard(
-            context,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '기본 공지 정보',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: context.textPrimary,
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+          children: [
+            _buildSectionCard(
+              context,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '기본 공지 정보',
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: context.textPrimary,
+                      letterSpacing: -0.3,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _badgeCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '상단 배지 (예: UPDATE v2.4)',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 16),
+                  _fieldLabel(context, '상단 배지', tag: '예: UPDATE v2.4'),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _badgeCtrl,
+                    style: _inputTextStyle(context),
+                    decoration: _inputDecoration(context, 'UPDATE'),
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _titleCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '전체 공지 제목 (예: 새로워진 iLU를 만나보세요!)',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 14),
+                  _fieldLabel(context, '전체 공지 제목'),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _titleCtrl,
+                    minLines: 1,
+                    maxLines: 3,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    style: _inputTextStyle(context),
+                    decoration: _inputDecoration(
+                      context,
+                      '새로워진 ilu를 만나보세요!',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _targetVersionCtrl,
-                  decoration: InputDecoration(
-                    labelText: '대상 앱 버전 (예: 1.4.4 · 비우면 모든 버전에 기능 안내)',
-                    helperText: _currentAppVersion.isNotEmpty
-                        ? '현재 기기 앱 버전: v$_currentAppVersion (입력 버전 이상: 기능 안내 / 미만: 업데이트 유도)'
-                        : null,
-                    helperMaxLines: 2,
-                    border: const OutlineInputBorder(),
+                  const SizedBox(height: 14),
+                  _fieldLabel(context, '대상 앱 버전', tag: '선택 · 비우면 전체'),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _targetVersionCtrl,
+                    style: _inputTextStyle(context),
+                    decoration: _inputDecoration(context, '예: 1.4.4'),
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _updateMessageCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: '구버전 유저 안내 문구 (선택 · 비우면 기본 업데이트 문구 사용)',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _priorityCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: '우선순위 (높을수록 먼저 노출)',
-                          border: OutlineInputBorder(),
-                        ),
+                  if (_currentAppVersion.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      '현재 앱 버전 v$_currentAppVersion · 입력 버전 이상은 기능 안내, 미만은 업데이트 유도',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.35,
+                        color: context.textSecondary,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Row(
-                      children: [
-                        Text(
-                          '즉시 노출',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: context.textSecondary,
-                          ),
-                        ),
-                        Switch(
-                          value: _isActive,
-                          activeThumbColor: accentColor,
-                          onChanged: (v) => setState(() => _isActive = v),
-                        ),
-                      ],
-                    ),
                   ],
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  _fieldLabel(context, '구버전 유저 안내 문구', tag: '선택'),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _updateMessageCtrl,
+                    maxLines: 2,
+                    style: _inputTextStyle(context),
+                    decoration: _inputDecoration(
+                      context,
+                      '비우면 기본 업데이트 안내 문구가 표시돼요',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _fieldLabel(context, '우선순위', tag: '높을수록 먼저'),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: _priorityCtrl,
+                              keyboardType: TextInputType.number,
+                              style: _inputTextStyle(context),
+                              decoration: _inputDecoration(context, '100'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        height: 46,
+                        padding: const EdgeInsets.only(left: 12, right: 6),
+                        decoration: BoxDecoration(
+                          color: context.surfaceAltColor,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: context.borderColor),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '즉시 노출',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: context.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Switch(
+                              value: _isActive,
+                              activeThumbColor: accentColor,
+                              onChanged: (v) => setState(() => _isActive = v),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 16),
           ...List.generate(_features.length, (idx) {
             final f = _features[idx];
@@ -677,37 +746,44 @@ class _FeatureAnnouncementCreatePageState
                           ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
+                    _fieldLabel(context, '탭 이름', tag: '기능 2개 이상 시 표시'),
+                    const SizedBox(height: 6),
                     TextField(
                       controller: f.tabLabelCtrl,
-                      decoration: const InputDecoration(
-                        labelText: '탭 이름 (기능이 2개 이상일 때 표시)',
-                        border: OutlineInputBorder(),
-                      ),
+                      style: _inputTextStyle(context),
+                      decoration: _inputDecoration(context, '예: 신규 프레임'),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 14),
+                    _fieldLabel(context, '기능 소제목'),
+                    const SizedBox(height: 6),
                     TextField(
                       controller: f.titleCtrl,
-                      decoration: const InputDecoration(
-                        labelText: '기능 소제목 (예: 지류 티켓 자동 스캔)',
-                        border: OutlineInputBorder(),
+                      minLines: 1,
+                      maxLines: 3,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                      style: _inputTextStyle(context),
+                      decoration: _inputDecoration(
+                        context,
+                        '예: 사계절 · 홀리데이\n프레임 12종 추가',
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 14),
+                    _fieldLabel(context, '버튼 문구'),
+                    const SizedBox(height: 6),
                     TextField(
                       controller: f.ctaLabelCtrl,
-                      decoration: const InputDecoration(
-                        labelText: '버튼 문구 (예: 지금 스캔하기)',
-                        border: OutlineInputBorder(),
-                      ),
+                      style: _inputTextStyle(context),
+                      decoration: _inputDecoration(context, '예: 지금 만들기'),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 14),
+                    _fieldLabel(context, '버튼 클릭 시 이동 화면'),
+                    const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       initialValue: f.ctaTarget,
-                      decoration: const InputDecoration(
-                        labelText: '버튼 클릭 시 이동 화면',
-                        border: OutlineInputBorder(),
-                      ),
+                      style: _inputTextStyle(context),
+                      decoration: _inputDecoration(context, '이동 화면 선택'),
                       items: _ctaTargets
                           .map(
                             (e) => DropdownMenuItem(
@@ -718,22 +794,115 @@ class _FeatureAnnouncementCreatePageState
                           .toList(),
                       onChanged: (v) => setState(() => f.ctaTarget = v ?? ''),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
+                    _fieldLabel(context, '배너 배경색'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _bgColorOptions.map((opt) {
+                        final selected = f.bgColorKey == opt.key;
+                        return GestureDetector(
+                          onTap: () => setState(() => f.bgColorKey = opt.key),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? context.textPrimary
+                                  : context.surfaceAltColor,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: selected
+                                    ? context.textPrimary
+                                    : context.borderColor,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 12,
+                                  height: 12,
+                                  decoration: BoxDecoration(
+                                    color: opt.color,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.18,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  opt.label,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: selected
+                                        ? context.cardColor
+                                        : context.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
                     Row(
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () => _pickImages(f),
-                            icon: const Icon(Icons.photo_library_outlined),
-                            label: const Text('사진 여러 장 추가'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: context.textPrimary,
+                              side: BorderSide(color: context.borderColor),
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.photo_library_outlined,
+                              size: 18,
+                            ),
+                            label: const Text(
+                              '사진 여러 장 추가',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () => _pickVideo(f),
-                            icon: const Icon(Icons.videocam_outlined),
-                            label: const Text('동영상 추가'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: context.textPrimary,
+                              side: BorderSide(color: context.borderColor),
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.videocam_outlined,
+                              size: 18,
+                            ),
+                            label: const Text(
+                              '동영상 추가',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -815,21 +984,95 @@ class _FeatureAnnouncementCreatePageState
           }),
           OutlinedButton.icon(
             onPressed: () => setState(() => _features.add(_DraftFeature())),
-            icon: const Icon(Icons.add),
-            label: const Text('다른 신규 기능 추가하기'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: context.textPrimary,
+              side: BorderSide(color: context.borderColor),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text(
+              '다른 신규 기능 추가하기',
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(height: 40),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _fieldLabel(BuildContext context, String label, {String? tag}) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: context.textPrimary,
+            letterSpacing: -0.2,
+          ),
+        ),
+        if (tag != null) ...[
+          const SizedBox(width: 6),
+          Text(
+            tag,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: context.textSecondary,
+            ),
+          ),
         ],
+      ],
+    );
+  }
+
+  TextStyle _inputTextStyle(BuildContext context) {
+    return TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      color: context.textPrimary,
+    );
+  }
+
+  InputDecoration _inputDecoration(BuildContext context, String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+        color: Color(0xFF94A3B8),
+      ),
+      filled: true,
+      fillColor: context.surfaceAltColor,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: context.borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: context.borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: context.textPrimary, width: 1.4),
       ),
     );
   }
 
   Widget _buildSectionCard(BuildContext context, {required Widget child}) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: context.cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: context.borderColor),
       ),
       child: child,
