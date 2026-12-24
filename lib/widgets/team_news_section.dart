@@ -129,6 +129,7 @@ class _TeamNewsSectionState extends State<TeamNewsSection> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'TEAM NEWS',

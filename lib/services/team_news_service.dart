@@ -23,7 +23,7 @@ class TeamNewsService {
 
   Future<List<TeamNewsModel>> fetchTeamNews(
     String teamSymple, {
-    int limit = 25,
+    int limit = 100,
   }) async {
     final key = teamSymple.trim().toLowerCase();
     final query = _teamQueryMap[key] ?? '$teamSymple 프로야구 KBO';
@@ -86,8 +86,6 @@ class TeamNewsService {
 
       final dedupKey = title.replaceAll(RegExp(r'\s+'), '');
       if (dedupKey.isEmpty || !seenTitles.add(dedupKey)) continue;
-      if (_shouldExcludeTitle(title)) continue;
-      if (_isOtherTeamOnlyHeadline(title, teamSymple)) continue;
 
       final publishedAt = _parseRssItemsDateOrNow(pubDateRaw);
 
@@ -152,86 +150,6 @@ class TeamNewsService {
     final aliases = _teamAliases[key] ?? [key];
     final lowerTitle = title.toLowerCase();
     return aliases.any((alias) => _containsAlias(lowerTitle, alias));
-  }
-
-  static bool _isOtherTeamOnlyHeadline(String title, String teamSymple) {
-    if (_mentionsSelectedTeam(title, teamSymple)) return false;
-    final key = teamSymple.trim().toLowerCase();
-    final myAliases = (_teamAliases[key] ?? [key]).toSet();
-    final lowerTitle = title.toLowerCase();
-    for (final entry in _teamAliases.entries) {
-      final hasOtherAlias = entry.value.any(
-        (alias) =>
-            !myAliases.contains(alias) && _containsAlias(lowerTitle, alias),
-      );
-      if (hasOtherAlias) return true;
-    }
-    return false;
-  }
-
-  static const List<String> _excludeKeywords = [
-    '루머',
-    '소문',
-    '찌라시',
-    '유력',
-    '가상',
-    '예상',
-    '전망',
-    '만약',
-    '이 선수',
-    '놀랍게도',
-    '충격',
-    '경악',
-    '알고 보니',
-    '퍼지고',
-    '포토',
-    '[포토]',
-    '[사진]',
-    '영상',
-    '유퀴즈',
-    '라디오스타',
-    '나혼산',
-    '최강야구',
-    '불꽃야구',
-    '유튜브',
-    '인스타',
-    '과거',
-    '당시',
-    '시절',
-    '추억',
-    '비하인드',
-    '고백',
-    '심경',
-    '예능',
-    '토크쇼',
-    '시구',
-    '화보',
-    '다시보기',
-    '썰',
-    '근황',
-    '그때',
-    '년 전',
-    '개월 전',
-    '레전드',
-    '전설',
-    '역대',
-    '돌아보',
-    '털어놨다',
-    '밝혔다',
-    '속내',
-    '비화',
-    '가능성',
-    '될까',
-    '할까',
-  ];
-
-  static bool _shouldExcludeTitle(String title) {
-    if (title.contains('?')) return true;
-    if (_excludeKeywords.any((kw) => title.contains(kw))) return true;
-    if (RegExp(r'\b(19\d{2}|200\d|201\d|202[0-5])\b').hasMatch(title)) {
-      return true;
-    }
-    return false;
   }
 
   static bool _isOfficialHeadline(String title) {
