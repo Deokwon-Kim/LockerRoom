@@ -94,6 +94,7 @@ dependencies:
   crypto: ^3.0.8
   webview_flutter: ^4.14.1
   google_mobile_ads: ^9.3.0
+  app_badge_plus: ^1.4.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -134,6 +135,7 @@ flutter:
     - assets/3d/
     - assets/schedules/
     - assets/onboarding/
+    - assets/notice_frames/
     - lib/api_key/youtube_key.env
     - shorebird.yaml
 

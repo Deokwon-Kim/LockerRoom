@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_badge_plus/app_badge_plus.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/model/notification_model.dart';
@@ -22,6 +23,17 @@ class NotificationProvider extends ChangeNotifier {
   int get unreadCount => _notifications.where((n) => !n.isRead).length;
   final Map<String, String> _userNameCache = {};
   final Map<String, Map<String, dynamic>> _rawNotificationData = {};
+  bool? _badgeSupported;
+
+  Future<void> _syncAppBadge(int count) async {
+    try {
+      _badgeSupported ??= await AppBadgePlus.isSupported();
+      if (_badgeSupported != true) return;
+      await AppBadgePlus.updateBadge(count > 0 ? count : 0);
+    } catch (e) {
+      debugPrint('앱 아이콘 뱃지 동기화 오류: $e');
+    }
+  }
 
   void listen(String userId) {
     _sub?.cancel();
@@ -62,6 +74,7 @@ class NotificationProvider extends ChangeNotifier {
 
               _notifications = next;
               isLoading = false;
+              _syncAppBadge(unreadCount);
               notifyListeners();
             },
             onError: (e) {
@@ -109,6 +122,7 @@ class NotificationProvider extends ChangeNotifier {
 
                 _notifications = next;
                 isLoading = false;
+                _syncAppBadge(unreadCount);
                 notifyListeners();
               },
               onError: (e) {
@@ -128,12 +142,14 @@ class NotificationProvider extends ChangeNotifier {
   void cancel() {
     _sub?.cancel();
     _sub = null;
+    _syncAppBadge(0);
   }
 
   Future<void> markAsRead(String userId, String notificationId) async {
     await _firestore.collection('notifications').doc(notificationId).update({
       'isRead': true,
     });
+    _syncAppBadge(unreadCount);
   }
 
   Future<void> markAllAsRead(String userId) async {
@@ -172,6 +188,7 @@ class NotificationProvider extends ChangeNotifier {
         return n;
       }).toList();
 
+      _syncAppBadge(0);
       notifyListeners();
     } catch (e) {
       debugPrint('모든 알림 읽음 처리 오류: $e');
