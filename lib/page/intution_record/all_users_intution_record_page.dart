@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/attendance_model.dart';
 import 'package:lockerroom/page/intution_record/_record_card.dart';
+import 'package:lockerroom/page/intution_record/_ticket_stub_tile.dart';
+import 'package:lockerroom/page/intution_record/intution_record_detail_page.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -17,14 +19,14 @@ class AllUsersIntutionRecordPage extends StatefulWidget {
 
 class _AllUsersIntutionRecordPageState
     extends State<AllUsersIntutionRecordPage> {
-  // Timestamp → DateTime 변환 헬퍼
+  bool _isTicketGridMode = true;
+
   DateTime? _toDateTime(dynamic value) {
     if (value is Timestamp) return value.toDate();
     if (value is DateTime) return value;
     return null;
   }
 
-  // imageUrls 처리: 기존 단일 imageUrl과 새로운 imageUrls 모두 지원
   List<String> _parseImageUrls(Map<String, dynamic> data) {
     if (data['imageUrls'] != null && data['imageUrls'] is List) {
       return List<String>.from(data['imageUrls']);
@@ -55,22 +57,36 @@ class _AllUsersIntutionRecordPageState
     );
   }
 
+  String _shortUid(String uid) {
+    if (uid.length <= 8) return uid;
+    return '${uid.substring(0, 8)}…';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final borderColor = isDark
+        ? const Color(0xFF24324F)
+        : const Color(0xFFE2E8F0);
+
     return Scaffold(
-      backgroundColor: BACKGROUND_COLOR,
+      backgroundColor: context.bgColor,
       appBar: AppBar(
-        backgroundColor: BACKGROUND_COLOR,
-        title: const Text(
-          '[개발자용] 모든 유저 직관기록',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        backgroundColor: context.bgColor,
+        foregroundColor: context.textPrimary,
+        title: Text(
+          '전체 유저 직관기록',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: context.textPrimary,
+          ),
         ),
         centerTitle: true,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
       body: FutureBuilder<QuerySnapshot>(
-        // 🔥 핵심: collectionGroup을 사용하여 모든 유저의 attendances 컬렉션을 조회합니다.
         future: FirebaseFirestore.instance
             .collectionGroup('attendances')
             .orderBy('createdAt', descending: true)
@@ -95,107 +111,421 @@ class _AllUsersIntutionRecordPageState
 
           final docs = snapshot.data?.docs ?? [];
           if (docs.isEmpty) {
-            return const Center(child: Text('저장된 직관 기록이 없습니다'));
+            return Center(
+              child: Text(
+                '저장된 직관 기록이 없습니다',
+                style: TextStyle(color: context.textSecondary),
+              ),
+            );
           }
 
-          // 직관 기록을 남긴 총 유저 수 계산 (Set을 이용해서 중복 제거)
-          final Set<String> uniqueUsers = {};
-          for (var doc in docs) {
+          final uniqueUsers = <String>{};
+          int fourCutCount = 0;
+          for (final doc in docs) {
             final userId = doc.reference.parent.parent?.id;
-            if (userId != null) {
-              uniqueUsers.add(userId);
-            }
+            if (userId != null) uniqueUsers.add(userId);
+            final raw = doc.data() as Map<String, dynamic>;
+            if (_toAttendance(raw).isFourCut) fourCutCount++;
           }
 
           return Column(
             children: [
-              // 통계 요약 (총 기록 수 및 사용 유저 수)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 20,
-                ),
-                color: Colors.white,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '총 누적 기록: ${docs.length}개',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      '직관 남긴 유저: ${uniqueUsers.length}명',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blueAccent,
+              // 요약 카드 (현재 직관기록 페이지 톤)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.cardColor,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    children: [
+                      _StatCol(
+                        label: '누적 기록',
+                        value: '${docs.length}',
+                        valueColor: context.textPrimary,
                       ),
+                      _StatDivider(color: borderColor),
+                      _StatCol(
+                        label: '참여 유저',
+                        value: '${uniqueUsers.length}',
+                        valueColor: const Color(0xFF074CA1),
+                      ),
+                      _StatDivider(color: borderColor),
+                      _StatCol(
+                        label: '네컷 기록',
+                        value: '$fourCutCount',
+                        valueColor: const Color(0xFFC9473B),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // 뷰 전환 바 (티켓형 / 카드형)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    _ViewModeChip(
+                      label: '티켓형',
+                      icon: Icons.confirmation_number_outlined,
+                      selected: _isTicketGridMode,
+                      onTap: () => setState(() => _isTicketGridMode = true),
+                    ),
+                    const SizedBox(width: 6),
+                    _ViewModeChip(
+                      label: '카드형',
+                      icon: Icons.view_agenda_outlined,
+                      selected: !_isTicketGridMode,
+                      onTap: () => setState(() => _isTicketGridMode = false),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, thickness: 1),
 
-              // 리스트 뷰
+              // 콘텐츠 영역
               Expanded(
-                child: ListView.builder(
-                  itemCount: docs.length,
-                  itemBuilder: (context, i) {
-                    final d = docs[i].data() as Map<String, dynamic>;
-                    final attendance = _toAttendance(d);
-
-                    // 이 기록의 주인(유저) uid를 알고 싶다면:
-                    final String userId =
-                        docs[i].reference.parent.parent?.id ?? '알수없음';
-
-                    final myTeam = d['myTeam'] ?? '';
-                    final oppTeam = d['oppTeam'] ?? '';
-                    final myScore = d['myScore'] ?? 0;
-                    final oppScore = d['opponentScore'] ?? 0;
-                    final isWin = myScore > oppScore;
-
-                    final tp = Provider.of<TeamProvider>(
-                      context,
-                      listen: false,
-                    );
-                    final team = tp.findTeamByName(myTeam);
-                    final color = team?.color ?? GRAYSCALE_LABEL_500;
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // 누구의 기록인지 표시하는 부분
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10.0, left: 20),
-                          child: Text(
-                            '👤 User ID: $userId',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: GRAYSCALE_LABEL_500,
+                child: _isTicketGridMode
+                    ? GridView.builder(
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        itemCount: docs.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              childAspectRatio: 0.50,
                             ),
-                          ),
-                        ),
-                        // 기존 뷰에서 사용하던 카드를 그대로 재활용
-                        RecordCard(
-                          data: d,
-                          attendance: attendance,
-                          recordedTeam: team,
-                          recordedTeamColor: color,
-                          isWin: isWin,
-                          myScore: myScore,
-                          oppScore: oppScore,
-                          myTeam: myTeam,
-                          oppTeam: oppTeam,
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                    );
-                  },
-                ),
+                        itemBuilder: (context, i) {
+                          final d = docs[i].data() as Map<String, dynamic>;
+                          final attendance = _toAttendance(d);
+                          final userId =
+                              docs[i].reference.parent.parent?.id ?? '알수없음';
+                          final myTeam = d['myTeam'] ?? '';
+                          final oppTeam = d['oppTeam'] ?? '';
+                          final myScore = d['myScore'] ?? 0;
+                          final oppScore = d['opponentScore'] ?? 0;
+                          final isWin = myScore > oppScore;
+                          final ticketNumber = docs.length - i;
+
+                          final tp = Provider.of<TeamProvider>(
+                            context,
+                            listen: false,
+                          );
+                          final team = tp.findTeamByName(myTeam);
+                          final color = team?.color ?? GRAYSCALE_LABEL_500;
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 2,
+                                  bottom: 4,
+                                ),
+                                child: Text(
+                                  'UID · ${_shortUid(userId)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: context.textMuted,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: attendance.isFourCut
+                                    ? Align(
+                                        alignment: Alignment.topCenter,
+                                        child: FourCutGridCard(
+                                          attendance: attendance,
+                                          recordedTeam: team,
+                                          recordedTeamColor: color,
+                                          onTap: () => _openPreview(
+                                            context: context,
+                                            data: d,
+                                            attendance: attendance,
+                                            team: team,
+                                            color: color,
+                                            ticketNumber: ticketNumber,
+                                            isWin: isWin,
+                                            myScore: myScore,
+                                            oppScore: oppScore,
+                                            myTeam: myTeam,
+                                            oppTeam: oppTeam,
+                                          ),
+                                        ),
+                                      )
+                                    : TicketStubTile(
+                                        data: d,
+                                        attendance: attendance,
+                                        recordedTeam: team,
+                                        recordedTeamColor: color,
+                                        ticketNumber: ticketNumber,
+                                        isWin: isWin,
+                                        myScore: myScore,
+                                        oppScore: oppScore,
+                                        myTeam: myTeam,
+                                        oppTeam: oppTeam,
+                                        onTap: () => _openPreview(
+                                          context: context,
+                                          data: d,
+                                          attendance: attendance,
+                                          team: team,
+                                          color: color,
+                                          ticketNumber: ticketNumber,
+                                          isWin: isWin,
+                                          myScore: myScore,
+                                          oppScore: oppScore,
+                                          myTeam: myTeam,
+                                          oppTeam: oppTeam,
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          );
+                        },
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
+                        itemCount: docs.length,
+                        itemBuilder: (context, i) {
+                          final d = docs[i].data() as Map<String, dynamic>;
+                          final attendance = _toAttendance(d);
+                          final userId =
+                              docs[i].reference.parent.parent?.id ?? '알수없음';
+                          final myTeam = d['myTeam'] ?? '';
+                          final oppTeam = d['oppTeam'] ?? '';
+                          final myScore = d['myScore'] ?? 0;
+                          final oppScore = d['opponentScore'] ?? 0;
+                          final isWin = myScore > oppScore;
+
+                          final tp = Provider.of<TeamProvider>(
+                            context,
+                            listen: false,
+                          );
+                          final team = tp.findTeamByName(myTeam);
+                          final color = team?.color ?? GRAYSCALE_LABEL_500;
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 8,
+                                  left: 20,
+                                  bottom: 2,
+                                ),
+                                child: Text(
+                                  'UID · $userId',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: context.textMuted,
+                                  ),
+                                ),
+                              ),
+                              RecordCard(
+                                data: d,
+                                attendance: attendance,
+                                recordedTeam: team,
+                                recordedTeamColor: color,
+                                isWin: isWin,
+                                myScore: myScore,
+                                oppScore: oppScore,
+                                myTeam: myTeam,
+                                oppTeam: oppTeam,
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          );
+                        },
+                      ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  void _openPreview({
+    required BuildContext context,
+    required Map<String, dynamic> data,
+    required AttendanceModel attendance,
+    required dynamic team,
+    required Color color,
+    required int ticketNumber,
+    required bool isWin,
+    required int myScore,
+    required int oppScore,
+    required String myTeam,
+    required String oppTeam,
+  }) {
+    final navigator = Navigator.of(context);
+    if (attendance.isFourCut) {
+      showDialog(
+        context: context,
+        builder: (dialogContext) => FourCutPreviewDialog(
+          attendance: attendance,
+          recordedTeam: team,
+          recordedTeamColor: color,
+          onOpenDetail: () {
+            Navigator.pop(dialogContext);
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => IntutionRecordDetailPage(
+                  gameId: attendance.gameId,
+                  attendanceModel: attendance,
+                ),
+              ),
+            );
+          },
+          onDelete: () => Navigator.pop(dialogContext),
+        ),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => VerticalTicketPreviewDialog(
+        data: data,
+        attendance: attendance,
+        recordedTeam: team,
+        recordedTeamColor: color,
+        ticketNumber: ticketNumber,
+        isWin: isWin,
+        myScore: myScore,
+        oppScore: oppScore,
+        myTeam: myTeam,
+        oppTeam: oppTeam,
+        onOpenDetail: () {
+          Navigator.pop(dialogContext);
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => IntutionRecordDetailPage(
+                gameId: attendance.gameId,
+                attendanceModel: attendance,
+              ),
+            ),
+          );
+        },
+        onDelete: () => Navigator.pop(dialogContext),
+      ),
+    );
+  }
+}
+
+class _StatCol extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color valueColor;
+
+  const _StatCol({
+    required this.label,
+    required this.value,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: context.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: valueColor,
+              letterSpacing: -0.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatDivider extends StatelessWidget {
+  final Color color;
+  const _StatDivider({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 1, height: 28, color: color);
+  }
+}
+
+class _ViewModeChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ViewModeChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final bg = selected
+        ? (isDark ? Colors.white : const Color(0xFF0D1526))
+        : context.cardColor;
+    final fg = selected
+        ? (isDark ? const Color(0xFF0D1526) : Colors.white)
+        : context.textSecondary;
+    final border = selected
+        ? bg
+        : (isDark ? const Color(0xFF24324F) : const Color(0xFFE2E8F0));
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: fg),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

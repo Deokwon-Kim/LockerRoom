@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
+import 'package:lockerroom/page/intution_record/all_users_intution_record_page.dart';
 import 'package:lockerroom/page/setting/dev_insights_page.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/provider/social_login_provider.dart';
@@ -173,6 +174,15 @@ class CustormerCenterPage extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) => const DevInsightsPage(),
+                    ),
+                  ),
+                ),
+                _buildSettingItem(
+                  text: '전체 유저 직관기록 보기 (개발자 전용)',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AllUsersIntutionRecordPage(),
                     ),
                   ),
                 ),
