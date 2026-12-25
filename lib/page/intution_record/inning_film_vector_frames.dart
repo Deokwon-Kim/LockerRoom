@@ -54,6 +54,8 @@ class InningFilmVectorFrame extends StatelessWidget {
     'winterForestPhoto',
     'winterSparklePhoto',
     'holidayGoldTreePhoto',
+    'halloweenNightPhoto',
+    'fireworksNightPhoto',
   };
 
   @override
@@ -1266,6 +1268,32 @@ class InningFilmVectorFrame extends StatelessWidget {
           kicker: 'HOLIDAY EDITION',
           title: 'Merry Santa',
           dateLine: 'DEC 25 · ${DateTime.now().year}',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+        );
+
+      case 'halloweenNightPhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_halloween_night.jpg',
+          kicker: 'HALLOWEEN NIGHT',
+          title: 'Happy Halloween',
+          dateLine: 'OCT 31 · ${DateTime.now().year}',
+          cuts: cuts,
+          isStrip: isStrip,
+          frameWidth: frameWidth,
+          shadow: shadow,
+          wm: wm,
+        );
+
+      case 'fireworksNightPhoto':
+        return _buildPhotoHolidayFrame(
+          assetPath: 'assets/images/season_fireworks_night.jpg',
+          kicker: 'FIREWORKS NIGHT',
+          title: 'Starry Fireworks',
+          dateLine: 'NIGHT GAME · ${DateTime.now().year}',
           cuts: cuts,
           isStrip: isStrip,
           frameWidth: frameWidth,

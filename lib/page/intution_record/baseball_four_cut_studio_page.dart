@@ -194,6 +194,12 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       name: 'intuition_four_cut_view',
       parameters: {'from_upload': widget.returnFileOnConfirm ? 1 : 0},
     );
+    final pendingInitialDesign =
+        widget.editingFourCutId == null && widget.initialDesign != null
+        ? widget.initialDesign!
+        : null;
+    final startWithInitialDesign =
+        widget.initialDesign != null && pendingInitialDesign == null;
     _vm = FourCutStudioProvider(
       selectedTeam: widget.initialTeam,
       opponentName: widget.opponentName,
@@ -201,7 +207,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       myScore: widget.myScore,
       oppScore: widget.oppScore,
       layout: widget.initialLayout ?? FourCutLayout.grid,
-      design: widget.initialDesign ?? FourCutFrameDesign.classic,
+      design: startWithInitialDesign
+          ? widget.initialDesign!
+          : FourCutFrameDesign.classic,
       theme: widget.initialTheme ?? FourCutTheme.white,
       wordmarkMode: widget.initialWordmarkMode ?? WordmarkMode.english,
       selectedSticker: widget.initialSticker ?? '',
@@ -213,7 +221,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     _myScore = widget.myScore;
     _oppScore = widget.oppScore;
     if (widget.initialLayout != null) _layout = widget.initialLayout!;
-    if (widget.initialDesign != null) {
+    if (startWithInitialDesign) {
       _design = widget.initialDesign!;
     }
     if (widget.initialTheme != null) _theme = widget.initialTheme!;
@@ -236,7 +244,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     _jerseyNumCtrl = TextEditingController(text: initSpec.defNum);
     final defaultCaption =
         widget.initialComment ??
-        widget.initialDesign?.seasonalDefaultCaption ??
+        (startWithInitialDesign
+            ? widget.initialDesign?.seasonalDefaultCaption
+            : null) ??
         '';
     _commentController = TextEditingController(text: defaultCaption);
     _restoreExtraConfig(widget.initialConfig);
@@ -245,6 +255,21 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       for (int i = 0; i < 6 && i < widget.initialCutPhotos!.length; i++) {
         _photos[i] = widget.initialCutPhotos![i];
       }
+    }
+    if (pendingInitialDesign != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        final canUse = await _ensureCanUseDesign(context, pendingInitialDesign);
+        if (!mounted || !canUse) return;
+        setState(() {
+          _design = pendingInitialDesign;
+          if (widget.initialComment == null &&
+              pendingInitialDesign.seasonalDefaultCaption != null) {
+            _commentController.text =
+                pendingInitialDesign.seasonalDefaultCaption!;
+          }
+        });
+      });
     }
     if (widget.initialCutPhotoUrls != null &&
         widget.initialCutPhotoUrls!.isNotEmpty) {
@@ -3736,6 +3761,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       (id: 'meme', label: '밈'),
     ];
 
+    final sheetController = DraggableScrollableController();
     final result =
         await showModalBottomSheet<
           ({
@@ -3766,30 +3792,83 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                     ? designs
                     : designs.where((d) => d.category == selectedCat).toList();
 
-                return Container(
-                  height: MediaQuery.of(sheetCtx).size.height * 0.88,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF9FAFC),
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(26),
-                    ),
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 10),
-                        Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFCBD5E1),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
+                return DraggableScrollableSheet(
+                  controller: sheetController,
+                  initialChildSize: 0.72,
+                  minChildSize: 0.50,
+                  maxChildSize: 0.96,
+                  expand: false,
+                  snap: true,
+                  snapSizes: const [0.72, 0.96],
+                  builder: (_, scrollController) {
+                    return Container(
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF9FAFC),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(26),
                         ),
-                        // 상단 헤더 + STEP 1 그리드 먼저 고르기
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 14, 12),
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        child: Column(
+                          children: [
+                            GestureDetector(
+                              behavior: HitTestBehavior.translucent,
+                              onVerticalDragUpdate: (details) {
+                                final screenH = MediaQuery.of(
+                                  sheetCtx,
+                                ).size.height;
+                                if (screenH <= 0 ||
+                                    !sheetController.isAttached) {
+                                  return;
+                                }
+                                final nextSize =
+                                    (sheetController.size -
+                                            details.delta.dy / screenH)
+                                        .clamp(0.42, 0.96);
+                                sheetController.jumpTo(nextSize);
+                              },
+                              onVerticalDragEnd: (details) {
+                                if (!sheetController.isAttached) return;
+                                final vel = details.primaryVelocity ?? 0;
+                                if (vel > 700 || sheetController.size < 0.48) {
+                                  Navigator.pop(sheetCtx);
+                                  return;
+                                }
+                                final target =
+                                    vel < -350 || sheetController.size >= 0.84
+                                    ? 0.96
+                                    : 0.72;
+                                sheetController.animateTo(
+                                  target,
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeOutCubic,
+                                );
+                              },
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    width: 40,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFCBD5E1),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                ],
+                              ),
+                            ),
+                            // 상단 헤더 + STEP 1 그리드 먼저 고르기
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                2,
+                                14,
+                                12,
+                              ),
                           decoration: const BoxDecoration(
                             color: Colors.white,
                             border: Border(
@@ -3807,39 +3886,6 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                       fontSize: 18,
                                       fontWeight: FontWeight.w800,
                                       color: Color(0xFF111827),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: profile.softTint,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 7,
-                                          height: 7,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: accentColor,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          profile.nick.split(' · ').first,
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w800,
-                                            color: accentColor,
-                                          ),
-                                        ),
-                                      ],
                                     ),
                                   ),
                                   const Spacer(),
@@ -4142,6 +4188,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                         // 2열 실제 프레임 1:1 축소 카드 그리드
                         Expanded(
                           child: GridView.builder(
+                            controller: scrollController,
                             padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
@@ -4404,10 +4451,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                     ),
                   ),
                 );
+                  },
+                );
               },
             );
           },
         );
+    sheetController.dispose();
 
     if (result != null && mounted) {
       setState(() {

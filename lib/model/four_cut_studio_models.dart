@@ -88,6 +88,8 @@ enum FourCutFrameDesign {
   winterForestPhoto('설경 숲'),
   winterSparklePhoto('햇살 눈보라'),
   holidayGoldTreePhoto('골드 트리'),
+  halloweenNightPhoto('할로윈 파티'),
+  fireworksNightPhoto('불꽃놀이'),
   openingDay('개막전'),
   allStar('올스타전'),
   championship('우승·한국시리즈'),
@@ -187,19 +189,12 @@ enum FourCutFrameDesign {
 
   FourCutTier get tier {
     switch (this) {
-      case FourCutFrameDesign.diehard:
       case FourCutFrameDesign.receipt:
       case FourCutFrameDesign.signaturePosition:
       case FourCutFrameDesign.customJersey:
       case FourCutFrameDesign.customPhoto:
-      case FourCutFrameDesign.championship:
-      case FourCutFrameDesign.biasBirthday:
-      case FourCutFrameDesign.awayTrip:
-      case FourCutFrameDesign.coquetteRibbon:
-      case FourCutFrameDesign.retroFilm:
       case FourCutFrameDesign.newspaperHero:
       case FourCutFrameDesign.starryFireworks:
-      case FourCutFrameDesign.y2kHologram:
       case FourCutFrameDesign.dugoutLineup:
       case FourCutFrameDesign.lockerRoom:
       case FourCutFrameDesign.christmas:
@@ -213,21 +208,22 @@ enum FourCutFrameDesign {
       case FourCutFrameDesign.winterForestPhoto:
       case FourCutFrameDesign.winterSparklePhoto:
       case FourCutFrameDesign.holidayGoldTreePhoto:
-      case FourCutFrameDesign.rainyDay:
+      case FourCutFrameDesign.fireworksNightPhoto:
       case FourCutFrameDesign.rainyMoodPhoto:
         return FourCutTier.pro;
       case FourCutFrameDesign.stadiumHybrid:
       case FourCutFrameDesign.washiDiary:
       case FourCutFrameDesign.nightLights:
       case FourCutFrameDesign.splitRival:
-      case FourCutFrameDesign.allStar:
       case FourCutFrameDesign.extraInnings:
-      case FourCutFrameDesign.bestieTwin:
       case FourCutFrameDesign.cherryPicnic:
       case FourCutFrameDesign.sweetValentine:
-      case FourCutFrameDesign.spookyHalloween:
       case FourCutFrameDesign.lineScore:
       case FourCutFrameDesign.infieldDiamond:
+      case FourCutFrameDesign.rainyDay:
+      case FourCutFrameDesign.retroFilm:
+      case FourCutFrameDesign.y2kHologram:
+      case FourCutFrameDesign.halloweenNightPhoto:
         return FourCutTier.adFree;
       default:
         return FourCutTier.free;
@@ -263,6 +259,8 @@ enum FourCutFrameDesign {
       this == winterForestPhoto ||
       this == winterSparklePhoto ||
       this == holidayGoldTreePhoto ||
+      this == halloweenNightPhoto ||
+      this == fireworksNightPhoto ||
       isSpecialCollectionTheme ||
       this == splitRival ||
       this == loserCare ||
@@ -306,7 +304,9 @@ enum FourCutFrameDesign {
         this == autumnMaplePhoto ||
         this == winterForestPhoto ||
         this == winterSparklePhoto ||
-        this == holidayGoldTreePhoto) {
+        this == holidayGoldTreePhoto ||
+        this == halloweenNightPhoto ||
+        this == fireworksNightPhoto) {
       return 'season';
     }
     if (isAestheticCollection) return 'mood';
@@ -331,6 +331,8 @@ enum FourCutFrameDesign {
     FourCutFrameDesign.winterForestPhoto => 'Winter Inning',
     FourCutFrameDesign.winterSparklePhoto => 'Snowy Diary',
     FourCutFrameDesign.holidayGoldTreePhoto => 'Merry Christmas',
+    FourCutFrameDesign.halloweenNightPhoto => 'Happy Halloween',
+    FourCutFrameDesign.fireworksNightPhoto => 'Starry Fireworks',
     FourCutFrameDesign.openingDay => 'First Pitch',
     FourCutFrameDesign.allStar => 'All-Star Night',
     FourCutFrameDesign.championship => 'Road to Victory',
@@ -370,6 +372,8 @@ enum FourCutFrameDesign {
     FourCutFrameDesign.winterForestPhoto => 'WINTER FOREST',
     FourCutFrameDesign.winterSparklePhoto => 'SNOW SPARKLE',
     FourCutFrameDesign.holidayGoldTreePhoto => 'GOLD TREE',
+    FourCutFrameDesign.halloweenNightPhoto => 'HALLOWEEN NIGHT',
+    FourCutFrameDesign.fireworksNightPhoto => 'FIREWORKS NIGHT',
     FourCutFrameDesign.openingDay => 'OPENING DAY · 2027',
     FourCutFrameDesign.allStar => 'FESTIVAL · SUMMER',
     FourCutFrameDesign.championship => 'CHAMPIONSHIP · V',
@@ -461,6 +465,10 @@ enum FourCutFrameDesign {
         return '역광으로 반짝이는 눈입자 필름 감성';
       case FourCutFrameDesign.holidayGoldTreePhoto:
         return '따뜻한 골드 보케와 화이트 트리 엽서 무드';
+      case FourCutFrameDesign.halloweenNightPhoto:
+        return '호박 랜턴과 붉은 무드가 어우러진 할로윈 나이트';
+      case FourCutFrameDesign.fireworksNightPhoto:
+        return '밤하늘에 터지는 황금빛 불꽃놀이 직관 무드';
       case FourCutFrameDesign.openingDay:
         return '아이보리 골드 포일 + 티켓 스텁 포인트';
       case FourCutFrameDesign.allStar:
@@ -587,6 +595,10 @@ enum FourCutFrameDesign {
         return '눈꽃';
       case FourCutFrameDesign.holidayGoldTreePhoto:
         return '트리';
+      case FourCutFrameDesign.halloweenNightPhoto:
+        return '할로윈';
+      case FourCutFrameDesign.fireworksNightPhoto:
+        return '불꽃놀이';
       case FourCutFrameDesign.openingDay:
         return '개막';
       case FourCutFrameDesign.allStar:

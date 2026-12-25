@@ -257,6 +257,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       case FourCutFrameDesign.winterForestPhoto:
       case FourCutFrameDesign.winterSparklePhoto:
       case FourCutFrameDesign.holidayGoldTreePhoto:
+      case FourCutFrameDesign.halloweenNightPhoto:
+      case FourCutFrameDesign.fireworksNightPhoto:
           frameDecoration = BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
@@ -2836,6 +2838,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       case FourCutFrameDesign.winterForestPhoto:
       case FourCutFrameDesign.winterSparklePhoto:
       case FourCutFrameDesign.holidayGoldTreePhoto:
+      case FourCutFrameDesign.halloweenNightPhoto:
+      case FourCutFrameDesign.fireworksNightPhoto:
       case FourCutFrameDesign.rainyDay:
       case FourCutFrameDesign.rainyMoodPhoto:
       case FourCutFrameDesign.extraInnings:
@@ -3942,6 +3946,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       case FourCutFrameDesign.winterForestPhoto:
       case FourCutFrameDesign.winterSparklePhoto:
       case FourCutFrameDesign.holidayGoldTreePhoto:
+      case FourCutFrameDesign.halloweenNightPhoto:
+      case FourCutFrameDesign.fireworksNightPhoto:
         return [
           const Positioned(
             top: 0,
@@ -4079,7 +4085,9 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       case FourCutFrameDesign.winterForestPhoto:
       case FourCutFrameDesign.winterSparklePhoto:
       case FourCutFrameDesign.holidayGoldTreePhoto:
-        leftLabel = '🎅 SANTA EDITION';
+      case FourCutFrameDesign.halloweenNightPhoto:
+      case FourCutFrameDesign.fireworksNightPhoto:
+        leftLabel = 'SANTA EDITION';
         break;
       case FourCutFrameDesign.nightLights:
         leftLabel = '🌙 NIGHT GAME';
