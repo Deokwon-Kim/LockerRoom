@@ -37,16 +37,21 @@ class SocialLoginPage extends StatelessWidget {
                   SizedBox(height: 10),
                   GestureDetector(
                     onTap: () async {
-                      try {
-                        // 로딩 표시
-                        showDialog(
-                          context: context,
-                          barrierDismissible: false,
-                          builder: (context) => Center(
-                            child: CircularProgressIndicator(color: BUTTON),
-                          ),
-                        );
+                      final rootNav = Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      );
+                      bool dialogOpen = true;
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        useRootNavigator: true,
+                        builder: (context) => Center(
+                          child: CircularProgressIndicator(color: BUTTON),
+                        ),
+                      ).whenComplete(() => dialogOpen = false);
 
+                      try {
                         await socialProvider.signWithApple();
 
                         // Firebase Analytics 이벤트 기록
@@ -55,26 +60,27 @@ class SocialLoginPage extends StatelessWidget {
                           parameters: {'method': 'apple'},
                         );
 
-                        // 다이얼 로그 닫기
-                        navigatorKey.currentState?.pop();
+                        if (dialogOpen && rootNav.canPop()) {
+                          rootNav.pop();
+                          dialogOpen = false;
+                        }
 
                         // AuthWrapper로 명시적 이동
-                        if (context.mounted) {
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute(
-                              builder: (context) => const AuthWrapper(),
-                            ),
-                            (route) => false,
-                          );
-                        }
+                        rootNav.pushAndRemoveUntil(
+                          MaterialPageRoute(
+                            builder: (context) => const AuthWrapper(),
+                          ),
+                          (route) => false,
+                        );
                       } catch (e) {
                         print('애플 로그인 실패: $e');
-                        if (context.mounted) {
-                          Navigator.pop(context);
+                        if (dialogOpen && rootNav.canPop()) {
+                          rootNav.pop();
+                          dialogOpen = false;
                         }
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
+                            const SnackBar(
                               content: Text('로그인에 실패했습니다. 다시 시도해주세요.'),
                               backgroundColor: Colors.red,
                             ),
