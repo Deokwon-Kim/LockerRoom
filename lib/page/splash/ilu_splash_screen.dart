@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 
 /// A안 · 크림 시그니처 스플래시 컬러 토큰 (그라데이션 없음 · 솔리드 마감)
 class _IluSplashColors {
-  static const cream = Color(0xFFF5F1E8);
+  static const cream = Color(0xFFFFFFFF);
   static const ink = Color(0xFF16231C);
   static const coral = Color(0xFFC9473B);
   static const sub = Color(0xFF5C6B63);
