@@ -1,5 +1,9 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
 import 'package:lockerroom/provider/user_provider.dart';
@@ -21,6 +25,12 @@ class CustormerCenterPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final up = context.read<UserProvider>();
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentProviders =
+        currentUser?.providerData.map((p) => p.providerId).toList() ?? [];
+    final isCurrentAppleUser = currentProviders.contains('apple.com');
+    final isAdminDev =
+        (currentUser?.email ?? '').toLowerCase() == 'kdw0032@gmail.com';
     return Scaffold(
       backgroundColor: WHITE,
       appBar: AppBar(
@@ -69,6 +79,25 @@ class CustormerCenterPage extends StatelessWidget {
                   );
                 },
               ),
+              if (isCurrentAppleUser || isAdminDev)
+                _buildSettingItem(
+                  text: 'Apple 새 앱 이관 코드 발급',
+                  onTap: () =>
+                      _showIssueMigrationCodeDialog(context, currentUser),
+                ),
+              if (isCurrentAppleUser)
+                _buildSettingItem(
+                  text: 'Apple 기존 데이터 이관',
+                  onTap: () => _showAppleMigrationDialog(context, currentUser),
+                ),
+              if (isAdminDev)
+                _buildSettingItem(
+                  text: '관리자 수동 이관 (Apple)',
+                  onTap: () => _showAdminManualMigrationDialog(
+                    context,
+                    currentUser?.uid ?? '',
+                  ),
+                ),
               _buildSettingItem(
                 text: '회원탈퇴',
 
@@ -253,4 +282,445 @@ void sendInquiryEmail(String title, String body) async {
   } else {
     throw '메일 앱을 열 수 없습니다.';
   }
+}
+
+String _generateMigrationCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  final rng = Random.secure();
+  final suffix = List.generate(4, (_) => chars[rng.nextInt(chars.length)]).join();
+  return 'ILU-$suffix';
+}
+
+Future<void> _showIssueMigrationCodeDialog(
+  BuildContext context,
+  User? user,
+) async {
+  final uid = user?.uid ?? '';
+  if (uid.isEmpty) {
+    toastification.show(
+      context: context,
+      type: ToastificationType.error,
+      alignment: Alignment.bottomCenter,
+      autoCloseDuration: const Duration(seconds: 2),
+      title: const Text('로그인 정보를 확인할 수 없습니다.'),
+    );
+    return;
+  }
+
+  String? issuedCode;
+  bool isIssuing = false;
+
+  await showDialog<void>(
+    context: context,
+    builder: (dialogCtx) => StatefulBuilder(
+      builder: (dialogCtx, setState) => AlertDialog(
+        backgroundColor: WHITE,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          'Apple 새 앱 이관 코드 발급',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: GRAYSCALE_LABEL_950,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '새 앱(ilu)에서 이 코드를 입력하면 기존 직관기록·티켓북·퀴즈 데이터가 그대로 옮겨집니다.\n유효 기간은 발급 후 7일입니다.',
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.45,
+                color: GRAYSCALE_LABEL_700,
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (issuedCode != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: GRAYSCALE_LABEL_50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: GRAYSCALE_LABEL_200),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      issuedCode!,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.5,
+                        color: GRAYSCALE_LABEL_950,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: issuedCode!));
+                        toastification.show(
+                          context: context,
+                          type: ToastificationType.success,
+                          alignment: Alignment.bottomCenter,
+                          autoCloseDuration: const Duration(seconds: 2),
+                          title: const Text('이관 코드가 복사되었습니다.'),
+                        );
+                      },
+                      icon: const Icon(Icons.copy_rounded, size: 20),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: isIssuing ? null : () => Navigator.pop(dialogCtx),
+            child: const Text('닫기'),
+          ),
+          if (issuedCode == null)
+            ElevatedButton(
+              onPressed: isIssuing
+                  ? null
+                  : () async {
+                      setState(() => isIssuing = true);
+                      try {
+                        final code = _generateMigrationCode();
+                        await FirebaseFirestore.instance
+                            .collection('migration_codes')
+                            .doc(code)
+                            .set({
+                              'fromUid': uid,
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'used': false,
+                            });
+                        if (dialogCtx.mounted) {
+                          setState(() {
+                            issuedCode = code;
+                            isIssuing = false;
+                          });
+                        }
+                      } catch (e) {
+                        if (dialogCtx.mounted) {
+                          setState(() => isIssuing = false);
+                        }
+                        if (context.mounted) {
+                          toastification.show(
+                            context: context,
+                            type: ToastificationType.error,
+                            alignment: Alignment.bottomCenter,
+                            autoCloseDuration: const Duration(seconds: 2),
+                            title: Text('코드 발급 실패: $e'),
+                          );
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: BUTTON,
+                foregroundColor: WHITE,
+              ),
+              child: Text(isIssuing ? '발급 중...' : '코드 발급'),
+            )
+          else
+            ElevatedButton(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: issuedCode!));
+                Navigator.pop(dialogCtx);
+                toastification.show(
+                  context: context,
+                  type: ToastificationType.success,
+                  alignment: Alignment.bottomCenter,
+                  autoCloseDuration: const Duration(seconds: 2),
+                  title: const Text('이관 코드가 복사되었습니다.'),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: BUTTON,
+                foregroundColor: WHITE,
+              ),
+              child: const Text('복사하고 닫기'),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> _submitMigrationRequestAndWait(
+  BuildContext context,
+  Map<String, dynamic> payload,
+) async {
+  final docRef = await FirebaseFirestore.instance
+      .collection('migration_requests')
+      .add({
+        ...payload,
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+  final resultSnap = await docRef
+      .snapshots()
+      .firstWhere((s) {
+        final st = s.data()?['status'];
+        return st == 'completed' || st == 'error';
+      })
+      .timeout(const Duration(seconds: 25));
+
+  final data = resultSnap.data() ?? {};
+  if (!context.mounted) return;
+  if (data['status'] == 'completed') {
+    toastification.show(
+      context: context,
+      type: ToastificationType.success,
+      alignment: Alignment.bottomCenter,
+      autoCloseDuration: const Duration(seconds: 3),
+      title: const Text('데이터 이관이 완료되었습니다! 앱을 다시 시작해 주세요.'),
+    );
+  } else {
+    toastification.show(
+      context: context,
+      type: ToastificationType.error,
+      alignment: Alignment.bottomCenter,
+      autoCloseDuration: const Duration(seconds: 3),
+      title: Text(data['errorMessage']?.toString() ?? '데이터 이관에 실패했습니다.'),
+    );
+  }
+}
+
+void _showAppleMigrationDialog(BuildContext context, User? user) {
+  final uid = user?.uid ?? '';
+  final codeCtrl = TextEditingController();
+  bool isSubmitting = false;
+
+  showDialog<void>(
+    context: context,
+    builder: (dialogCtx) => StatefulBuilder(
+      builder: (dialogCtx, setState) => AlertDialog(
+        backgroundColor: WHITE,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          'Apple 기존 데이터 이관',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: GRAYSCALE_LABEL_950,
+          ),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '구 앱에서 이관 코드를 발급받았다면 아래에 입력해 주세요.\n'
+                '코드가 없거나 이메일 가리기를 사용하신 경우 아래 UID를 복사해 1:1 이관 요청을 보내주세요.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.45,
+                  color: GRAYSCALE_LABEL_700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: GRAYSCALE_LABEL_50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: GRAYSCALE_LABEL_200),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            '내 새 앱 UID',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: GRAYSCALE_LABEL_600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            uid,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: GRAYSCALE_LABEL_950,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: uid));
+                        toastification.show(
+                          context: context,
+                          type: ToastificationType.success,
+                          alignment: Alignment.bottomCenter,
+                          autoCloseDuration: const Duration(seconds: 2),
+                          title: const Text('UID가 복사되었습니다.'),
+                        );
+                      },
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: codeCtrl,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: '이관 코드 (예: ILU-4928)',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: isSubmitting
+                ? null
+                : () {
+                    Navigator.pop(dialogCtx);
+                    sendInquiryEmail(
+                      '[ILU] Apple 계정 데이터 이관 요청',
+                      '1. 새 앱 UID: $uid\n'
+                          '2. 구 앱 닉네임 / 응원 구단:\n'
+                          '3. 기존 가려진 이메일(iPhone 설정 > Apple로 로그인에서 확인):',
+                    );
+                  },
+            child: const Text('1:1 메일 요청'),
+          ),
+          ElevatedButton(
+            onPressed: isSubmitting
+                ? null
+                : () async {
+                    final code = codeCtrl.text.trim();
+                    if (code.isEmpty || uid.isEmpty) return;
+                    setState(() => isSubmitting = true);
+                    try {
+                      await _submitMigrationRequestAndWait(context, {
+                        'type': 'redeem_code',
+                        'code': code,
+                        'toUid': uid,
+                      });
+                      if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                    } catch (_) {
+                      if (dialogCtx.mounted) {
+                        setState(() => isSubmitting = false);
+                      }
+                    }
+                  },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: BUTTON,
+              foregroundColor: WHITE,
+            ),
+            child: Text(isSubmitting ? '이관 중...' : '코드로 가져오기'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+void _showAdminManualMigrationDialog(
+  BuildContext context,
+  String requesterUid,
+) {
+  final oldEmailCtrl = TextEditingController();
+  final toUidCtrl = TextEditingController();
+  bool isSubmitting = false;
+
+  showDialog<void>(
+    context: context,
+    builder: (dialogCtx) => StatefulBuilder(
+      builder: (dialogCtx, setState) => AlertDialog(
+        backgroundColor: WHITE,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          '관리자 수동 이관 (Apple)',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: GRAYSCALE_LABEL_950,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: oldEmailCtrl,
+              decoration: InputDecoration(
+                labelText: '기존 가려진 이메일 (@privaterelay...)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: toUidCtrl,
+              decoration: InputDecoration(
+                labelText: '새 앱 UID (toUid)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: isSubmitting ? null : () => Navigator.pop(dialogCtx),
+            child: const Text('취소'),
+          ),
+          ElevatedButton(
+            onPressed: isSubmitting
+                ? null
+                : () async {
+                    final oldEmail = oldEmailCtrl.text.trim();
+                    final toUid = toUidCtrl.text.trim();
+                    if (oldEmail.isEmpty || toUid.isEmpty) return;
+                    setState(() => isSubmitting = true);
+                    try {
+                      await _submitMigrationRequestAndWait(context, {
+                        'type': 'admin_manual',
+                        'requesterUid': requesterUid,
+                        'oldEmail': oldEmail,
+                        'toUid': toUid,
+                      });
+                      if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                    } catch (_) {
+                      if (dialogCtx.mounted) {
+                        setState(() => isSubmitting = false);
+                      }
+                    }
+                  },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: BUTTON,
+              foregroundColor: WHITE,
+            ),
+            child: Text(isSubmitting ? '이관 중...' : '수동 이관 실행'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
