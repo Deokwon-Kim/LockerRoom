@@ -132,7 +132,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
   int _pollCountB = 0;
   int? _pollVotedIdx;
   bool _pollSubmitting = false;
-  bool _hasCheckedFeatureDialog = false;
+  static bool _hasCheckedFeatureDialog = false;
 
   String get _pollPrefKey => 'ilu_daily_poll_vote_${_pollTopic.pollId}';
 
@@ -752,7 +752,6 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     return cleaned.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
   }
 
-
   Widget _buildSlimScheduleStrip(TeamModel selectedTeam, Color teamColor) {
     final isDark = context.isDarkMode;
     final cardBg = isDark ? const Color(0xFF162138) : Colors.white;
@@ -1183,13 +1182,34 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                fourCutCount > 0
-                                    ? '보관함 $fourCutCount장\n오늘의 야구 네컷'
-                                    : '혼자서도 1분 만에\n오늘의 야구 네컷',
+                                '오늘의 야구 네컷',
                                 style: TextStyle(
                                   fontSize: 11,
                                   height: 1.35,
                                   color: Colors.white.withValues(alpha: 0.76),
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () =>
+                                    FourCutArchivePage.openEntry(context),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 2,
+                                  ),
+                                  child: Text(
+                                    fourCutCount > 0
+                                        ? '보관함 $fourCutCount장 ›'
+                                        : '보관함 ›',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.94,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -1710,6 +1730,10 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                       final trackColor = isDark
                           ? const Color(0xFF24324F)
                           : const Color(0xFFE5E9F2);
+                      final teamColor = context
+                          .watch<TeamProvider>()
+                          .selectedTeam
+                          ?.color;
 
                       return GestureDetector(
                         onTap: () => Navigator.push(
@@ -1877,7 +1901,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                             child: CustomPaint(
                                               painter: _WinRateDonutPainter(
                                                 ratio: animRatio,
-                                                color: coral,
+                                                color: teamColor!,
                                                 trackColor: trackColor,
                                               ),
                                               child: Center(

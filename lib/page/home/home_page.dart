@@ -67,7 +67,7 @@ class _HomePageState extends State<HomePage> {
   BlockProvider? _blockProvider;
   VoidCallback? _blockListener;
   late final FeedProvider _feedProvider;
-  bool _hasCheckedFeatureDialog = false;
+  static bool _hasCheckedFeatureDialog = false;
 
   @override
   void initState() {
