@@ -64,6 +64,7 @@ class BaseballFourCutStudioPage extends StatefulWidget {
   final String? editingFourCutId;
   final Map<String, dynamic>? initialConfig;
   final bool popWithSavedId;
+  final bool isEmbeddedPreview;
 
   const BaseballFourCutStudioPage({
     super.key,
@@ -86,6 +87,7 @@ class BaseballFourCutStudioPage extends StatefulWidget {
     this.editingFourCutId,
     this.initialConfig,
     this.popWithSavedId = false,
+    this.isEmbeddedPreview = false,
   });
 
   @override
@@ -186,16 +188,20 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   @override
   void initState() {
     super.initState();
-    FirebaseAnalytics.instance.logScreenView(
-      screenName: '직관기록_야구네컷',
-      screenClass: 'BaseballFourCutStudioPage',
-    );
-    FirebaseAnalytics.instance.logEvent(
-      name: 'intuition_four_cut_view',
-      parameters: {'from_upload': widget.returnFileOnConfirm ? 1 : 0},
-    );
+    if (!widget.isEmbeddedPreview) {
+      FirebaseAnalytics.instance.logScreenView(
+        screenName: '직관기록_야구네컷',
+        screenClass: 'BaseballFourCutStudioPage',
+      );
+      FirebaseAnalytics.instance.logEvent(
+        name: 'intuition_four_cut_view',
+        parameters: {'from_upload': widget.returnFileOnConfirm ? 1 : 0},
+      );
+    }
     final pendingInitialDesign =
-        widget.editingFourCutId == null && widget.initialDesign != null
+        !widget.isEmbeddedPreview &&
+            widget.editingFourCutId == null &&
+            widget.initialDesign != null
         ? widget.initialDesign!
         : null;
     final startWithInitialDesign =
@@ -250,6 +256,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         '';
     _commentController = TextEditingController(text: defaultCaption);
     _restoreExtraConfig(widget.initialConfig);
+    if (widget.isEmbeddedPreview) return;
     _loadCustomPhotoPresets();
     if (widget.initialCutPhotos != null) {
       for (int i = 0; i < 6 && i < widget.initialCutPhotos!.length; i++) {
@@ -1341,6 +1348,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         key: _design.name,
         label: _design.label,
       );
+      DevAnalyticsService.instance.logUsage(
+        category: 'four_cut_layout',
+        key: _layout.name,
+        label: _layout.label,
+      );
 
       if (widget.returnFileOnConfirm) {
         Navigator.pop(
@@ -1518,6 +1530,21 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isEmbeddedPreview) {
+      final team =
+          _selectedTeam ?? context.read<TeamProvider>().selectedTeam;
+      return FittedBox(
+        fit: BoxFit.contain,
+        child: IgnorePointer(
+          child: _buildFourCutFrame(
+            team,
+            overrideLayout: widget.initialLayout ?? _layout,
+            overrideDesign: widget.initialDesign ?? _design,
+            isThumbnail: true,
+          ),
+        ),
+      );
+    }
     final teamProvider = context.watch<TeamProvider>();
     final team = _selectedTeam ?? teamProvider.selectedTeam;
     final accentColor = team?.color ?? BUTTON;

@@ -2,9 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/model/baseball_memo_book_model.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
-import 'package:lockerroom/model/four_cut_studio_models.dart';
-import 'package:lockerroom/page/intution_record/inning_film_baseball_frames.dart';
-import 'package:lockerroom/page/intution_record/inning_film_vector_frames.dart';
+import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
 import 'package:lockerroom/page/intution_record/widgets/baseball_memo_book_cover_widget.dart';
 import 'package:lockerroom/page/intution_record/widgets/baseball_memo_sheet_widget.dart';
 import 'package:lockerroom/provider/team_provider.dart';
@@ -455,6 +453,7 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
       ('diary_sheet', '다이어리 속지'),
       ('four_cut', '야구네컷'),
       ('four_cut_design', '네컷 프레임'),
+      ('four_cut_layout', '네컷 그리드'),
       ('photobook', '포토북'),
     ];
     final items = _byCategory(_designSub);
@@ -653,6 +652,9 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
     if (item.category == 'four_cut_design') {
       return _buildFourCutDesignPreview(item, teamColor);
     }
+    if (item.category == 'four_cut_layout') {
+      return _buildFourCutLayoutPreview(item, teamColor);
+    }
     if (item.category == 'four_cut') {
       return _buildFourCutStatPreview(item, teamColor);
     }
@@ -699,171 +701,194 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
     );
   }
 
-  Widget _buildFourCutDesignPreview(DevUsageStatItem item, Color teamColor) {
+  Widget _buildFourCutLayoutPreview(DevUsageStatItem item, Color teamColor) {
     final key = item.key.trim();
-    final placeholderCuts = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (int r = 0; r < 2; r++) ...[
-          Row(
+    Widget cell([int flex = 1]) => Expanded(
+      flex: flex,
+      child: Container(
+        decoration: BoxDecoration(
+          color: teamColor.withValues(alpha: 0.22),
+          borderRadius: BorderRadius.circular(2.5),
+          border: Border.all(
+            color: teamColor.withValues(alpha: 0.6),
+            width: 0.9,
+          ),
+        ),
+      ),
+    );
+
+    Widget body;
+    switch (key) {
+      case 'strip1x3':
+      case 'strip':
+        final count = key == 'strip1x3' ? 3 : 4;
+        body = SizedBox(
+          width: 24,
+          child: Column(
             children: [
-              for (int c = 0; c < 2; c++) ...[
-                Expanded(
-                  child: AspectRatio(
-                    aspectRatio: 0.82,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.24),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.45),
-                          width: 1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (c == 0) const SizedBox(width: 6),
+              for (int i = 0; i < count; i++) ...[
+                cell(),
+                if (i != count - 1) const SizedBox(height: 2.5),
               ],
             ],
           ),
-          if (r == 0) const SizedBox(height: 6),
-        ],
-      ],
-    );
-
-    if (InningFilmVectorFrame.supportedKeys.contains(key)) {
-      return FittedBox(
-        fit: BoxFit.contain,
-        child: IgnorePointer(
-          child: InningFilmVectorFrame(
-            designKey: key,
-            frameWidth: 220,
-            cuts: placeholderCuts,
-            dateLabel: '',
-            isStrip: false,
-            isThumbnail: true,
-          ),
-        ),
-      );
-    }
-
-    if (InningFilmBaseballFrame.supportedKeys.contains(key)) {
-      final selectedTeam = context.read<TeamProvider>().selectedTeam;
-      return FittedBox(
-        fit: BoxFit.contain,
-        child: IgnorePointer(
-          child: InningFilmBaseballFrame(
-            designKey: key,
-            frameWidth: 220,
-            cuts: placeholderCuts,
-            team: selectedTeam,
-            dateLabel: '',
-            isStrip: false,
-            isThumbnail: true,
-          ),
-        ),
-      );
-    }
-
-    if (key == FourCutFrameDesign.customPhoto.name) {
-      return AspectRatio(
-        aspectRatio: 0.72,
-        child: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        );
+        break;
+      case 'gridStaggered':
+        body = Row(
+          children: [
+            Expanded(
+              child: Column(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0D1526),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      'DIY',
-                      style: TextStyle(
-                        fontSize: 5.5,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.add_photo_alternate_outlined,
-                    size: 10,
-                    color: Color(0xFF64748B),
-                  ),
+                  cell(),
+                  const SizedBox(height: 2.5),
+                  cell(),
+                  const SizedBox(height: 6),
                 ],
               ),
-              const SizedBox(height: 4),
+            ),
+            const SizedBox(width: 2.5),
+            Expanded(
+              child: Column(
+                children: [
+                  const SizedBox(height: 6),
+                  cell(),
+                  const SizedBox(height: 2.5),
+                  cell(),
+                ],
+              ),
+            ),
+          ],
+        );
+        break;
+      case 'grid2x3':
+        body = Column(
+          children: [
+            for (int r = 0; r < 3; r++) ...[
               Expanded(
-                child: Column(
-                  children: [
-                    for (int r = 0; r < 2; r++) ...[
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(2),
-                                  border: Border.all(
-                                    color: const Color(0xFFE2E8F0),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 2.5),
-                            Expanded(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(2),
-                                  border: Border.all(
-                                    color: const Color(0xFFE2E8F0),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (r == 0) const SizedBox(height: 2.5),
-                    ],
-                  ],
+                child: Row(
+                  children: [cell(), const SizedBox(width: 2.5), cell()],
                 ),
               ),
-              const SizedBox(height: 3),
-              const Text(
-                'ilu',
-                style: TextStyle(
-                  fontSize: 6.5,
-                  fontWeight: FontWeight.w900,
-                  fontStyle: FontStyle.italic,
-                  color: Color(0xFF0D1526),
+              if (r != 2) const SizedBox(height: 2.5),
+            ],
+          ],
+        );
+        break;
+      case 'landscape2x2':
+        body = SizedBox(
+          height: 36,
+          child: Column(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [cell(), const SizedBox(width: 2.5), cell()],
+                ),
+              ),
+              const SizedBox(height: 2.5),
+              Expanded(
+                child: Row(
+                  children: [cell(), const SizedBox(width: 2.5), cell()],
                 ),
               ),
             ],
           ),
-        ),
-      );
+        );
+        break;
+      case 'landscape1plus3':
+        body = SizedBox(
+          height: 36,
+          child: Row(
+            children: [
+              cell(2),
+              const SizedBox(width: 2.5),
+              Expanded(
+                child: Column(
+                  children: [
+                    cell(),
+                    const SizedBox(height: 2),
+                    cell(),
+                    const SizedBox(height: 2),
+                    cell(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+        break;
+      default:
+        body = Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [cell(), const SizedBox(width: 2.5), cell()],
+              ),
+            ),
+            const SizedBox(height: 2.5),
+            Expanded(
+              child: Row(
+                children: [cell(), const SizedBox(width: 2.5), cell()],
+              ),
+            ),
+          ],
+        );
     }
 
+    return AspectRatio(
+      aspectRatio: 0.78,
+      child: Container(
+        padding: const EdgeInsets.all(7),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Center(child: body),
+      ),
+    );
+  }
+
+  Widget _buildFourCutDesignPreview(DevUsageStatItem item, Color teamColor) {
+    final key = item.key.trim();
+    final design = FourCutFrameDesign.values
+        .where((d) => d.name == key)
+        .firstOrNull;
+    if (design != null) {
+      final selectedTeam = context.read<TeamProvider>().selectedTeam;
+      return BaseballFourCutStudioPage(
+        key: ValueKey<String>('stat_design_${design.name}'),
+        initialTeam: selectedTeam,
+        initialLayout: FourCutLayout.grid,
+        initialDesign: design,
+        initialTheme: FourCutTheme.white,
+        isEmbeddedPreview: true,
+      );
+    }
     return _buildFourCutStatPreview(item, teamColor);
   }
 
   Widget _buildFourCutStatPreview(DevUsageStatItem item, Color teamColor) {
+    final parts = item.key.trim().split('_');
+    if (parts.length == 2) {
+      final layout = FourCutLayout.values
+          .where((l) => l.name == parts[0])
+          .firstOrNull;
+      final theme = FourCutTheme.values
+          .where((t) => t.name == parts[1])
+          .firstOrNull;
+      if (layout != null && theme != null) {
+        final selectedTeam = context.read<TeamProvider>().selectedTeam;
+        return BaseballFourCutStudioPage(
+          key: ValueKey<String>('stat_combo_${item.key}'),
+          initialTeam: selectedTeam,
+          initialLayout: layout,
+          initialDesign: FourCutFrameDesign.classic,
+          initialTheme: theme,
+          isEmbeddedPreview: true,
+        );
+      }
+    }
     final key = item.key.toLowerCase();
     final label = item.label.toLowerCase();
     final combined = '$key $label';

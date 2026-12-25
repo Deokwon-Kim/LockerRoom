@@ -293,6 +293,20 @@ class DevAnalyticsService {
           _parseAnyDate(data['createdAt']) ??
           _parseAnyDate(data['updatedAt']) ??
           _parseAttendanceDate(data['date']?.toString());
+
+      final fourCutForLayout = data['fourCutConfig'];
+      if (fourCutForLayout is Map) {
+        final layoutOnly = (fourCutForLayout['layout'] ?? '').toString().trim();
+        if (layoutOnly.isNotEmpty) {
+          record(
+            'four_cut_layout',
+            layoutOnly,
+            _fourCutLayoutLabel(layoutOnly),
+            dt,
+          );
+        }
+      }
+
       if (dt != null && dt.isAfter(cutoffAt)) continue;
 
       record('intuition_source', 'legacy', '기존 기록 (미분류)', dt);
@@ -317,6 +331,42 @@ class DevAnalyticsService {
         if (design.isNotEmpty) {
           record('four_cut_design', design, _fourCutDesignLabel(design), dt);
         }
+      }
+    }
+
+    // 2-1. 독립 야구네컷 보관함 (users/{uid}/four_cuts)
+    onProgress?.call('야구네컷 보관함 집계 중...');
+    final fourCutSnap = await firestore.collectionGroup('four_cuts').get();
+    for (final doc in fourCutSnap.docs) {
+      final data = doc.data();
+      final linkedAttId = (data['linkedAttendanceId'] ?? '').toString().trim();
+      if (linkedAttId.isNotEmpty) continue; // attendances에서 이미 집계된 건 중복 제외
+
+      final dt =
+          _parseAnyDate(data['createdAt']) ??
+          _parseAnyDate(data['updatedAt']) ??
+          _parseAttendanceDate(data['gameDate']?.toString());
+
+      final layout = (data['layout'] ?? '').toString().trim();
+      final theme = (data['theme'] ?? '').toString().trim();
+      final design = (data['design'] ?? '').toString().trim();
+
+      // four_cut_layout은 신규 지표이므로 cutoffAt 이후 데이터까지 전부 반영
+      if (layout.isNotEmpty) {
+        record('four_cut_layout', layout, _fourCutLayoutLabel(layout), dt);
+      }
+
+      if (dt != null && dt.isAfter(cutoffAt)) continue;
+
+      if (layout.isNotEmpty && theme.isNotEmpty) {
+        final key = '${layout}_$theme';
+        final label =
+            '${_fourCutLayoutLabel(layout)} · ${_fourCutThemeLabel(theme)}';
+        record('four_cut', key, label, dt);
+        fourCutsCount++;
+      }
+      if (design.isNotEmpty) {
+        record('four_cut_design', design, _fourCutDesignLabel(design), dt);
       }
     }
 
