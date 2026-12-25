@@ -46,6 +46,7 @@ import 'package:lockerroom/provider/quiz_ranking_provider.dart';
 // import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/provider/intution_record_list_provider.dart';
 import 'package:lockerroom/provider/weather_provider.dart';
+import 'package:lockerroom/widgets/ilu_migration_notice_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:badges/badges.dart' as badges;
 import 'package:url_launcher/url_launcher.dart';
@@ -88,6 +89,9 @@ class _HomePageState extends State<HomePage> {
         context.read<ProfileProvider>().subscribeMyProfileImage(currentUserId);
         context.read<ProfileProvider>().subscribeUserProfile(currentUserId);
       }
+      Future.delayed(const Duration(milliseconds: 450), () {
+        if (mounted) IluMigrationNoticeDialog.showIfNeeded(context);
+      });
 
       _blockProvider = context.read<BlockProvider>();
       final feedProvider = context.read<FeedProvider>();

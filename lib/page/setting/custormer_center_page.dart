@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:lockerroom/main.dart';
+import 'package:lockerroom/widgets/ilu_migration_notice_dialog.dart';
 
 class CustormerCenterPage extends StatelessWidget {
   const CustormerCenterPage({super.key});
@@ -447,6 +448,165 @@ Future<void> _showIssueMigrationCodeDialog(
               child: const Text('복사하고 닫기'),
             ),
         ],
+      ),
+    ),
+  );
+
+  // 코드 발급 후 창을 닫으면 바로 새 앱(ilu) 설치 유도 다이얼로그 표시
+  if (issuedCode != null && context.mounted) {
+    await _showInstallNewAppAfterIssueDialog(context, issuedCode!);
+  }
+}
+
+Future<void> _showInstallNewAppAfterIssueDialog(
+  BuildContext context,
+  String code,
+) {
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: const Color(0xFF090D18).withValues(alpha: 0.56),
+    builder: (dialogCtx) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 26),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 340),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(height: 5, color: const Color(0xFFC9473B)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'READY TO MOVE',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.9,
+                        color: Color(0xFFC9473B),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    '이관 코드 준비 완료!\n이제 새 앱 ilu로 이동해요',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                      height: 1.3,
+                      color: Color(0xFF16231C),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF9FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          code,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.2,
+                            color: Color(0xFF16231C),
+                          ),
+                        ),
+                        const Text(
+                          '복사됨',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    "새 앱(ilu) 설치 후 고객센터 → 'Apple 기존 데이터 이관'에 코드를 붙여넣으면 모든 기록이 그대로 옮겨집니다.",
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.5,
+                      color: Color(0xFF5C6B63),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(dialogCtx);
+                        IluMigrationNoticeDialog.openNewAppStore(context);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFC9473B),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        '새 앱(ilu) 설치하러 가기',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(dialogCtx),
+                      child: const Text(
+                        '나중에 하기',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

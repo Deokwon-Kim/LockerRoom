@@ -50,8 +50,6 @@ class _BottomTabBarState extends State<BottomTabBar> {
       _previousSelectedTeam = _teamProvider.selectedTeam;
       _teamProvider.addListener(_handleTeamProviderChange);
 
-      _checkAndShowCheerSongPopup();
-
       _tabProvider = context.read<TabProvider>();
       _tabProvider.addListener(_handleTabProviderChange);
       _selectedIndex = _tabProvider.selectedIndex;
