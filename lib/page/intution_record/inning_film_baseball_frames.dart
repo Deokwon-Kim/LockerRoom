@@ -27,6 +27,10 @@ class InningFilmBaseballFrame extends StatelessWidget {
   final String? oppScore;
   final bool isStrip;
   final bool isThumbnail;
+  final List<({String name, String pos})>? customLineupRows;
+  final String? customLockerName;
+  final String? customLockerNumber;
+  final Color? customLockerPlateColor;
 
   const InningFilmBaseballFrame({
     super.key,
@@ -40,6 +44,10 @@ class InningFilmBaseballFrame extends StatelessWidget {
     this.oppScore,
     this.isStrip = false,
     this.isThumbnail = false,
+    this.customLineupRows,
+    this.customLockerName,
+    this.customLockerNumber,
+    this.customLockerPlateColor,
   });
 
   Color get _accent => team?.color ?? const Color(0xFF131D36);
@@ -626,9 +634,21 @@ class InningFilmBaseballFrame extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _lineupRow('01', '$_teamEng · $_matchLabel', 'CF'),
-                    _lineupRow('02', '$_stadiumEng BALLPARK', 'SS'),
-                    _lineupRow('03', 'INNING FILM EDITION', scoreText),
+                    _lineupRow(
+                      '01',
+                      _resolveLineupName(0, '$_teamEng · $_matchLabel'),
+                      _resolveLineupPos(0, 'CF'),
+                    ),
+                    _lineupRow(
+                      '02',
+                      _resolveLineupName(1, '$_stadiumEng BALLPARK'),
+                      _resolveLineupPos(1, 'SS'),
+                    ),
+                    _lineupRow(
+                      '03',
+                      _resolveLineupName(2, 'INNING FILM EDITION'),
+                      _resolveLineupPos(2, scoreText),
+                    ),
                   ],
                 ),
               ),
@@ -659,6 +679,20 @@ class InningFilmBaseballFrame extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  String _resolveLineupName(int index, String fallback) {
+    final rows = customLineupRows;
+    if (rows == null || index >= rows.length) return fallback;
+    final val = rows[index].name.trim();
+    return val.isNotEmpty ? val : fallback;
+  }
+
+  String _resolveLineupPos(int index, String fallback) {
+    final rows = customLineupRows;
+    if (rows == null || index >= rows.length) return fallback;
+    final val = rows[index].pos.trim().toUpperCase();
+    return val.isNotEmpty ? val : fallback;
   }
 
   Widget _lineupRow(String idx, String title, String pos) {
@@ -758,13 +792,15 @@ class InningFilmBaseballFrame extends StatelessWidget {
               vertical: isStrip ? 4 : 5,
             ),
             margin: const EdgeInsets.only(bottom: 9),
-            color: _accent,
+            color: customLockerPlateColor ?? _accent,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
                   child: Text(
-                    '$_teamEng LOCKER',
+                    (customLockerName?.trim().isNotEmpty ?? false)
+                        ? customLockerName!.trim().toUpperCase()
+                        : '$_teamEng LOCKER',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -776,7 +812,7 @@ class InningFilmBaseballFrame extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'NO. 01',
+                  'NO. ${(customLockerNumber?.trim().isNotEmpty ?? false) ? customLockerNumber!.trim().toUpperCase() : '01'}',
                   style: TextStyle(
                     fontSize: isStrip ? 7.2 : 9.0,
                     fontWeight: FontWeight.w900,

@@ -717,8 +717,8 @@ class InningFilmVectorFrame extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(
-                      width: 24,
-                      height: 24,
+                      width: 28,
+                      height: 28,
                       child: CustomPaint(painter: _CloverPainter()),
                     ),
                   ],
@@ -983,7 +983,7 @@ class InningFilmVectorFrame extends StatelessWidget {
                   wm(ink),
                   const SizedBox(width: 8),
                   Text(
-                    '2027 KICKOFF',
+                    '2027 PLAY BALL',
                     style: GoogleFonts.courierPrime(
                       fontSize: 7,
                       color: const Color(0xFF8F522B),
@@ -2256,35 +2256,109 @@ class _AllStarArtPainter extends CustomPainter {
 
 class _CloverPainter extends CustomPainter {
   const _CloverPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawCircle(
-      const Offset(8, 8),
-      4.5,
-      Paint()..color = const Color(0xFF52B788),
-    );
-    canvas.drawCircle(
-      const Offset(16, 8),
-      4.5,
-      Paint()..color = const Color(0xFF40916C),
-    );
-    canvas.drawCircle(
-      const Offset(8, 16),
-      4.5,
-      Paint()..color = const Color(0xFF40916C),
-    );
-    canvas.drawCircle(
-      const Offset(16, 16),
-      4.5,
-      Paint()..color = const Color(0xFF52B788),
-    );
-    canvas.drawLine(
-      const Offset(12, 12),
-      const Offset(16, 23),
+    final s = size.shortestSide;
+    final center = Offset(size.width * 0.48, size.height * 0.43);
+
+    // 자연스럽게 휘어진 줄기 (잎 아래쪽 레이어)
+    final stemPath = Path()
+      ..moveTo(center.dx, center.dy + s * 0.04)
+      ..quadraticBezierTo(
+        center.dx + s * 0.03,
+        size.height * 0.72,
+        center.dx + s * 0.24,
+        size.height * 0.93,
+      );
+    canvas.drawPath(
+      stemPath,
       Paint()
-        ..color = const Color(0xFF1B4332)
-        ..strokeWidth = 1.6
+        ..color = const Color(0xFF1E563B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.072
         ..strokeCap = StrokeCap.round,
+    );
+
+    // 4장의 하트형 클로버 잎 (솔리드 컬러 · 얇은 딥그린 보더 · 잎맥 디테일)
+    final angles = <double>[
+      -math.pi / 4,
+      math.pi / 4,
+      3 * math.pi / 4,
+      -3 * math.pi / 4,
+    ];
+    final leafFills = <Color>[
+      const Color(0xFF49B07F),
+      const Color(0xFF3E9E71),
+      const Color(0xFF56BD8C),
+      const Color(0xFF44A677),
+    ];
+    final borderPaint = Paint()
+      ..color = const Color(0xFF194A36)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.04
+      ..strokeJoin = StrokeJoin.round;
+    final veinPaint = Paint()
+      ..color = const Color(0xFF236647).withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.032
+      ..strokeCap = StrokeCap.round;
+
+    final leafH = s * 0.36;
+    final leafW = s * 0.30;
+
+    Path buildHeartLeaf() {
+      return Path()
+        ..moveTo(0, -s * 0.02)
+        ..cubicTo(
+          -leafW * 0.95,
+          -leafH * 0.28,
+          -leafW * 1.02,
+          -leafH * 0.98,
+          -leafW * 0.30,
+          -leafH * 0.98,
+        )
+        ..quadraticBezierTo(0, -leafH * 0.98, 0, -leafH * 0.72)
+        ..quadraticBezierTo(0, -leafH * 0.98, leafW * 0.30, -leafH * 0.98)
+        ..cubicTo(
+          leafW * 1.02,
+          -leafH * 0.98,
+          leafW * 0.95,
+          -leafH * 0.28,
+          0,
+          -s * 0.02,
+        )
+        ..close();
+    }
+
+    final leafPath = buildHeartLeaf();
+    for (int i = 0; i < 4; i++) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(angles[i]);
+
+      // 은은한 솔리드 하이라이트/음영 차이
+      canvas.drawPath(leafPath, Paint()..color = leafFills[i]);
+      canvas.drawPath(leafPath, borderPaint);
+      // 중앙 잎맥
+      canvas.drawLine(
+        Offset(0, -s * 0.06),
+        Offset(0, -leafH * 0.62),
+        veinPaint,
+      );
+      canvas.restore();
+    }
+
+    // 네 잎이 모이는 중앙 매듭 점
+    canvas.drawCircle(
+      center,
+      s * 0.052,
+      Paint()..color = const Color(0xFF194A36),
+    );
+    canvas.drawCircle(
+      center.translate(-s * 0.01, -s * 0.01),
+      s * 0.02,
+      Paint()..color = const Color(0xFFA7DFC2),
     );
   }
 
