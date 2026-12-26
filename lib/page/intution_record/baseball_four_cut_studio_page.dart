@@ -101,6 +101,11 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   late final TextEditingController _commentController;
   late final TextEditingController _jerseyNameCtrl;
   late final TextEditingController _jerseyNumCtrl;
+  late final List<TextEditingController> _lineupNameCtrls;
+  late final List<TextEditingController> _lineupPosCtrls;
+  late final TextEditingController _lockerNameCtrl;
+  late final TextEditingController _lockerNumCtrl;
+  Color? _lockerPlateColor;
 
   late final FourCutStudioProvider _vm;
 
@@ -248,6 +253,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     );
     _jerseyNameCtrl = TextEditingController(text: initSpec.defName);
     _jerseyNumCtrl = TextEditingController(text: initSpec.defNum);
+    _lineupNameCtrls = List.generate(3, (_) => TextEditingController());
+    _lineupPosCtrls = List.generate(3, (_) => TextEditingController());
+    _lockerNameCtrl = TextEditingController();
+    _lockerNumCtrl = TextEditingController();
     final defaultCaption =
         widget.initialComment ??
         (startWithInitialDesign
@@ -388,6 +397,14 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     _commentController.dispose();
     _jerseyNameCtrl.dispose();
     _jerseyNumCtrl.dispose();
+    for (final c in _lineupNameCtrls) {
+      c.dispose();
+    }
+    for (final c in _lineupPosCtrls) {
+      c.dispose();
+    }
+    _lockerNameCtrl.dispose();
+    _lockerNumCtrl.dispose();
     _vm.dispose();
     super.dispose();
   }
@@ -2714,6 +2731,335 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                 );
               }).toList(),
             ),
+          ] else if (_design == FourCutFrameDesign.dugoutLineup) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: context.bgColor,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: context.borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '라인업 커스텀 (비우면 기본값)',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: context.textSecondary,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => setState(() {
+                          for (final c in _lineupNameCtrls) {
+                            c.clear();
+                          }
+                          for (final c in _lineupPosCtrls) {
+                            c.clear();
+                          }
+                        }),
+                        child: Text(
+                          '기본값 복원',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: context.textSecondary,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (int i = 0; i < 3; i++) ...[
+                    if (i > 0) const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Container(
+                          width: 26,
+                          height: 33,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: context.cardColor,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: context.borderColor),
+                          ),
+                          child: Text(
+                            '0${i + 1}',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                              color: accentColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: TextField(
+                            controller: _lineupNameCtrls[i],
+                            maxLength: 20,
+                            onChanged: (_) => setState(() {}),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: context.textPrimary,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: '선수명 또는 문구',
+                              counterText: '',
+                              isDense: true,
+                              filled: true,
+                              fillColor: context.cardColor,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 8,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(
+                                  color: context.borderColor,
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(
+                                  color: context.borderColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: 56,
+                          child: TextField(
+                            controller: _lineupPosCtrls[i],
+                            maxLength: 4,
+                            textAlign: TextAlign.center,
+                            onChanged: (_) => setState(() {}),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: context.textPrimary,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: const ['CF', 'SS', 'P'][i],
+                              counterText: '',
+                              isDense: true,
+                              filled: true,
+                              fillColor: context.cardColor,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 8,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(
+                                  color: context.borderColor,
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(
+                                  color: context.borderColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ] else if (_design == FourCutFrameDesign.lockerRoom) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: context.bgColor,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: context.borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '네임플레이트 커스텀 (비우면 기본값)',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: context.textSecondary,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => setState(() {
+                          _lockerNameCtrl.clear();
+                          _lockerNumCtrl.clear();
+                          _lockerPlateColor = null;
+                        }),
+                        child: Text(
+                          '기본값 복원',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: context.textSecondary,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _lockerNameCtrl,
+                          maxLength: 16,
+                          onChanged: (_) => setState(() {}),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: context.textPrimary,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: '플레이트 이름 (예: WONTAE)',
+                            counterText: '',
+                            isDense: true,
+                            filled: true,
+                            fillColor: context.cardColor,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 8,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide(
+                                color: context.borderColor,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide(
+                                color: context.borderColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 78,
+                        child: TextField(
+                          controller: _lockerNumCtrl,
+                          maxLength: 3,
+                          textAlign: TextAlign.center,
+                          onChanged: (_) => setState(() {}),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: context.textPrimary,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: '번호 (01)',
+                            counterText: '',
+                            isDense: true,
+                            filled: true,
+                            fillColor: context.cardColor,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 8,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide(
+                                color: context.borderColor,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide(
+                                color: context.borderColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final opt in <({String label, Color? color})>[
+                        (label: '구단 컬러', color: null),
+                        (label: '딥 차콜', color: const Color(0xFF1F2937)),
+                        (label: '네이비', color: const Color(0xFF132238)),
+                      ]) ...[
+                        if (opt.label != '구단 컬러') const SizedBox(width: 5),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () =>
+                                setState(() => _lockerPlateColor = opt.color),
+                            child: Container(
+                              height: 32,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: context.cardColor,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: _lockerPlateColor == opt.color
+                                      ? context.textPrimary
+                                      : context.borderColor,
+                                  width: _lockerPlateColor == opt.color
+                                      ? 1.5
+                                      : 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: 9,
+                                    height: 9,
+                                    decoration: BoxDecoration(
+                                      color: opt.color ?? accentColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    opt.label,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: _lockerPlateColor == opt.color
+                                          ? FontWeight.w800
+                                          : FontWeight.w700,
+                                      color: _lockerPlateColor == opt.color
+                                          ? context.textPrimary
+                                          : context.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ] else if (_design == FourCutFrameDesign.signaturePosition) ...[
             const SizedBox(height: 8),
             Row(
@@ -4631,8 +4977,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                     flex: 2,
                     child: ElevatedButton(
                       onPressed: () {
-                        onSelect();
                         Navigator.pop(dlgCtx);
+                        onSelect();
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: accentColor,

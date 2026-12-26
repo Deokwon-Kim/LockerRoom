@@ -185,7 +185,11 @@ enum FourCutFrameDesign {
 
   /// 경기 일정 연동(상대팀·날짜·스코어·구장)을 실제로 사용하는 프레임 여부
   bool get supportsScheduleSync =>
-      isBaseballObjectSeries || this == awayTrip || this == receipt;
+      this == lineScore ||
+      this == ticketStub ||
+      this == infieldDiamond ||
+      this == awayTrip ||
+      this == receipt;
 
   FourCutTier get tier {
     switch (this) {

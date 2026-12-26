@@ -479,6 +479,18 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         oppScore: _oppScore,
         isStrip: isStrip,
         isThumbnail: isThumbnail,
+        customLineupRows: isThumbnail
+            ? null
+            : [
+                for (int i = 0; i < 3; i++)
+                  (
+                    name: _lineupNameCtrls[i].text,
+                    pos: _lineupPosCtrls[i].text,
+                  ),
+              ],
+        customLockerName: isThumbnail ? null : _lockerNameCtrl.text,
+        customLockerNumber: isThumbnail ? null : _lockerNumCtrl.text,
+        customLockerPlateColor: isThumbnail ? null : _lockerPlateColor,
       );
     }
 
@@ -2900,6 +2912,19 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         ? 4.0
         : 9.0;
 
+    const skipStageWatermark = {
+      FourCutFrameDesign.stadiumGlass,
+      FourCutFrameDesign.stadiumCrisp,
+      FourCutFrameDesign.stadiumHybrid,
+      FourCutFrameDesign.nightLights,
+      FourCutFrameDesign.receipt,
+      FourCutFrameDesign.customJersey,
+      FourCutFrameDesign.loserCare,
+      FourCutFrameDesign.splitRival,
+    };
+    final hideStageWatermark =
+        isThumbnail || design.isMeme || skipStageWatermark.contains(design);
+
     final Widget stage;
     switch (layout) {
       case FourCutLayout.strip1x3:
@@ -2969,13 +2994,15 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                   ),
                   SizedBox(
                     height: 22,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 2),
-                        child: _buildIluMark(fgColor),
-                      ),
-                    ),
+                    child: hideStageWatermark
+                        ? null
+                        : Align(
+                            alignment: Alignment.centerLeft,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 2),
+                              child: _buildIluMark(fgColor),
+                            ),
+                          ),
                   ),
                 ],
               ),
@@ -2987,11 +3014,13 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                 children: [
                   SizedBox(
                     height: 22,
-                    child: _buildTakeAInningFilmWatermark(
-                      fgColor,
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 2),
-                    ),
+                    child: hideStageWatermark
+                        ? null
+                        : _buildTakeAInningFilmWatermark(
+                            fgColor,
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 2),
+                          ),
                   ),
                   _buildCutSlot(
                     1,
@@ -3114,7 +3143,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         );
     }
 
-    if (isThumbnail || design.isMeme) return stage;
+    if (hideStageWatermark) return stage;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
