@@ -184,8 +184,23 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
         ? WHITE
         : Colors.black;
 
-    if (_isOutdated ||
-        widget.announcement.features.every((f) => f.mediaItems.isEmpty)) {
+    if (_isOutdated) {
+      return _buildOutdatedUpdateDialog(
+        context: context,
+        accentColor: accentColor,
+        selectedTextColor: selectedTextColor,
+      );
+    }
+
+    if (widget.announcement.isOverlay) {
+      return _buildOverlayAnnouncementDialog(
+        context: context,
+        accentColor: accentColor,
+        selectedTextColor: selectedTextColor,
+      );
+    }
+
+    if (widget.announcement.features.every((f) => f.mediaItems.isEmpty)) {
       return _buildOutdatedUpdateDialog(
         context: context,
         accentColor: accentColor,
@@ -636,6 +651,228 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
           ),
         );
       }).toList(),
+    );
+  }
+
+  Widget _buildOverlayAnnouncementDialog({
+    required BuildContext context,
+    required Color accentColor,
+    required Color selectedTextColor,
+  }) {
+    final ann = widget.announcement;
+    final firstFeature = ann.features.isNotEmpty ? ann.features.first : null;
+    final firstImage = firstFeature?.mediaItems
+        .where((m) => !m.isVideo && m.url.isNotEmpty)
+        .firstOrNull;
+    final bodyText = ann.overlayBody.isNotEmpty
+        ? ann.overlayBody
+        : ann.updateMessage.isNotEmpty
+        ? ann.updateMessage
+        : ann.features
+              .map((f) => f.title.trim())
+              .where((t) => t.isNotEmpty)
+              .map((t) => '• $t')
+              .join('\n');
+    final ctaLabel = (firstFeature?.ctaLabel.trim().isNotEmpty ?? false)
+        ? firstFeature!.ctaLabel.trim()
+        : '';
+    final ctaTarget = (firstFeature?.ctaTarget.trim().isNotEmpty ?? false)
+        ? firstFeature!.ctaTarget.trim()
+        : '';
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 380),
+        padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
+        decoration: BoxDecoration(
+          color: context.cardColor,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: context.borderColor),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    ann.badge,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.7,
+                      color: selectedTextColor,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => _close(),
+                  style: IconButton.styleFrom(
+                    backgroundColor: context.surfaceAltColor,
+                    minimumSize: const Size(30, 30),
+                    padding: EdgeInsets.zero,
+                  ),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 17,
+                    color: context.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            if (firstImage != null) ...[
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: CachedNetworkImage(
+                    imageUrl: firstImage.url,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => Container(
+                      color: context.surfaceAltColor,
+                    ),
+                    errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Text(
+              ann.title,
+              style: TextStyle(
+                fontSize: 18.5,
+                fontWeight: FontWeight.w800,
+                height: 1.32,
+                letterSpacing: -0.4,
+                color: context.textPrimary,
+              ),
+            ),
+            if (bodyText.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 220),
+                child: SingleChildScrollView(
+                  child: Text(
+                    bodyText,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.62,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (ctaLabel.isNotEmpty && ctaTarget.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: () => _close(ctaTarget: ctaTarget),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: accentColor,
+                    foregroundColor: selectedTextColor,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    ctaLabel,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Container(height: 1, color: context.borderColor),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _dontShowAgain = !_dontShowAgain),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 17,
+                          height: 17,
+                          decoration: BoxDecoration(
+                            color: _dontShowAgain
+                                ? context.textPrimary
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: _dontShowAgain
+                                  ? context.textPrimary
+                                  : context.borderColor,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: _dontShowAgain
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  size: 12,
+                                  color: context.cardColor,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          '다시 보지 않기',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: context.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _close(),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.textPrimary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    '확인',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 

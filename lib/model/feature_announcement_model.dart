@@ -83,6 +83,8 @@ class FeatureAnnouncementModel {
   final String title;
   final String targetVersion;
   final String updateMessage;
+  final String displayType; // 'floating' | 'overlay'
+  final String overlayBody;
   final List<FeatureAnnouncementItem> features;
   final DateTime? createdAt;
 
@@ -94,9 +96,13 @@ class FeatureAnnouncementModel {
     required this.title,
     this.targetVersion = '',
     this.updateMessage = '',
+    this.displayType = 'floating',
+    this.overlayBody = '',
     required this.features,
     this.createdAt,
   });
+
+  bool get isOverlay => displayType.trim().toLowerCase() == 'overlay';
 
   /// 두 버전 문자열(예: '1.3.0', '1.4.0')을 비교 (v1 < v2 이면 -1, 같으면 0, v1 > v2 이면 1)
   static int compareVersions(String v1, String v2) {
@@ -169,6 +175,12 @@ class FeatureAnnouncementModel {
       }
     }
 
+    final rawType = (data['displayType'] ?? 'floating')
+        .toString()
+        .trim()
+        .toLowerCase();
+    final displayType = rawType == 'overlay' ? 'overlay' : 'floating';
+
     final ts = data['createdAt'];
     return FeatureAnnouncementModel(
       id: doc.id,
@@ -178,6 +190,8 @@ class FeatureAnnouncementModel {
       title: (data['title'] ?? '새로운 기능 안내').toString(),
       targetVersion: (data['targetVersion'] ?? '').toString().trim(),
       updateMessage: (data['updateMessage'] ?? '').toString().trim(),
+      displayType: displayType,
+      overlayBody: (data['overlayBody'] ?? '').toString().trim(),
       features: parsedFeatures,
       createdAt: ts is Timestamp ? ts.toDate() : null,
     );

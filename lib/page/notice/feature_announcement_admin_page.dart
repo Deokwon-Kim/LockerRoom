@@ -155,6 +155,29 @@ class _FeatureAnnouncementAdminPageState
                             ),
                           ),
                         ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: item.isOverlay
+                                ? const Color(0xFFEEF2FF)
+                                : context.surfaceAltColor,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            item.isOverlay ? '오버레이' : '플로팅',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: item.isOverlay
+                                  ? const Color(0xFF4338CA)
+                                  : context.textSecondary,
+                            ),
+                          ),
+                        ),
                         if (item.targetVersion.isNotEmpty) ...[
                           const SizedBox(width: 6),
                           Container(
@@ -307,10 +330,12 @@ class _FeatureAnnouncementCreatePageState
   final _picker = ImagePicker();
   final _badgeCtrl = TextEditingController(text: 'UPDATE');
   final _titleCtrl = TextEditingController();
+  final _overlayBodyCtrl = TextEditingController();
   final _targetVersionCtrl = TextEditingController();
   final _updateMessageCtrl = TextEditingController();
   final _priorityCtrl = TextEditingController(text: '100');
   final List<_DraftFeature> _features = [];
+  String _displayType = 'floating';
   bool _isActive = true;
   bool _isUploading = false;
   String _currentAppVersion = '';
@@ -324,6 +349,8 @@ class _FeatureAnnouncementCreatePageState
     if (ex != null) {
       _badgeCtrl.text = ex.badge;
       _titleCtrl.text = ex.title;
+      _overlayBodyCtrl.text = ex.overlayBody;
+      _displayType = ex.displayType == 'overlay' ? 'overlay' : 'floating';
       _targetVersionCtrl.text = ex.targetVersion;
       _updateMessageCtrl.text = ex.updateMessage;
       _priorityCtrl.text = '${ex.priority}';
@@ -380,6 +407,7 @@ class _FeatureAnnouncementCreatePageState
   void dispose() {
     _badgeCtrl.dispose();
     _titleCtrl.dispose();
+    _overlayBodyCtrl.dispose();
     _targetVersionCtrl.dispose();
     _updateMessageCtrl.dispose();
     _priorityCtrl.dispose();
@@ -419,11 +447,12 @@ class _FeatureAnnouncementCreatePageState
     final isUpdateOnlyNotice =
         targetVersion.isNotEmpty &&
         _features.every((f) => f.media.isEmpty);
+    final isOverlayNotice = _displayType == 'overlay';
 
-    if (!isUpdateOnlyNotice) {
+    if (!isUpdateOnlyNotice && !isOverlayNotice) {
       for (final f in _features) {
         if (f.media.isEmpty) {
-          LiquidGlassToast.show(context, '각 기능에 사진/동영상을 추가하거나, 구버전 업데이트 전용 공지라면 대상 앱 버전을 입력해 주세요.');
+          LiquidGlassToast.show(context, '각 기능에 사진/동영상을 추가하거나, 오버레이 팝업 또는 업데이트 전용 공지를 선택해 주세요.');
           return;
         }
       }
@@ -500,6 +529,8 @@ class _FeatureAnnouncementCreatePageState
           isActive: _isActive,
           targetVersion: targetVersion,
           updateMessage: updateMessage,
+          displayType: _displayType,
+          overlayBody: _overlayBodyCtrl.text.trim(),
           features: builtFeatures,
         );
       } else {
@@ -511,6 +542,8 @@ class _FeatureAnnouncementCreatePageState
           isActive: _isActive,
           targetVersion: targetVersion,
           updateMessage: updateMessage,
+          displayType: _displayType,
+          overlayBody: _overlayBodyCtrl.text.trim(),
           features: builtFeatures,
         );
       }
@@ -604,6 +637,90 @@ class _FeatureAnnouncementCreatePageState
                     ),
                   ),
                   const SizedBox(height: 16),
+                  _fieldLabel(context, '노출 방식'),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      for (final opt in const [
+                        (
+                          key: 'floating',
+                          title: '플로팅 팝업',
+                          sub: '기능 탭 · 미디어 슬라이드',
+                        ),
+                        (
+                          key: 'overlay',
+                          title: '오버레이 팝업',
+                          sub: '중앙 집중 · 텍스트/공지형',
+                        ),
+                      ]) ...[
+                        if (opt.key == 'overlay') const SizedBox(width: 8),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () =>
+                                setState(() => _displayType = opt.key),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _displayType == opt.key
+                                    ? context.cardColor
+                                    : context.bgColor,
+                                borderRadius: BorderRadius.circular(13),
+                                border: Border.all(
+                                  color: _displayType == opt.key
+                                      ? accentColor
+                                      : context.borderColor,
+                                  width: _displayType == opt.key ? 1.6 : 1,
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    opt.title,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: _displayType == opt.key
+                                          ? accentColor
+                                          : context.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    opt.sub,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: context.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (_displayType == 'overlay') ...[
+                    const SizedBox(height: 14),
+                    _fieldLabel(context, '오버레이 본문', tag: '이미지 없이도 노출 가능'),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _overlayBodyCtrl,
+                      minLines: 3,
+                      maxLines: 6,
+                      keyboardType: TextInputType.multiline,
+                      style: _inputTextStyle(context),
+                      decoration: _inputDecoration(
+                        context,
+                        '공지 본문을 입력해 주세요.\n비워두면 기능 제목 목록 또는 업데이트 문구가 표시됩니다.',
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
                   _fieldLabel(context, '상단 배지', tag: '예: UPDATE v2.4'),
                   const SizedBox(height: 6),
                   TextField(

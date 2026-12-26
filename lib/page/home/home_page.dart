@@ -48,6 +48,10 @@ import 'package:badges/badges.dart' as badges;
 import 'package:url_launcher/url_launcher.dart';
 
 class HomePage extends StatefulWidget {
+  static void resetFeatureDialogCheck() {
+    _HomePageState._hasCheckedFeatureDialog = false;
+  }
+
   final TeamModel teamModel;
   final TeamModel selectedTeam;
   final void Function(int) onTabTab;

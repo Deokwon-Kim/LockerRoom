@@ -17,6 +17,7 @@ import 'package:lockerroom/provider/block_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:lockerroom/main.dart';
+import 'package:lockerroom/widgets/ilu_apple_migration_redeem_dialog.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class CustormerCenterPage extends StatelessWidget {
@@ -193,6 +194,11 @@ class CustormerCenterPage extends StatelessWidget {
                     currentUser?.uid ?? '',
                   ),
                 ),
+                _buildSettingItem(
+                  text: 'Apple 이관 유도 공지 미리보기 (테스트)',
+                  onTap: () =>
+                      IluAppleMigrationRedeemDialog.showPreview(context),
+                ),
               ],
             ],
           ),
@@ -329,11 +335,19 @@ Future<void> _submitMigrationRequestAndWait(
   final data = resultSnap.data() ?? {};
   if (!context.mounted) return;
   if (data['status'] == 'completed') {
+    final targetUid = (payload['toUid'] ?? '').toString().trim();
+    if (targetUid.isNotEmpty) {
+      await IluAppleMigrationRedeemDialog.markRedeemed(targetUid);
+    }
+    if (!context.mounted) return;
     LiquidGlassToast.show(context, '데이터 이관이 완료되었습니다! 앱을 다시 시작해 주세요.', type: LiquidGlassToastType.success, duration: const Duration(seconds: 3));
   } else {
     LiquidGlassToast.show(context, data['errorMessage']?.toString() ?? '데이터 이관에 실패했습니다.', type: LiquidGlassToastType.error, duration: const Duration(seconds: 3));
   }
 }
+
+void showAppleMigrationRedeemDialog(BuildContext context, User? user) =>
+    _showAppleMigrationDialog(context, user);
 
 void _showAppleMigrationDialog(BuildContext context, User? user) {
   final uid = user?.uid ?? '';
