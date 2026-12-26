@@ -4,6 +4,8 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_list_page.dart';
 import 'package:lockerroom/page/team_select_page.dart';
+import 'package:lockerroom/page/home/home_at_a_glance_page.dart';
+import 'package:lockerroom/page/home/home_page.dart';
 import 'package:lockerroom/provider/follow_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/provider/comment_provider.dart';
@@ -336,7 +338,7 @@ class SettingPage extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '1.5.0',
+                        '2.0.0',
                         style: TextStyle(
                           color: context.textPrimary,
                           fontSize: 16,
@@ -694,6 +696,8 @@ class SettingPage extends StatelessWidget {
                             } catch (_) {}
 
                             await userProvider.signOut();
+                            HomeAtAGlancePage.resetFeatureDialogCheck();
+                            HomePage.resetFeatureDialogCheck();
                             // 전역 네비게이터로 로그인 화면으로 스택 초기화 이동
                             navigatorKey.currentState?.pushNamedAndRemoveUntil(
                               '로그인',

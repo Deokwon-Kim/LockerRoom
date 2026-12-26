@@ -45,8 +45,8 @@ class FeatureAnnouncementService {
             final hasFeatureMedia = a.features.any(
               (f) => f.mediaItems.isNotEmpty,
             );
-            // 구버전 유저는 사진이 없어도 업데이트 유도 노출, 최신버전 유저는 미디어가 있는 기능 공지만 노출
-            if (!isOutdated && !hasFeatureMedia) return false;
+            // 구버전 유저 또는 오버레이 공지는 사진이 없어도 노출, 플로팅 공지는 미디어가 있는 경우만 노출
+            if (!isOutdated && !a.isOverlay && !hasFeatureMedia) return false;
             final key = dismissKeyFor(a, isOutdated: isOutdated);
             return !dismissed.contains(key);
           })
@@ -117,6 +117,8 @@ class FeatureAnnouncementService {
     required bool isActive,
     String targetVersion = '',
     String updateMessage = '',
+    String displayType = 'floating',
+    String overlayBody = '',
     required List<FeatureAnnouncementItem> features,
   }) async {
     await _firestore.collection(_collection).doc(docId).set({
@@ -126,6 +128,8 @@ class FeatureAnnouncementService {
       'isActive': isActive,
       'targetVersion': targetVersion.trim(),
       'updateMessage': updateMessage.trim(),
+      'displayType': displayType == 'overlay' ? 'overlay' : 'floating',
+      'overlayBody': overlayBody.trim(),
       'features': features.map((f) => f.toMap()).toList(),
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -139,6 +143,8 @@ class FeatureAnnouncementService {
     required bool isActive,
     String targetVersion = '',
     String updateMessage = '',
+    String displayType = 'floating',
+    String overlayBody = '',
     required List<FeatureAnnouncementItem> features,
   }) async {
     await _firestore.collection(_collection).doc(docId).update({
@@ -148,6 +154,8 @@ class FeatureAnnouncementService {
       'isActive': isActive,
       'targetVersion': targetVersion.trim(),
       'updateMessage': updateMessage.trim(),
+      'displayType': displayType == 'overlay' ? 'overlay' : 'floating',
+      'overlayBody': overlayBody.trim(),
       'features': features.map((f) => f.toMap()).toList(),
     });
   }

@@ -57,8 +57,9 @@ class _BottomTabBarState extends State<BottomTabBar> {
       _teamProvider.addListener(_handleTeamProviderChange);
 
       _tabProvider = context.read<TabProvider>();
+      _tabProvider.setSelectedIndex(widget.initialIndex);
       _tabProvider.addListener(_handleTabProviderChange);
-      _selectedIndex = _tabProvider.selectedIndex;
+      _selectedIndex = widget.initialIndex;
 
       // 초기 앱 진입 탭 추적
       FirebaseAnalytics.instance.logScreenView(

@@ -10,9 +10,9 @@ import 'package:lockerroom/bottom_tab_bar/intution_tab_bar.dart';
 import 'package:lockerroom/bottom_tab_bar/quiz_tab_bar.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/const/firestore_constants.dart';
-import 'package:lockerroom/model/four_cut_studio_models.dart';
 import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/model/team_model.dart';
+import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
 import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
 import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dart';
 import 'package:lockerroom/page/intution_record/ticket_book_page.dart';
@@ -34,6 +34,7 @@ import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/utils/quiz_tier_utils.dart';
 import 'package:lockerroom/widgets/daily_poll_card_widget.dart';
 import 'package:lockerroom/widgets/feature_announcement_dialog.dart';
+import 'package:lockerroom/widgets/ilu_apple_migration_redeem_dialog.dart';
 import 'package:lockerroom/widgets/team_news_section.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,6 +56,11 @@ class HomeAtAGlancePage extends StatefulWidget {
     required this.selectedTeam,
   });
 
+  static void resetFeatureDialogCheck() {
+    _HomeAtAGlancePageState._hasCheckedFeatureDialog = false;
+    IluAppleMigrationRedeemDialog.resetSessionGuard();
+  }
+
   @override
   State<HomeAtAGlancePage> createState() => _HomeAtAGlancePageState();
 }
@@ -65,20 +71,54 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
   int _quizSlidePage = 0;
   Timer? _quizSlideTimer;
 
-  // inning film 카드 자동 슬라이드 (빈 슬롯 프레임 6종 전용)
+  // inning film 카드 자동 슬라이드 (야구 오브젝트 · 밈 · 시즌 · 기본 7종 혼합 / 빈 슬롯 전용)
   static const List<
     ({
       String badge,
       Color badgeColor,
+      Color? bgColor,
       double angle,
-      String asset,
+      String? asset,
       FourCutFrameDesign design,
     })
   >
   _filmSlides = [
     (
+      badge: 'BASEBALL',
+      badgeColor: Color(0xFF2F7D57),
+      bgColor: Color(0xFF173A2B),
+      angle: -0.09,
+      asset: null,
+      design: FourCutFrameDesign.lineScore,
+    ),
+    (
+      badge: 'MEME',
+      badgeColor: Color(0xFFD97706),
+      bgColor: Color(0xFF1F2433),
+      angle: -0.12,
+      asset: null,
+      design: FourCutFrameDesign.seungyo,
+    ),
+    (
+      badge: 'GROUND',
+      badgeColor: Color(0xFF3F6B52),
+      bgColor: Color(0xFF2B3F33),
+      angle: -0.08,
+      asset: null,
+      design: FourCutFrameDesign.infieldDiamond,
+    ),
+    (
+      badge: 'MEME',
+      badgeColor: Color(0xFFBE185D),
+      bgColor: Color(0xFF3A2431),
+      angle: -0.11,
+      asset: null,
+      design: FourCutFrameDesign.yaalmot,
+    ),
+    (
       badge: 'SEASON',
       badgeColor: Color(0xFFC9473B),
+      bgColor: Color(0xFF163029),
       angle: -0.12,
       asset: 'assets/notice_frames/01_christmas_tree.png',
       design: FourCutFrameDesign.christmas,
@@ -86,34 +126,15 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     (
       badge: 'WINTER',
       badgeColor: Color(0xFF475569),
+      bgColor: Color(0xFF2E4052),
       angle: -0.09,
       asset: 'assets/notice_frames/09_winter_forest.png',
       design: FourCutFrameDesign.winterForestPhoto,
     ),
     (
-      badge: 'LIMITED',
-      badgeColor: Color(0xFFB91C1C),
-      angle: -0.07,
-      asset: 'assets/notice_frames/02_christmas_santa.png',
-      design: FourCutFrameDesign.christmasSanta,
-    ),
-    (
-      badge: 'SPRING',
-      badgeColor: Color(0xFFBE185D),
-      angle: -0.14,
-      asset: 'assets/notice_frames/05_spring_cherry.png',
-      design: FourCutFrameDesign.springCherryPhoto,
-    ),
-    (
-      badge: 'AUTUMN',
-      badgeColor: Color(0xFFB45309),
-      angle: -0.09,
-      asset: 'assets/notice_frames/08_autumn_maple.png',
-      design: FourCutFrameDesign.autumnMaplePhoto,
-    ),
-    (
       badge: 'CLASSIC',
       badgeColor: Color(0xFF334155),
+      bgColor: null,
       angle: -0.11,
       asset: 'assets/notice_frames/16_basic_staggered_empty.png',
       design: FourCutFrameDesign.classic,
@@ -188,7 +209,10 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     if (!_filmSlidesPrecached) {
       _filmSlidesPrecached = true;
       for (final slide in _filmSlides) {
-        precacheImage(AssetImage(slide.asset), context);
+        final asset = slide.asset;
+        if (asset != null) {
+          precacheImage(AssetImage(asset), context);
+        }
       }
     }
   }
@@ -219,13 +243,18 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     if (!mounted) return;
 
     final announcement = await announcementFuture;
-    if (!mounted || announcement == null) return;
+    if (!mounted) return;
 
-    await FeatureAnnouncementDialog.show(
-      context,
-      announcement: announcement,
-      onNavigate: _handleFeatureCtaNavigation,
-    );
+    if (announcement != null) {
+      await FeatureAnnouncementDialog.show(
+        context,
+        announcement: announcement,
+        onNavigate: _handleFeatureCtaNavigation,
+      );
+      if (!mounted) return;
+    }
+
+    await IluAppleMigrationRedeemDialog.maybeShow(context);
   }
 
   void _handleFeatureCtaNavigation(String target) {
@@ -1095,10 +1124,12 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                 context,
                 initialDesign: currentFilmSlide.design,
               ),
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 580),
+                curve: Curves.easeOutCubic,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: teamColor,
+                  color: currentFilmSlide.bgColor ?? teamColor,
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Stack(
@@ -1124,12 +1155,30 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                           );
                         },
                         child: Transform.rotate(
-                          key: ValueKey<String>(currentFilmSlide.asset),
-                          angle: currentFilmSlide.angle,
-                          child: Image.asset(
-                            currentFilmSlide.asset,
-                            height: 150,
+                          key: ValueKey<String>(
+                            currentFilmSlide.asset ??
+                                'embedded_${currentFilmSlide.design.name}',
                           ),
+                          angle: currentFilmSlide.angle,
+                          child: currentFilmSlide.asset != null
+                              ? Image.asset(
+                                  currentFilmSlide.asset!,
+                                  height: 150,
+                                )
+                              : SizedBox(
+                                  width: 102,
+                                  height: 150,
+                                  child: BaseballFourCutStudioPage(
+                                    key: ValueKey<String>(
+                                      'home_film_${currentFilmSlide.design.name}',
+                                    ),
+                                    initialTeam: widget.selectedTeam,
+                                    initialLayout: FourCutLayout.grid,
+                                    initialDesign: currentFilmSlide.design,
+                                    initialTheme: FourCutTheme.white,
+                                    isEmbeddedPreview: true,
+                                  ),
+                                ),
                         ),
                       ),
                     ),
