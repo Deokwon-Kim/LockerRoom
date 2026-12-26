@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/widgets/ilu_delete_confirm_dialog.dart';
 import 'package:provider/provider.dart';
 
 class ConfirmationDialog extends StatelessWidget {
@@ -23,6 +24,28 @@ class ConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDeleteAction =
+        title.contains('삭제') ||
+        content.contains('삭제') ||
+        (confirmText?.contains('삭제') ?? false);
+    if (isDeleteAction) {
+      return IluDeleteConfirmDialog(
+        title: title,
+        message: content,
+        cancelText: cancelText == null || cancelText == '아니요'
+            ? '취소'
+            : cancelText!,
+        confirmText: confirmText == null || confirmText == '네'
+            ? '삭제하기'
+            : confirmText!,
+        onCancel: () => Navigator.pop(context),
+        onConfirm: () {
+          Navigator.pop(context);
+          onConfirm();
+        },
+      );
+    }
+
     final teamProvider = context.read<TeamProvider>();
     return AlertDialog(
       backgroundColor: Colors.white,

@@ -8,6 +8,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/attendance_model.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/widgets/ilu_delete_confirm_dialog.dart';
 import 'package:provider/provider.dart';
 
 class TicketStubTile extends StatelessWidget {
@@ -764,48 +765,12 @@ Future<bool> showDeleteConfirmDialog(
   BuildContext context, {
   required String title,
   required String message,
-}) async {
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: WHITE,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-      ),
-      content: Text(
-        message,
-        style: const TextStyle(
-          fontSize: 13.5,
-          color: GRAYSCALE_LABEL_700,
-          height: 1.45,
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('취소', style: TextStyle(color: GRAYSCALE_LABEL_600)),
-        ),
-        ElevatedButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.redAccent,
-            foregroundColor: WHITE,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: const Text(
-            '삭제',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ),
-      ],
-    ),
+}) {
+  return showIluDeleteConfirmDialog(
+    context,
+    title: title,
+    message: message,
   );
-  return result ?? false;
 }
 
 /// 직관기록 삭제 전 확인 팝업
