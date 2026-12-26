@@ -12,6 +12,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/meetup_model.dart';
 import 'package:lockerroom/model/user_model.dart';
+import 'package:lockerroom/widgets/ilu_delete_confirm_dialog.dart';
 
 import 'package:lockerroom/page/meetup/chat_info_page.dart';
 import 'package:lockerroom/page/meetup/chat_search_page.dart';
@@ -2123,30 +2124,16 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     );
   }
 
-  void _showDeleteConfirmDialog(String messageId) {
-    showCupertinoDialog(
-      context: context,
-      builder: (context) => CupertinoAlertDialog(
-        title: const Text('메시지 삭제'),
-        content: const Text('이 메시지를 삭제하시겠습니까?'),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('취소', style: TextStyle(color: BLACK)),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            onPressed: () {
-              Navigator.pop(context);
-              context.read<ChatProvider>().deleteMessage(
-                widget.meetupId,
-                messageId,
-              );
-            },
-            child: const Text('삭제'),
-          ),
-        ],
-      ),
+  Future<void> _showDeleteConfirmDialog(String messageId) async {
+    final confirmed = await showIluDeleteConfirmDialog(
+      context,
+      title: '메시지를 삭제할까요?',
+      message: '삭제한 메시지는 복구할 수 없어요.',
+    );
+    if (!confirmed || !mounted) return;
+    context.read<ChatProvider>().deleteMessage(
+      widget.meetupId,
+      messageId,
     );
   }
 

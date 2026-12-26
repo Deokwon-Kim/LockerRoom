@@ -9,6 +9,7 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/baseball_memo_book_service.dart';
 import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:provider/provider.dart';
+import 'package:lockerroom/widgets/ilu_delete_confirm_dialog.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class BaseballMemoBookDetailPage extends StatefulWidget {
@@ -143,31 +144,12 @@ class _BaseballMemoBookDetailPageState
 
   Future<void> _deleteCurrentPage() async {
     if (_book.pages.isEmpty) return;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text(
-          '이 다이어리를 삭제할까요?',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-        ),
-        content: const Text('삭제한 다이어리 페이지는 복구할 수 없어요.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('취소'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              '삭제',
-              style: TextStyle(color: Colors.red, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ],
-      ),
+    final confirm = await showIluDeleteConfirmDialog(
+      context,
+      title: '이 다이어리를 삭제할까요?',
+      message: '삭제한 다이어리 페이지는 복구할 수 없어요.',
     );
-    if (confirm != true || !mounted) return;
+    if (!confirm || !mounted) return;
 
     final updatedPages = List<BaseballMemoBookPage>.from(_book.pages)
       ..removeAt(_currentIndex);

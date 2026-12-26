@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/provider/chat_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/widgets/ilu_delete_confirm_dialog.dart';
 import 'package:provider/provider.dart';
 
 class PollDetailPage extends StatefulWidget {
@@ -655,37 +656,18 @@ class _PollDetailPageState extends State<PollDetailPage> {
     );
   }
 
-  void _handleDeletePoll() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('투표 삭제'),
-        content: const Text('정말 이 투표를 삭제하시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              '취소',
-              style: TextStyle(color: GRAYSCALE_LABEL_600),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context); // 다이얼로그 닫기
-              await context.read<ChatProvider>().deleteMessage(
-                widget.meetupId,
-                widget.messageId,
-              );
-              if (mounted) Navigator.pop(context); // 상세 페이지 닫기
-            },
-            child: const Text(
-              '삭제',
-              style: TextStyle(color: RED_DANGER_TEXT_50),
-            ),
-          ),
-        ],
-      ),
+  Future<void> _handleDeletePoll() async {
+    final confirmed = await showIluDeleteConfirmDialog(
+      context,
+      title: '투표를 삭제할까요?',
+      message: '삭제한 투표 데이터는 복구할 수 없어요.',
     );
+    if (!confirmed || !mounted) return;
+    await context.read<ChatProvider>().deleteMessage(
+      widget.meetupId,
+      widget.messageId,
+    );
+    if (mounted) Navigator.pop(context); // 상세 페이지 닫기
   }
 
   void _handleToggleClosePoll() {
