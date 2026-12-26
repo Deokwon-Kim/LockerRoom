@@ -15,6 +15,7 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -34,7 +35,10 @@ class _UserPostPageState extends State<UserPostPage> {
     if (diff.inSeconds < 60) return '${diff.inSeconds}s 전';
     if (diff.inMinutes < 60) return '${diff.inMinutes}분 전';
     if (diff.inHours < 24) return '${diff.inHours}시간 전';
-    return '${diff.inDays}일 전';
+    if (diff.inDays < 7) return '${diff.inDays}일 전';
+    final mm = date.month.toString().padLeft(2, '0');
+    final dd = date.day.toString().padLeft(2, '0');
+    return date.year == now.year ? '$mm.$dd' : '${date.year}.$mm.$dd';
   }
 
   String? extractUrl(String text) {
@@ -137,9 +141,10 @@ class _UserPostPageState extends State<UserPostPage> {
                       );
                     },
                     child: Container(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 7,
+                      margin: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: 14,
                       ),
                       decoration: BoxDecoration(
                         color: context.cardColor,
@@ -148,7 +153,7 @@ class _UserPostPageState extends State<UserPostPage> {
                         boxShadow: [
                           BoxShadow(
                             color: BLACK.withValues(alpha: 0.04),
-                            blurRadius: 12,
+                            blurRadius: 14,
                             offset: const Offset(0, 4),
                           ),
                         ],
@@ -176,10 +181,9 @@ class _UserPostPageState extends State<UserPostPage> {
                                         ? NetworkImage(imageUrl)
                                         : null,
                                     child: imageUrl.isEmpty
-                                        ? Icon(
-                                            Icons.person_rounded,
-                                            color: context.textMuted,
-                                            size: 20,
+                                        ? IluInitialAvatar(
+                                            name: p.userNickName,
+                                            size: 38,
                                           )
                                         : null,
                                   ),

@@ -8,6 +8,7 @@ import 'package:lockerroom/model/ranking_user_model.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/provider/quiz_ranking_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 
 class QuizRankingDashboard extends StatefulWidget {
@@ -442,13 +443,9 @@ class QuizRankingDashboardState extends State<QuizRankingDashboard> {
                         profileUrl,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
-                            const Icon(
-                              Icons.person,
-                              size: 16,
-                              color: Colors.white70,
-                            ),
+                            IluInitialAvatar(name: name, size: avatarSize),
                       )
-                    : const Icon(Icons.person, size: 16, color: Colors.white70),
+                    : IluInitialAvatar(name: name, size: avatarSize),
               ),
             ),
             Container(

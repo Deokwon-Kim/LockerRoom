@@ -90,19 +90,20 @@ class _QuizTrophyPageState extends State<QuizTrophyPage> {
   Widget _buildTrophyCard(QuizTrophyModel trophy, Color teamColor) {
     final isIndividual = trophy.type == TrophyType.individual;
     final trophyAsset = isIndividual
-        ? 'assets/images/quiz/quiz_trophy_champion.png'
-        : 'assets/images/quiz/quiz_trophy_teamChampion.png';
+        ? 'assets/images/batting_king_trophy.jpg'
+        : 'assets/images/team_champion_trophy.jpg';
 
     return GestureDetector(
       onTap: () => _showTrophyDetail(trophy),
       child: Container(
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: WHITE,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ],
@@ -110,29 +111,13 @@ class _QuizTrophyPageState extends State<QuizTrophyPage> {
         child: Column(
           children: [
             Expanded(
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // 배경 빛 효과
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: teamColor.withOpacity(0.15),
-                          blurRadius: 30,
-                          spreadRadius: 10,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Image.asset(trophyAsset),
-                  ),
-                ],
+              child: Container(
+                width: double.infinity,
+                color: const Color(0xFF060709),
+                child: Image.asset(
+                  trophyAsset,
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
             Container(
@@ -195,11 +180,19 @@ class _QuizTrophyPageState extends State<QuizTrophyPage> {
                 ),
               ),
               const SizedBox(height: 20),
-              Image.asset(
-                trophy.type == TrophyType.individual
-                    ? 'assets/images/quiz/quiz_trophy_champion.png'
-                    : 'assets/images/quiz/quiz_trophy_teamChampion.png',
-                height: 140,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Container(
+                  width: 156,
+                  height: 156,
+                  color: const Color(0xFF060709),
+                  child: Image.asset(
+                    trophy.type == TrophyType.individual
+                        ? 'assets/images/batting_king_trophy.jpg'
+                        : 'assets/images/team_champion_trophy.jpg',
+                    fit: BoxFit.contain,
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               Text(

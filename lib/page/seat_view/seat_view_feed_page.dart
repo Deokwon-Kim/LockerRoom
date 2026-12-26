@@ -14,6 +14,7 @@ import 'package:lockerroom/provider/seat_view_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -563,10 +564,12 @@ class _SeatViewPostCardState extends State<_SeatViewPostCard> {
                                 ? CachedNetworkImageProvider(avatarUrl)
                                 : null,
                             child: avatarUrl == null || avatarUrl.isEmpty
-                                ? Icon(
-                                    Icons.person_rounded,
-                                    size: 18,
-                                    color: context.textMuted,
+                                ? IluInitialAvatar(
+                                    name:
+                                        profileProvider
+                                            .userNicknames[post.userId] ??
+                                        post.userNickName,
+                                    size: 32,
                                   )
                                 : null,
                           ),

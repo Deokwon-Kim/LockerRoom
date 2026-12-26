@@ -1,4 +1,4 @@
-import 'package:contained_tab_bar_view/contained_tab_bar_view.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +7,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/post_model.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
 import 'package:lockerroom/page/feed/feed_detail_page.dart';
+import 'package:lockerroom/page/feed/feed_page.dart' as feed_page;
 import 'package:lockerroom/page/feed/feed_mypage.dart';
 import 'package:lockerroom/page/feed/fullscreen_image_viewer.dart';
 import 'package:lockerroom/page/feed/fullscreen_video_player.dart';
@@ -20,6 +21,7 @@ import 'package:lockerroom/utils/media_utils.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/network_video_player.dart';
 import 'package:provider/provider.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class FeedSearchPage extends StatefulWidget {
@@ -85,93 +87,207 @@ class _FeedSearchPageState extends State<FeedSearchPage> {
 
   bool _isSearching = false;
   bool get isSearching => _isSearching;
+  int _selectedTab = 0;
   final TextEditingController _searchController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
-    final selectedColor =
+    final rawTeamColor =
         Provider.of<TeamProvider>(context).selectedTeam?.color ?? BUTTON;
-    final feedProvider = _feedProvider;
+    final accentColor = context.readableColor(rawTeamColor);
+    final activeTabFg =
+        ThemeData.estimateBrightnessForColor(accentColor) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    final feedProvider = context.watch<FeedProvider>();
+    final userCount = feedProvider.filteredUsers.length;
+    final postCount = feedProvider.filteredPosts.length;
+
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
         backgroundColor: context.bgColor,
         foregroundColor: context.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: Text(
           '검색',
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+            fontSize: 16.5,
+            fontWeight: FontWeight.w800,
             color: context.textPrimary,
           ),
         ),
       ),
       body: Column(
         children: [
+          // 라운드 필 검색바
           Padding(
-            padding: const EdgeInsets.fromLTRB(15, 10, 15, 10),
-            child: TextFormField(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+            child: TextField(
               controller: _searchController,
-              cursorColor: context.readableColor(selectedColor),
-              cursorHeight: 18,
-              minLines: 1,
-              maxLines: 3,
-              keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction.newline,
-              enableIMEPersonalizedLearning: true,
+              cursorColor: accentColor,
               style: TextStyle(
-                decoration: TextDecoration.none,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
                 color: context.textPrimary,
               ),
               onChanged: (value) {
                 setState(() {
                   _isSearching = value.isNotEmpty;
                 });
-                Provider.of<FeedProvider>(
-                  context,
-                  listen: false,
-                ).setQuery(value);
+                context.read<FeedProvider>().setQuery(value);
               },
               decoration: InputDecoration(
                 isDense: true,
                 filled: true,
                 fillColor: context.cardColor,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 10,
+                hintText: '닉네임, 내용, 해시태그 검색',
+                hintStyle: TextStyle(
+                  color: context.textMuted,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
                 ),
-                labelText: '사용자 또는 게시물 검색',
-                labelStyle: TextStyle(color: context.textMuted, fontSize: 13),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  size: 20,
+                  color: context.textMuted,
+                ),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _isSearching = false);
+                          context.read<FeedProvider>().setQuery('');
+                        },
+                        icon: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: context.surfaceAltColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 13,
+                            color: context.textSecondary,
+                          ),
+                        ),
+                      )
+                    : null,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide(color: context.borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(
-                    color: context.readableColor(selectedColor),
-                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: accentColor, width: 1.5),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: ContainedTabBarView(
-              tabs: [
-                Text('사용자', style: TextStyle(color: context.textPrimary)),
-                Text('게시물', style: TextStyle(color: context.textPrimary)),
-              ],
-              tabBarProperties: TabBarProperties(
-                indicatorColor: context.readableColor(selectedColor),
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicatorWeight: 3.0,
-                unselectedLabelColor: context.textMuted,
+          // 세그먼트 캡슐 탭바 (실시간 건수 표시)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: context.cardColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: context.borderColor),
               ),
-              views: [_userResult(feedProvider), _postResult(feedProvider)],
+              child: Row(
+                children: [
+                  for (final item in [
+                    (idx: 0, label: '사용자 $userCount'),
+                    (idx: 1, label: '게시물 $postCount'),
+                  ]) ...[
+                    if (item.idx == 1) const SizedBox(width: 4),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedTab = item.idx),
+                        child: Container(
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _selectedTab == item.idx
+                                ? accentColor
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            item.label,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: _selectedTab == item.idx
+                                  ? FontWeight.w800
+                                  : FontWeight.w700,
+                              color: _selectedTab == item.idx
+                                  ? activeTabFg
+                                  : context.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
+          Expanded(
+            child: _selectedTab == 0
+                ? _userResult(feedProvider)
+                : _postResult(feedProvider),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 56),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: context.surfaceAltColor,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.search_off_rounded,
+                size: 26,
+                color: context.textMuted,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '검색 결과가 없어요',
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+                color: context.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              '다른 키워드로 검색해 보세요.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: context.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -180,35 +296,128 @@ class _FeedSearchPageState extends State<FeedSearchPage> {
     final filteredUser = feedProvider.filteredUsers;
 
     if (filteredUser.isEmpty) {
-      return Center(child: Text('검색 결과가 없습니다'));
+      return _buildEmptyState();
     }
     return ListView(
-      children: filteredUser
-          .map(
-            (u) => ListTile(
-              leading: CircleAvatar(
-                radius: 20,
-                backgroundColor: GRAYSCALE_LABEL_300,
-                backgroundImage:
-                    (u.profileImage != null && u.profileImage!.isNotEmpty)
-                    ? NetworkImage(u.profileImage!)
-                    : null,
-                child: (u.profileImage == null || u.profileImage!.isEmpty)
-                    ? const Icon(Icons.person, color: Colors.black, size: 20)
-                    : null,
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
+      children: [
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: context.cardColor,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: context.borderColor),
+            boxShadow: [
+              BoxShadow(
+                color: BLACK.withValues(alpha: 0.03),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
               ),
-              title: Text(u.userNickName),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => UserDetailPage(userId: u.uid),
+            ],
+          ),
+          child: Column(
+            children: [
+              for (int i = 0; i < filteredUser.length; i++) ...[
+                if (i > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 68, right: 14),
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: context.borderColor.withValues(alpha: 0.65),
+                    ),
                   ),
-                );
-              },
-            ),
-          )
-          .toList(),
+                Builder(
+                  builder: (_) {
+                    final u = filteredUser[i];
+                    final hasSubName =
+                        u.name.trim().isNotEmpty &&
+                        u.name.trim() != u.userNickName.trim();
+                    final hasImage =
+                        u.profileImage != null && u.profileImage!.isNotEmpty;
+                    return InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => UserDetailPage(userId: u.uid),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        child: Row(
+                          children: [
+                            ClipOval(
+                              child: SizedBox(
+                                width: 42,
+                                height: 42,
+                                child: hasImage
+                                    ? CachedNetworkImage(
+                                        imageUrl: u.profileImage!,
+                                        fit: BoxFit.cover,
+                                        errorWidget: (_, _, _) =>
+                                            IluInitialAvatar(
+                                              name: u.userNickName,
+                                              size: 42,
+                                            ),
+                                      )
+                                    : IluInitialAvatar(
+                                        name: u.userNickName,
+                                        size: 42,
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    u.userNickName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: context.textPrimary,
+                                    ),
+                                  ),
+                                  if (hasSubName) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      u.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: context.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: context.textMuted.withValues(alpha: 0.6),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -216,13 +425,16 @@ class _FeedSearchPageState extends State<FeedSearchPage> {
     final allPosts = feedProvider.filteredPosts;
 
     if (allPosts.isEmpty) {
-      return Center(child: Text('검색 결과가 없습니다'));
+      return _buildEmptyState();
     }
 
     return ListView.builder(
+      padding: const EdgeInsets.only(top: 2, bottom: 24),
       itemCount: allPosts.length,
-      itemBuilder: (context, index) =>
-          PostWidget(post: allPosts[index], feedProvider: feedProvider),
+      itemBuilder: (context, index) => feed_page.PostWidget(
+        post: allPosts[index],
+        feedProvider: feedProvider,
+      ),
     );
   }
 }
@@ -253,8 +465,12 @@ class _PostWidgetState extends State<PostWidget> {
       return '${difference.inMinutes}분 전';
     } else if (difference.inHours < 24) {
       return '${difference.inHours}시간 전';
-    } else {
+    } else if (difference.inDays < 7) {
       return '${difference.inDays}일 전';
+    } else {
+      final mm = date.month.toString().padLeft(2, '0');
+      final dd = date.day.toString().padLeft(2, '0');
+      return date.year == now.year ? '$mm.$dd' : '${date.year}.$mm.$dd';
     }
   }
 
@@ -351,10 +567,12 @@ class _PostWidgetState extends State<PostWidget> {
                                 : null,
                             backgroundColor: context.surfaceAltColor,
                             child: url == null
-                                ? Icon(
-                                    Icons.person,
-                                    color: context.textMuted,
-                                    size: 25,
+                                ? IluInitialAvatar(
+                                    name:
+                                        profileProvider
+                                            .userNicknames[widget.post.userId] ??
+                                        widget.post.userNickName,
+                                    size: 50,
                                   )
                                 : null,
                           ),

@@ -26,6 +26,7 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -46,7 +47,10 @@ class _FeedMypageState extends State<FeedMypage> {
     if (diff.inSeconds < 60) return '${diff.inSeconds}s 전';
     if (diff.inMinutes < 60) return '${diff.inMinutes}분 전';
     if (diff.inHours < 24) return '${diff.inHours}시간 전';
-    return '${diff.inDays}일 전';
+    if (diff.inDays < 7) return '${diff.inDays}일 전';
+    final mm = date.month.toString().padLeft(2, '0');
+    final dd = date.day.toString().padLeft(2, '0');
+    return date.year == now.year ? '$mm.$dd' : '${date.year}.$mm.$dd';
   }
 
   @override
@@ -261,10 +265,13 @@ class _FeedMypageState extends State<FeedMypage> {
                                         : null,
                                     backgroundColor: context.surfaceAltColor,
                                     child: profileUrl == null
-                                        ? Icon(
-                                            Icons.person_rounded,
-                                            color: context.textMuted,
-                                            size: 36,
+                                        ? IluInitialAvatar(
+                                            name:
+                                                pt.userNicknames[widget
+                                                    .post
+                                                    .userId] ??
+                                                widget.post.userNickName,
+                                            size: 76,
                                           )
                                         : null,
                                   ),
@@ -402,7 +409,7 @@ class _FeedMypageState extends State<FeedMypage> {
                                                   child: Center(
                                                     child: Text(
                                                       isFollowing
-                                                          ? '팔로잉 ✓'
+                                                          ? '팔로잉'
                                                           : '팔로우',
                                                       style: TextStyle(
                                                         fontSize: 12,
@@ -897,7 +904,10 @@ class UserPostsTab extends StatelessWidget {
     if (diff.inSeconds < 60) return '${diff.inSeconds}s 전';
     if (diff.inMinutes < 60) return '${diff.inMinutes}분 전';
     if (diff.inHours < 24) return '${diff.inHours}시간 전';
-    return '${diff.inDays}일 전';
+    if (diff.inDays < 7) return '${diff.inDays}일 전';
+    final mm = date.month.toString().padLeft(2, '0');
+    final dd = date.day.toString().padLeft(2, '0');
+    return date.year == now.year ? '$mm.$dd' : '${date.year}.$mm.$dd';
   }
 
   String? extractUrl(String text) {
@@ -975,7 +985,7 @@ class UserPostsTab extends StatelessWidget {
                 );
               },
               child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                margin: const EdgeInsets.only(left: 16, right: 16, bottom: 14),
                 decoration: BoxDecoration(
                   color: context.cardColor,
                   borderRadius: BorderRadius.circular(22),
@@ -983,7 +993,7 @@ class UserPostsTab extends StatelessWidget {
                   boxShadow: [
                     BoxShadow(
                       color: BLACK.withValues(alpha: 0.04),
-                      blurRadius: 12,
+                      blurRadius: 14,
                       offset: const Offset(0, 4),
                     ),
                   ],
@@ -1016,10 +1026,11 @@ class UserPostsTab extends StatelessWidget {
                                       : null,
                                   backgroundColor: context.surfaceAltColor,
                                   child: profileUrl == null
-                                      ? Icon(
-                                          Icons.person_rounded,
-                                          color: context.textMuted,
-                                          size: 20,
+                                      ? IluInitialAvatar(
+                                          name:
+                                              pd.userNicknames[p.userId] ??
+                                              p.userNickName,
+                                          size: 38,
                                         )
                                       : null,
                                 ),
@@ -1879,7 +1890,10 @@ class UserMarketPostsTab extends StatelessWidget {
     if (diff.inSeconds < 60) return '${diff.inSeconds}s 전';
     if (diff.inMinutes < 60) return '${diff.inMinutes}분 전';
     if (diff.inHours < 24) return '${diff.inHours}시간 전';
-    return '${diff.inDays}일 전';
+    if (diff.inDays < 7) return '${diff.inDays}일 전';
+    final mm = date.month.toString().padLeft(2, '0');
+    final dd = date.day.toString().padLeft(2, '0');
+    return date.year == now.year ? '$mm.$dd' : '${date.year}.$mm.$dd';
   }
 
   @override
@@ -2611,13 +2625,28 @@ class _UserAttendancesTab extends StatelessWidget {
                     ),
                     if ((item.seat ?? '').isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(
-                        '🎫 ${item.seat}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: context.readableColor(BUTTON),
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.confirmation_num_outlined,
+                            size: 13.5,
+                            color: context.readableColor(BUTTON),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              item.seat!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: context.readableColor(BUTTON),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                     if ((item.memo ?? '').isNotEmpty) ...[

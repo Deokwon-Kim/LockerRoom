@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/meetup_model.dart';
 import 'package:lockerroom/model/user_model.dart';
@@ -504,7 +505,7 @@ class _ParticipantCard extends StatelessWidget {
                   ? NetworkImage(user.profileImage!)
                   : null,
               child: (user.profileImage?.isEmpty ?? true)
-                  ? const Icon(Icons.person, size: 26, color: WHITE)
+                  ? IluInitialAvatar(name: user.userNickName, size: 48)
                   : null,
             ),
           ),

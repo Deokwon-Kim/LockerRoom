@@ -10,6 +10,7 @@ import 'package:lockerroom/provider/comment_provider.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/seat_view_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -182,10 +183,9 @@ class _SeatViewDetailPageState extends State<SeatViewDetailPage> {
                                     ? CachedNetworkImageProvider(avatarUrl)
                                     : null,
                                 child: (avatarUrl == null || avatarUrl.isEmpty)
-                                    ? Icon(
-                                        Icons.person,
-                                        size: 18,
-                                        color: context.textMuted,
+                                    ? IluInitialAvatar(
+                                        name: nickName,
+                                        size: 34,
                                       )
                                     : null,
                               ),

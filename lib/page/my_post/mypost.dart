@@ -14,6 +14,7 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -119,7 +120,10 @@ class MyPostWidget extends StatelessWidget {
     if (diff.inSeconds < 60) return '${diff.inSeconds}s 전';
     if (diff.inMinutes < 60) return '${diff.inMinutes}분 전';
     if (diff.inHours < 24) return '${diff.inHours}시간 전';
-    return '${diff.inDays}일 전';
+    if (diff.inDays < 7) return '${diff.inDays}일 전';
+    final mm = date.month.toString().padLeft(2, '0');
+    final dd = date.day.toString().padLeft(2, '0');
+    return date.year == now.year ? '$mm.$dd' : '${date.year}.$mm.$dd';
   }
 
   @override
@@ -178,10 +182,12 @@ class MyPostWidget extends StatelessWidget {
                               : null,
                           backgroundColor: GRAYSCALE_LABEL_100,
                           child: url == null
-                              ? const Icon(
-                                  Icons.person_rounded,
-                                  color: GRAYSCALE_LABEL_500,
-                                  size: 20,
+                              ? IluInitialAvatar(
+                                  name:
+                                      profileProvider
+                                          .userNicknames[post.userId] ??
+                                      post.userNickName,
+                                  size: 38,
                                 )
                               : null,
                         ),

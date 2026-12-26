@@ -13,6 +13,7 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/network_video_player.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -287,10 +288,9 @@ class _FeedEditPageState extends State<FeedEditPage> {
                                   ? NetworkImage(avatarUrl)
                                   : null,
                               child: (avatarUrl == null || avatarUrl.isEmpty)
-                                  ? const Icon(
-                                      Icons.person,
-                                      color: WHITE,
-                                      size: 20,
+                                  ? IluInitialAvatar(
+                                      name: liveNickname,
+                                      size: 40,
                                     )
                                   : null,
                             ),

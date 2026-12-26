@@ -14,6 +14,7 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -305,10 +306,11 @@ class _UploadPageState extends State<FeedUploadPage> {
                                             ? NetworkImage(url)
                                             : null,
                                         child: url == null
-                                            ? const Icon(
-                                                Icons.person_rounded,
-                                                color: GRAYSCALE_LABEL_500,
-                                                size: 22,
+                                            ? IluInitialAvatar(
+                                                name:
+                                                    userProvider.nickname ??
+                                                    '야구팬',
+                                                size: 42,
                                               )
                                             : null,
                                       ),
@@ -316,13 +318,12 @@ class _UploadPageState extends State<FeedUploadPage> {
                                   },
                                 )
                               else
-                                const CircleAvatar(
+                                CircleAvatar(
                                   radius: 21,
                                   backgroundColor: GRAYSCALE_LABEL_100,
-                                  child: Icon(
-                                    Icons.person_rounded,
-                                    color: GRAYSCALE_LABEL_500,
-                                    size: 22,
+                                  child: IluInitialAvatar(
+                                    name: userProvider.nickname ?? '야구팬',
+                                    size: 42,
                                   ),
                                 ),
                               const SizedBox(width: 12),
