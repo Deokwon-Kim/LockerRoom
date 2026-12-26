@@ -3,13 +3,19 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'package:lockerroom/model/four_cut_item.dart';
 import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
 import 'package:lockerroom/provider/four_cut_archive_provider.dart';
+import 'package:lockerroom/provider/tab_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/provider/upload_provider.dart';
+import 'package:lockerroom/provider/user_provider.dart';
+import 'package:lockerroom/services/daily_routine_service.dart';
+import 'package:lockerroom/widgets/ilu_delete_confirm_dialog.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:lockerroom/widgets/team_wordmark.dart';
@@ -98,10 +104,59 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
     try {
       final file = await _downloadCompositeToTemp(item.compositeUrl);
       if (file == null || !mounted) return;
+      final teamColor =
+          (item.teamName.isNotEmpty
+                  ? context.read<TeamProvider>().findTeamByName(item.teamName)
+                  : null)
+              ?.color ??
+          context.read<TeamProvider>().selectedTeam?.color;
+      final defaultCaption =
+          (item.gameDate.trim().isNotEmpty &&
+              item.teamName.trim().isNotEmpty &&
+              item.opponentName.trim().isNotEmpty)
+          ? '${item.gameDate.trim()} ${item.teamName.trim()} vs ${item.opponentName.trim()} inning film #inningfilm'
+          : '오늘의 inning film 기록 #inningfilm';
       await showIluWatermarkShareSheet(
         context: context,
         watermarkSubtitle: '1루부터 홈까지 · inning film',
         shareText: '나의 inning film 기록 #inningfilm',
+        loungeDefaultCaption: defaultCaption,
+        loungeAccentColor: teamColor,
+        onShareToLounge: (capturedFile, caption) async {
+          final uid = FirebaseAuth.instance.currentUser?.uid;
+          if (uid == null || uid.isEmpty) {
+            if (!mounted) return;
+            LiquidGlassToast.show(
+              context,
+              '로그인 후 라운지에 공유할 수 있어요.',
+              type: LiquidGlassToastType.warning,
+            );
+            return;
+          }
+          if (!mounted) return;
+          final userProvider = context.read<UserProvider>();
+          final uploadProvider = context.read<UploadProvider>();
+          uploadProvider.setImages([capturedFile]);
+          uploadProvider.startBackgroundPost(
+            userId: uid,
+            userNickName: userProvider.nickname ?? '야구팬',
+            name: userProvider.name ?? '',
+            text: caption,
+          );
+          DailyRoutineService.instance.markLoungeDone();
+          context.read<TabProvider>().setSelectedIndex(1);
+          final nav = Navigator.of(context, rootNavigator: true);
+          nav.popUntil((route) => route.isFirst);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (nav.mounted) {
+              LiquidGlassToast.show(
+                nav.context,
+                '라운지 피드에 업로드를 시작했어요!',
+                type: LiquidGlassToastType.success,
+              );
+            }
+          });
+        },
         shareContent: Container(
           color: Colors.white,
           padding: const EdgeInsets.all(14),
@@ -153,110 +208,15 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
   }
 
   Future<void> _confirmDelete(FourCutItem item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.45),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1F3),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: Color(0xFFF43F5E),
-                  size: 26,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                '네컷을 삭제할까요?',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 17.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                  color: Color(0xFF0E1528),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                item.isLinkedToRecord
-                    ? '직관기록과 연결된 네컷이에요.\n보관함에서만 삭제되고 직관기록은 유지돼요.'
-                    : '앱 내 네컷 보관함에서 삭제돼요.\n기기 사진첩에 저장한 파일은 그대로 남아요.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  height: 1.55,
-                  color: Color(0xFF64748B),
-                ),
-              ),
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF8FAFC),
-                        foregroundColor: const Color(0xFF475569),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
-                      child: const Text(
-                        '취소',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(ctx, true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF43F5E),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
-                      child: const Text(
-                        '삭제하기',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    final confirmed = await showIluDeleteConfirmDialog(
+      context,
+      title: '네컷을 삭제할까요?',
+      message: item.isLinkedToRecord
+          ? '직관기록과 연결된 네컷이에요.\n보관함에서만 삭제되고 직관기록은 유지돼요.'
+          : '앱 내 네컷 보관함에서 삭제돼요.\n기기 사진첩에 저장한 파일은 그대로 남아요.',
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _isDeleting = true);
     try {
       await context.read<FourCutArchiveProvider>().deleteFourCut(item);
