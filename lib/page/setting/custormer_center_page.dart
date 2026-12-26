@@ -292,6 +292,11 @@ String _generateMigrationCode() {
   return 'ILU-$suffix';
 }
 
+Future<void> showIssueMigrationCodeDialog(
+  BuildContext context,
+  User? user,
+) => _showIssueMigrationCodeDialog(context, user);
+
 Future<void> _showIssueMigrationCodeDialog(
   BuildContext context,
   User? user,

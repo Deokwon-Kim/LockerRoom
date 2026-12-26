@@ -109,10 +109,9 @@ class _IluMigrationNoticeDialogState extends State<IluMigrationNoticeDialog> {
     await _saveDismissPreference();
     if (!mounted) return;
     final navigator = Navigator.of(context);
+    final user = FirebaseAuth.instance.currentUser;
     navigator.pop();
-    navigator.push(
-      MaterialPageRoute(builder: (_) => const CustormerCenterPage()),
-    );
+    showIssueMigrationCodeDialog(navigator.context, user);
   }
 
   @override
@@ -283,7 +282,7 @@ class _IluMigrationNoticeDialogState extends State<IluMigrationNoticeDialog> {
                           ),
                           SizedBox(height: 5),
                           Text(
-                            '고객센터 → Apple 새 앱 이관 코드 발급',
+                            '아래 버튼으로 이관 코드(ILU-XXXX) 바로 발급',
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w800,
@@ -327,7 +326,7 @@ class _IluMigrationNoticeDialogState extends State<IluMigrationNoticeDialog> {
                           ),
                           SizedBox(height: 6),
                           Text(
-                            '• 지류 티켓 자동 스캔 & 디지털 티켓북',
+                            '• 지류 티켓 자동 스캔',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
