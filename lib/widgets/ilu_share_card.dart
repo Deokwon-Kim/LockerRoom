@@ -68,11 +68,10 @@ Future<void> showIluWatermarkShareSheet({
   required Widget shareContent,
   required String shareText,
   String? watermarkSubtitle,
+  Future<void> Function(File file, String caption)? onShareToLounge,
+  String? loungeDefaultCaption,
+  Color? loungeAccentColor,
 }) async {
-  final screenshotController = ScreenshotController();
-  final contentOnlyController = ScreenshotController();
-  bool isBusy = false;
-
   await showModalBottomSheet<void>(
     context: context,
     backgroundColor: WHITE,
@@ -81,24 +80,103 @@ Future<void> showIluWatermarkShareSheet({
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
     builder: (sheetCtx) {
-      return StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          Future<String?> captureToFile({bool includeWatermark = true}) async {
-            final ctrl = includeWatermark
-                ? screenshotController
-                : contentOnlyController;
-            final bytes = await ctrl.capture(pixelRatio: 2.5);
-            if (bytes == null) return null;
-            final dir = await getTemporaryDirectory();
-            final path =
-                '${dir.path}/ilu_share_${DateTime.now().millisecondsSinceEpoch}.png';
-            await File(path).writeAsBytes(bytes);
-            return path;
-          }
+      return _IluWatermarkShareSheetBody(
+        shareContent: shareContent,
+        shareText: shareText,
+        watermarkSubtitle: watermarkSubtitle,
+        onShareToLounge: onShareToLounge,
+        loungeDefaultCaption: loungeDefaultCaption,
+        loungeAccentColor: loungeAccentColor,
+      );
+    },
+  );
+}
 
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+class _IluWatermarkShareSheetBody extends StatefulWidget {
+  final Widget shareContent;
+  final String shareText;
+  final String? watermarkSubtitle;
+  final Future<void> Function(File file, String caption)? onShareToLounge;
+  final String? loungeDefaultCaption;
+  final Color? loungeAccentColor;
+
+  const _IluWatermarkShareSheetBody({
+    required this.shareContent,
+    required this.shareText,
+    this.watermarkSubtitle,
+    this.onShareToLounge,
+    this.loungeDefaultCaption,
+    this.loungeAccentColor,
+  });
+
+  @override
+  State<_IluWatermarkShareSheetBody> createState() =>
+      _IluWatermarkShareSheetBodyState();
+}
+
+class _IluWatermarkShareSheetBodyState
+    extends State<_IluWatermarkShareSheetBody> {
+  final ScreenshotController _screenshotController = ScreenshotController();
+  final ScreenshotController _contentOnlyController = ScreenshotController();
+  TextEditingController? _loungeCaptionCtrl;
+  bool _isBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.onShareToLounge != null) {
+      _loungeCaptionCtrl = TextEditingController(
+        text: widget.loungeDefaultCaption ?? widget.shareText,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _loungeCaptionCtrl?.dispose();
+    super.dispose();
+  }
+
+  Future<String?> _captureToFile({bool includeWatermark = true}) async {
+    final ctrl = includeWatermark
+        ? _screenshotController
+        : _contentOnlyController;
+    final bytes = await ctrl.capture(pixelRatio: 2.5);
+    if (bytes == null) return null;
+    final dir = await getTemporaryDirectory();
+    final path =
+        '${dir.path}/ilu_share_${DateTime.now().millisecondsSinceEpoch}.png';
+    await File(path).writeAsBytes(bytes);
+    return path;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onShareToLounge = widget.onShareToLounge;
+    final loungeCaptionCtrl = _loungeCaptionCtrl;
+    final shareText = widget.shareText;
+    final loungeDefaultCaption = widget.loungeDefaultCaption;
+    final loungeAccentColor = widget.loungeAccentColor;
+    final watermarkSubtitle = widget.watermarkSubtitle;
+    final shareContent = widget.shareContent;
+    final ctx = context;
+    final isBusy = _isBusy;
+    final screenshotController = _screenshotController;
+    final contentOnlyController = _contentOnlyController;
+    void setSheetState(VoidCallback fn) {
+      if (mounted) setState(fn);
+    }
+    Future<String?> captureToFile({bool includeWatermark = true}) =>
+        _captureToFile(includeWatermark: includeWatermark);
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          18 + MediaQuery.of(ctx).viewInsets.bottom,
+        ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -146,7 +224,123 @@ Future<void> showIluWatermarkShareSheet({
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
+                  if (onShareToLounge != null && loungeCaptionCtrl != null) ...[
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              '라운지 한 줄 멘트 (선택)',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: GRAYSCALE_LABEL_600,
+                              ),
+                            ),
+                            const Text(
+                              '원본 네컷으로 올라가요',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: GRAYSCALE_LABEL_400,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: loungeCaptionCtrl,
+                          maxLength: 120,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: GRAYSCALE_LABEL_950,
+                          ),
+                          decoration: InputDecoration(
+                            counterText: '',
+                            hintText: '한 줄 멘트를 입력해 보세요',
+                            isDense: true,
+                            filled: true,
+                            fillColor: const Color(0xFFF9FAFC),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 11,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: GRAYSCALE_LABEL_200,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: GRAYSCALE_LABEL_200,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: isBusy
+                                ? null
+                                : () async {
+                                    setSheetState(() => _isBusy = true);
+                                    try {
+                                      final path = await captureToFile(
+                                        includeWatermark: false,
+                                      );
+                                      if (path == null) return;
+                                      final caption =
+                                          loungeCaptionCtrl.text.trim();
+                                      if (ctx.mounted) {
+                                        FocusScope.of(ctx).unfocus();
+                                        Navigator.pop(ctx);
+                                      }
+                                      await onShareToLounge(
+                                        File(path),
+                                        caption.isNotEmpty
+                                            ? caption
+                                            : (loungeDefaultCaption ??
+                                                  shareText),
+                                      );
+                                    } finally {
+                                      if (mounted) {
+                                        setSheetState(() => _isBusy = false);
+                                      }
+                                    }
+                                  },
+                            icon: const Icon(
+                              Icons.forum_outlined,
+                              size: 18,
+                              color: WHITE,
+                            ),
+                            label: const Text(
+                              '라운지에 공유하기',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: WHITE,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: loungeAccentColor ?? BUTTON,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                      ],
+                    ),
+                  ],
                   Row(
                     children: [
                       Expanded(
@@ -156,7 +350,7 @@ Future<void> showIluWatermarkShareSheet({
                             onPressed: isBusy
                                 ? null
                                 : () async {
-                                    setSheetState(() => isBusy = true);
+                                    setSheetState(() => _isBusy = true);
                                     try {
                                       final path = await captureToFile(
                                         includeWatermark: false,
@@ -170,8 +364,8 @@ Future<void> showIluWatermarkShareSheet({
                                         }
                                       }
                                     } finally {
-                                      if (ctx.mounted) {
-                                        setSheetState(() => isBusy = false);
+                                      if (mounted) {
+                                        setSheetState(() => _isBusy = false);
                                       }
                                     }
                                   },
@@ -206,7 +400,7 @@ Future<void> showIluWatermarkShareSheet({
                             onPressed: isBusy
                                 ? null
                                 : () async {
-                                    setSheetState(() => isBusy = true);
+                                    setSheetState(() => _isBusy = true);
                                     try {
                                       final path = await captureToFile();
                                       if (path != null && ctx.mounted) {
@@ -224,8 +418,8 @@ Future<void> showIluWatermarkShareSheet({
                                         );
                                       }
                                     } finally {
-                                      if (ctx.mounted) {
-                                        setSheetState(() => isBusy = false);
+                                      if (mounted) {
+                                        setSheetState(() => _isBusy = false);
                                       }
                                     }
                                   },
@@ -257,8 +451,5 @@ Future<void> showIluWatermarkShareSheet({
               ),
             ),
           );
-        },
-      );
-    },
-  );
+  }
 }
