@@ -28,6 +28,7 @@ import 'package:lockerroom/widgets/team_battle_dialog.dart';
 import 'package:lockerroom/widgets/team_champion_badges.dart';
 import 'package:lockerroom/widgets/team_champion_overlay.dart';
 import 'package:lockerroom/widgets/tier_up_overlay.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
@@ -273,10 +274,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     child:
                         (profileProvider.image == null &&
                             profileProvider.imageUrl == null)
-                        ? const Icon(
-                            Icons.person,
-                            size: 19,
-                            color: GRAYSCALE_LABEL_500,
+                        ? IluInitialAvatar(
+                            name: up.nickname ?? '야구팬',
+                            size: 36,
                           )
                         : null,
                   ),

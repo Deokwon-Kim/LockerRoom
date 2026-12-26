@@ -5,6 +5,7 @@ import 'package:lockerroom/model/user_model.dart';
 import 'package:lockerroom/page/myPage/user_detail_page.dart';
 import 'package:lockerroom/provider/block_provider.dart';
 import 'package:lockerroom/provider/follow_provider.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 
@@ -131,7 +132,7 @@ class _FollowerListPageState extends State<FollowerListPage> {
                               ? NetworkImage(u.profileImage!)
                               : null,
                           child: (u.profileImage?.isEmpty ?? true)
-                              ? const Icon(Icons.person, color: Colors.black)
+                              ? IluInitialAvatar(name: u.userNickName, size: 40)
                               : null,
                         ),
                         title: Text(

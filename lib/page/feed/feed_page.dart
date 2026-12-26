@@ -14,6 +14,7 @@ import 'package:lockerroom/page/seat_view/seat_view_feed_page.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:lockerroom/widgets/feed_share_sheet.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:lockerroom/widgets/sparkle_like_button.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
@@ -445,8 +446,12 @@ class _PostWidgetState extends State<PostWidget> {
       return '${difference.inMinutes}분 전';
     } else if (difference.inHours < 24) {
       return '${difference.inHours}시간 전';
-    } else {
+    } else if (difference.inDays < 7) {
       return '${difference.inDays}일 전';
+    } else {
+      final mm = date.month.toString().padLeft(2, '0');
+      final dd = date.day.toString().padLeft(2, '0');
+      return date.year == now.year ? '$mm.$dd' : '${date.year}.$mm.$dd';
     }
   }
 
@@ -579,21 +584,27 @@ class _PostWidgetState extends State<PostWidget> {
                                   fadeInDuration: Duration.zero,
                                   fadeOutDuration: Duration.zero,
                                   useOldImageOnUrlChange: true,
-                                  placeholder: (_, _) => const Icon(
-                                    Icons.person,
-                                    color: GRAYSCALE_LABEL_600,
-                                    size: 20,
+                                  placeholder: (_, _) => IluInitialAvatar(
+                                    name:
+                                        profileProvider
+                                            .userNicknames[widget.post.userId] ??
+                                        widget.post.userNickName,
+                                    size: 38,
                                   ),
-                                  errorWidget: (_, _, _) => const Icon(
-                                    Icons.person,
-                                    color: GRAYSCALE_LABEL_600,
-                                    size: 20,
+                                  errorWidget: (_, _, _) => IluInitialAvatar(
+                                    name:
+                                        profileProvider
+                                            .userNicknames[widget.post.userId] ??
+                                        widget.post.userNickName,
+                                    size: 38,
                                   ),
                                 )
-                              : const Icon(
-                                  Icons.person,
-                                  color: GRAYSCALE_LABEL_600,
-                                  size: 20,
+                              : IluInitialAvatar(
+                                  name:
+                                      profileProvider
+                                          .userNicknames[widget.post.userId] ??
+                                      widget.post.userNickName,
+                                  size: 38,
                                 ),
                         ),
                       ),

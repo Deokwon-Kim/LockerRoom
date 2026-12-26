@@ -12,6 +12,7 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/page/myPage/quiz_trophy_page.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -303,10 +304,9 @@ class _MypageState extends State<Mypage> {
                                     child:
                                         (profileProvider.image == null &&
                                             profileProvider.imageUrl == null)
-                                        ? const Icon(
-                                            Icons.person_rounded,
-                                            size: 36,
-                                            color: GRAYSCALE_LABEL_400,
+                                        ? IluInitialAvatar(
+                                            name: userProvider.nickname ?? '',
+                                            size: 76,
                                           )
                                         : null,
                                   ),

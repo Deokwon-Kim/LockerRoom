@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:intl/intl.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/user_model.dart';
 import 'package:lockerroom/provider/team_provider.dart';
@@ -152,7 +153,7 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
             : null,
         backgroundColor: GRAYSCALE_LABEL_300,
         child: (user.profileImage == null || user.profileImage!.isEmpty)
-            ? const Icon(Icons.person, color: BLACK)
+            ? IluInitialAvatar(name: user.userNickName, size: 40)
             : null,
       ),
       title: Text(

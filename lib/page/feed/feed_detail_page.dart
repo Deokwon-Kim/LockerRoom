@@ -15,6 +15,7 @@ import 'package:lockerroom/widgets/attendance_feed_card.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:lockerroom/widgets/feed_share_sheet.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:lockerroom/widgets/sparkle_like_button.dart';
 import 'package:lockerroom/page/alert/confirm_diallog.dart';
@@ -115,8 +116,12 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
       return '${difference.inMinutes}분 전';
     } else if (difference.inHours < 24) {
       return '${difference.inHours}시간 전';
-    } else {
+    } else if (difference.inDays < 7) {
       return '${difference.inDays}일 전';
+    } else {
+      final mm = date.month.toString().padLeft(2, '0');
+      final dd = date.day.toString().padLeft(2, '0');
+      return date.year == now.year ? '$mm.$dd' : '${date.year}.$mm.$dd';
     }
   }
 
@@ -277,22 +282,38 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                                 fadeOutDuration: Duration.zero,
                                                 useOldImageOnUrlChange: true,
                                                 placeholder: (_, _) =>
-                                                    const Icon(
-                                                      Icons.person,
-                                                      color: GRAYSCALE_LABEL_600,
-                                                      size: 20,
+                                                    IluInitialAvatar(
+                                                      name:
+                                                          profileProvider
+                                                              .userNicknames[
+                                                                _currentPost
+                                                                    .userId
+                                                              ] ??
+                                                          _currentPost
+                                                              .userNickName,
+                                                      size: 38,
                                                     ),
                                                 errorWidget: (_, _, _) =>
-                                                    const Icon(
-                                                      Icons.person,
-                                                      color: GRAYSCALE_LABEL_600,
-                                                      size: 20,
+                                                    IluInitialAvatar(
+                                                      name:
+                                                          profileProvider
+                                                              .userNicknames[
+                                                                _currentPost
+                                                                    .userId
+                                                              ] ??
+                                                          _currentPost
+                                                              .userNickName,
+                                                      size: 38,
                                                     ),
                                               )
-                                            : const Icon(
-                                                Icons.person,
-                                                color: GRAYSCALE_LABEL_600,
-                                                size: 20,
+                                            : IluInitialAvatar(
+                                                name:
+                                                    profileProvider
+                                                        .userNicknames[
+                                                          _currentPost.userId
+                                                        ] ??
+                                                    _currentPost.userNickName,
+                                                size: 38,
                                               ),
                                       ),
                                     ),
@@ -1210,21 +1231,18 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                     fadeInDuration: Duration.zero,
                     fadeOutDuration: Duration.zero,
                     useOldImageOnUrlChange: true,
-                    placeholder: (_, _) => Icon(
-                      Icons.person,
-                      color: context.textMuted,
-                      size: size * 0.56,
+                    placeholder: (_, _) => IluInitialAvatar(
+                      name: profileProvider.userNicknames[userId] ?? '',
+                      size: size,
                     ),
-                    errorWidget: (_, _, _) => Icon(
-                      Icons.person,
-                      color: context.textMuted,
-                      size: size * 0.56,
+                    errorWidget: (_, _, _) => IluInitialAvatar(
+                      name: profileProvider.userNicknames[userId] ?? '',
+                      size: size,
                     ),
                   )
-                : Icon(
-                    Icons.person,
-                    color: context.textMuted,
-                    size: size * 0.56,
+                : IluInitialAvatar(
+                    name: profileProvider.userNicknames[userId] ?? '',
+                    size: size,
                   ),
           ),
         );

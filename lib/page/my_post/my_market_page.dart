@@ -83,7 +83,10 @@ class MyMarketPostWidget extends StatelessWidget {
     if (diff.inSeconds < 60) return '${diff.inSeconds}s 전';
     if (diff.inMinutes < 60) return '${diff.inMinutes}분 전';
     if (diff.inHours < 24) return '${diff.inHours}시간 전';
-    return '${diff.inDays}일 전';
+    if (diff.inDays < 7) return '${diff.inDays}일 전';
+    final mm = date.month.toString().padLeft(2, '0');
+    final dd = date.day.toString().padLeft(2, '0');
+    return date.year == now.year ? '$mm.$dd' : '${date.year}.$mm.$dd';
   }
 
   @override
