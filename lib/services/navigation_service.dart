@@ -1,6 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:lockerroom/model/market_post_model.dart';
 import 'package:lockerroom/model/meetup_model.dart';
+import 'package:lockerroom/model/post_model.dart';
+import 'package:lockerroom/page/afterMarket/after_market_detail_page.dart';
+import 'package:lockerroom/page/feed/feed_detail_page.dart';
 import 'package:lockerroom/page/meetup/chat_room_page.dart';
 import 'package:lockerroom/page/meetup/meetup_detail_page.dart';
 
@@ -49,7 +53,25 @@ Future<void> navigateFromData(Map<String, dynamic> data) async {
     return;
   }
 
-  // 3. 퀴즈 랭킹 및 로비 알림 처리
+  // 3. 게시글 좋아요 / 댓글 / 댓글 좋아요 알림 → 해당 게시글 상세 페이지로 바로 이동
+  if (['comment', 'feedlike', 'commentlike'].contains(type)) {
+    final String? postId = (data['postId'] as String?)?.trim();
+    if (postId != null && postId.isNotEmpty) {
+      await _navigateToPostDetail(postId);
+      return;
+    }
+  }
+
+  // 4. 마켓 게시물 댓글 알림 → 해당 마켓 게시물 상세 페이지로 바로 이동
+  if (type == 'marketcomment') {
+    final String? postId = (data['postId'] as String?)?.trim();
+    if (postId != null && postId.isNotEmpty) {
+      await _navigateToMarketPostDetail(postId);
+      return;
+    }
+  }
+
+  // 5. 퀴즈 랭킹 및 로비 알림 처리
   if (type == 'quiz_ranking') {
     navigatorKey.currentState?.pushNamed('quiz_ranking');
     return;
@@ -85,6 +107,78 @@ String? _extractRoute(Map<String, dynamic> data) {
 
 // 내비게이션 중복 방지 플래그
 bool _isNavigating = false;
+
+Future<NavigatorState?> _waitForNavigator() async {
+  for (int i = 0; i < 20; i++) {
+    final nav = navigatorKey.currentState;
+    if (nav != null) return nav;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  return navigatorKey.currentState;
+}
+
+Future<void> _navigateToPostDetail(String postId) async {
+  if (_isNavigating) return;
+  _isNavigating = true;
+  try {
+    final nav = await _waitForNavigator();
+    if (nav == null) return;
+
+    final postDoc = await FirebaseFirestore.instance
+        .collection('posts')
+        .doc(postId)
+        .get();
+
+    if (postDoc.exists) {
+      final post = PostModel.fromDoc(postDoc);
+      nav.push(
+        MaterialPageRoute(
+          settings: RouteSettings(name: 'FeedDetailPage_$postId'),
+          builder: (_) => FeedDetailPage(post: post),
+        ),
+      );
+    } else {
+      nav.pushNamed('notifications');
+    }
+  } catch (e) {
+    debugPrint('게시글 상세 이동 실패: $e');
+  } finally {
+    _isNavigating = false;
+  }
+}
+
+Future<void> _navigateToMarketPostDetail(String postId) async {
+  if (_isNavigating) return;
+  _isNavigating = true;
+  try {
+    final nav = await _waitForNavigator();
+    if (nav == null) return;
+
+    final marketPostDoc = await FirebaseFirestore.instance
+        .collection('market_posts')
+        .doc(postId)
+        .get();
+
+    if (marketPostDoc.exists) {
+      final marketPost = MarketPostModel.fromDoc(marketPostDoc);
+      nav.push(
+        MaterialPageRoute(
+          settings: RouteSettings(name: 'AfterMarketDetailPage_$postId'),
+          builder: (_) => AfterMarketDetailPage(
+            marketPost: marketPost,
+            postId: postId,
+          ),
+        ),
+      );
+    } else {
+      nav.pushNamed('notifications');
+    }
+  } catch (e) {
+    debugPrint('마켓 게시물 상세 이동 실패: $e');
+  } finally {
+    _isNavigating = false;
+  }
+}
 
 // 직관모임 딥링크 처리
 Future<void> navigateToMeetup(String meetupId) async {

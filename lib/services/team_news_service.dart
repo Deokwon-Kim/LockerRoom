@@ -83,6 +83,7 @@ class TeamNewsService {
         }
       }
       if (source.isEmpty) source = '야구 뉴스';
+      if (source.toLowerCase().contains('fathom journal')) continue;
 
       final dedupKey = title.replaceAll(RegExp(r'\s+'), '');
       if (dedupKey.isEmpty || !seenTitles.add(dedupKey)) continue;
