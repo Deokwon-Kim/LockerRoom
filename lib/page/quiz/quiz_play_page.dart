@@ -6,6 +6,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/data/jersey_number_data.dart';
 import 'package:lockerroom/page/quiz/quiz_result_page.dart';
 import 'package:lockerroom/provider/quiz_provider.dart';
 import 'package:lockerroom/provider/quiz_ranking_provider.dart';
@@ -885,6 +886,14 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                                   },
                                 ),
                                 const SizedBox(height: 10),
+
+                                if (question.category == '등번호') ...[
+                                  IluJerseyNumberBadge(
+                                    question: question,
+                                    revealAnswer: quizProvider.showExplanation,
+                                  ),
+                                  const SizedBox(height: 10),
+                                ],
 
                                 if (question.imageUrl != null) ...[
                                   ClipRRect(

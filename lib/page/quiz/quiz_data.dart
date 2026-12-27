@@ -1,3 +1,4 @@
+import 'package:lockerroom/data/jersey_number_data.dart';
 import 'package:lockerroom/model/quiz_question_model.dart';
 import 'package:lockerroom/page/quiz/kbo_history_quiz.dart';
 import 'package:lockerroom/services/quiz_remote_service.dart';
@@ -12,6 +13,7 @@ class QuizData {
       'KBO역사': svc.mergeWithLocal('KBO역사', kboHistoryQuestions),
       '야구룰': svc.mergeWithLocal('야구룰', baseballRuelQuestions),
       '선수퀴즈': svc.mergeWithLocal('선수퀴즈', playerQuestions),
+      '등번호': svc.mergeWithLocal('등번호', buildJerseyNumberQuestions()),
       '기록': svc.mergeWithLocal('기록', statsQuestions),
       '응원가(인트로)': svc.mergeWithLocal(
         '응원가(인트로)',
