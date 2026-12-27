@@ -2,7 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lockerroom/page/feed/daily_cheer_board_page.dart';
+import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
+import 'package:provider/provider.dart';
 
 /// 소규모(DAU 10명 미만)에서도 라운지 첫 화면이 살아 보이게 만드는
 /// `오늘의 한 줄 응원` 마이크로 보드 + `inning film` 솔로 숏컷 카드
@@ -101,14 +104,50 @@ class _DailyCheerCardState extends State<DailyCheerCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '오늘의 한 줄 응원',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
-                  color: Color(0xFF6E7685),
-                ),
+              Row(
+                children: [
+                  const Text(
+                    '오늘의 한 줄 응원',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.4,
+                      color: Color(0xFF6E7685),
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => DailyCheerBoardPage(
+                            teamName: widget.teamName,
+                            teamColor: widget.teamColor,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '전체 보기',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                        SizedBox(width: 1),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 14,
+                          color: Color(0xFF64748B),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -147,6 +186,12 @@ class _DailyCheerCardState extends State<DailyCheerCard> {
                         final data = doc.data();
                         final team = (data['team'] as String?) ?? 'ILU';
                         final text = (data['text'] as String?) ?? '';
+                        final authorTeamColor =
+                            context
+                                .read<TeamProvider>()
+                                .findTeamByName(team)
+                                ?.color ??
+                            widget.teamColor;
                         return Container(
                           width: double.infinity,
                           margin: const EdgeInsets.only(bottom: 6),
@@ -167,7 +212,7 @@ class _DailyCheerCardState extends State<DailyCheerCard> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: widget.teamColor,
+                                  color: authorTeamColor,
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
