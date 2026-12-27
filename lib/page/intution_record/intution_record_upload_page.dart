@@ -3,6 +3,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/provider/intution_record_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/widgets/ilu_date_picker_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -93,37 +94,11 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
   }
 
   Future<void> _selectedDate(IntutionRecordProvider provider) async {
-    final DateTime? pickedDate = await showDatePicker(
+    final DateTime? pickedDate = await showIluDatePickerSheet(
       context: context,
       initialDate: selectedDate ?? DateTime.now(),
       firstDate: DateTime(2010),
       lastDate: DateTime(2030, 12, 31),
-      builder: (context, child) {
-        final base = Theme.of(context);
-        final pickerAccent = context.readableColor(BUTTON);
-        return Localizations.override(
-          context: context,
-          locale: const Locale('ko', 'KR'),
-
-          child: Theme(
-            data: base.copyWith(
-              datePickerTheme: DatePickerThemeData(
-                backgroundColor: context.cardColor,
-                headerBackgroundColor: context.cardColor,
-              ),
-              colorScheme: base.colorScheme.copyWith(
-                primary: pickerAccent,
-                surface: context.cardColor,
-                onSurface: context.textPrimary,
-              ),
-              textButtonTheme: TextButtonThemeData(
-                style: TextButton.styleFrom(foregroundColor: pickerAccent),
-              ),
-            ),
-            child: child!,
-          ),
-        );
-      },
     );
 
     if (pickedDate != null) {

@@ -6,6 +6,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/provider/chat_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/ilu_delete_confirm_dialog.dart';
+import 'package:lockerroom/widgets/ilu_date_picker_sheet.dart';
 import 'package:provider/provider.dart';
 
 class PollDetailPage extends StatefulWidget {
@@ -537,7 +538,7 @@ class _PollDetailPageState extends State<PollDetailPage> {
                 ),
                 trailing: const Icon(Icons.calendar_today),
                 onTap: () async {
-                  final date = await showDatePicker(
+                  final date = await showIluDatePickerSheet(
                     context: context,
                     firstDate: DateTime.now().isBefore(selectedDeadLine)
                         ? DateTime.now()

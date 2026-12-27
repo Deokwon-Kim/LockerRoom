@@ -14,6 +14,7 @@ import 'package:lockerroom/page/meetup/meetup_upload_page.dart';
 import 'package:lockerroom/provider/meetup_provider.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/widgets/ilu_date_picker_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:badges/badges.dart' as badges;
 
@@ -1004,41 +1005,12 @@ class _MeetupPageState extends State<MeetupPage> {
   }
 
   void _showDateFilter(BuildContext context, Color teamColor) async {
-    final date = await showDatePicker(
+    final date = await showIluDatePickerSheet(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (context, child) {
-        final base = Theme.of(context);
-        final readableTeam = context.readableColor(teamColor);
-        return Localizations.override(
-          context: context,
-          locale: const Locale('ko', 'KR'),
-          child: Theme(
-            data: base.copyWith(
-              datePickerTheme: DatePickerThemeData(
-                backgroundColor: context.cardColor,
-                headerBackgroundColor: context.cardColor,
-                headerForegroundColor: context.textPrimary,
-              ),
-              colorScheme: base.colorScheme.copyWith(
-                primary: readableTeam,
-                onPrimary:
-                    context.isDarkMode && readableTeam.computeLuminance() > 0.5
-                    ? BLACK
-                    : WHITE,
-                surface: context.cardColor,
-                onSurface: context.textPrimary,
-              ),
-              textButtonTheme: TextButtonThemeData(
-                style: TextButton.styleFrom(foregroundColor: readableTeam),
-              ),
-            ),
-            child: child!,
-          ),
-        );
-      },
+      accentColor: teamColor,
     );
     if (date != null) {
       context.read<MeetupProvider>().setDateFilter(date);

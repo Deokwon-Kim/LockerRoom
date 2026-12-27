@@ -15,6 +15,7 @@ import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/schedule_service.dart';
 import 'package:lockerroom/widgets/tap_bounce.dart';
+import 'package:lockerroom/widgets/ilu_date_picker_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
@@ -171,44 +172,11 @@ class _MeetupUploadPageState extends State<MeetupUploadPage> {
         ? _allSchedules.last.dateTimeKst
         : now.add(const Duration(days: 365));
 
-    final pickedDate = await showDatePicker(
+    final pickedDate = await showIluDatePickerSheet(
       context: context,
       initialDate: _selectedDate ?? now,
       firstDate: now.subtract(const Duration(days: 1)), // 어제 경기도 혹시 모르니
       lastDate: lastDate,
-      builder: (context, child) {
-        final base = Theme.of(context);
-        final rawTeamColor =
-            context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
-        final readableTeam = context.readableColor(rawTeamColor);
-        return Localizations.override(
-          context: context,
-          locale: const Locale('ko', 'KR'),
-          child: Theme(
-            data: base.copyWith(
-              datePickerTheme: DatePickerThemeData(
-                backgroundColor: context.cardColor,
-                headerBackgroundColor: context.cardColor,
-                headerForegroundColor: context.textPrimary,
-                surfaceTintColor: Colors.transparent,
-              ),
-              colorScheme: base.colorScheme.copyWith(
-                primary: readableTeam,
-                onPrimary:
-                    context.isDarkMode && readableTeam.computeLuminance() > 0.5
-                    ? BLACK
-                    : WHITE,
-                surface: context.cardColor,
-                onSurface: context.textPrimary,
-              ),
-              textButtonTheme: TextButtonThemeData(
-                style: TextButton.styleFrom(foregroundColor: readableTeam),
-              ),
-            ),
-            child: child!,
-          ),
-        );
-      },
     );
 
     if (pickedDate != null) {

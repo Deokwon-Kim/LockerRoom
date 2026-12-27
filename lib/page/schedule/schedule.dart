@@ -10,6 +10,7 @@ import 'package:lockerroom/page/intution_record/intution_record_upload_page.dart
 import 'package:lockerroom/provider/intution_record_list_provider.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/widgets/ilu_date_picker_sheet.dart';
 import 'package:provider/provider.dart';
 
 class _GameStatusMeta {
@@ -119,41 +120,12 @@ class _SchedulePageState extends State<SchedulePage> {
   }
 
   Future<void> _openMonthPicker(Color teamColor) async {
-    final DateTime? pickedDate = await showDatePicker(
+    final DateTime? pickedDate = await showIluDatePickerSheet(
       context: context,
       initialDate: _currentMonth,
       firstDate: DateTime(2010, 1),
       lastDate: DateTime(2027, 12),
-      builder: (dialogContext, child) {
-        final base = Theme.of(dialogContext);
-        final isDark = dialogContext.isDarkMode;
-        final accent = dialogContext.readableColor(teamColor);
-        return Localizations.override(
-          context: dialogContext,
-          locale: const Locale('ko', 'KR'),
-          child: Theme(
-            data: base.copyWith(
-              datePickerTheme: DatePickerThemeData(
-                backgroundColor: dialogContext.cardColor,
-                headerBackgroundColor: dialogContext.cardColor,
-              ),
-              colorScheme:
-                  (isDark
-                          ? const ColorScheme.dark()
-                          : const ColorScheme.light())
-                      .copyWith(
-                        primary: accent,
-                        surface: dialogContext.cardColor,
-                        onSurface: dialogContext.textPrimary,
-                      ),
-              textButtonTheme: TextButtonThemeData(
-                style: TextButton.styleFrom(foregroundColor: accent),
-              ),
-            ),
-            child: child!,
-          ),
-        );
-      },
+      accentColor: teamColor,
     );
 
     if (pickedDate != null) {

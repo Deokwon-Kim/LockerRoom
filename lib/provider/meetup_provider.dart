@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +17,7 @@ class MeetupProvider extends ChangeNotifier {
   String? _selectedTeam;
   DateTime? _selectedDate;
   final Map<String, bool> _isLeavingMeetup = {}; // meetupId -> isLeaving
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _meetupsSub;
 
   List<MeetupModel> get meetups => _meetups;
   bool get isLoading => _isLoading;
@@ -77,27 +80,37 @@ class MeetupProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // 모임 목록 불러오기
-  Future<void> fetchMeetups() async {
+  // 모임 목록 실시간 구독 시작 (최신 50건)
+  void startMeetupsStream() {
+    if (_meetupsSub != null) return;
     _isLoading = true;
     notifyListeners();
 
-    try {
-      final snapshot = await _firestore
-          .collection('meetups')
-          .orderBy('createdAt', descending: true)
-          .limit(50)
-          .get();
+    _meetupsSub = _firestore
+        .collection('meetups')
+        .orderBy('createdAt', descending: true)
+        .limit(50)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            _meetups = snapshot.docs
+                .map((doc) => MeetupModel.fromFirestore(doc))
+                .toList();
+            _isLoading = false;
+            notifyListeners();
+          },
+          onError: (e) {
+            debugPrint('모임 실시간 구독 실패: $e');
+            _isLoading = false;
+            notifyListeners();
+          },
+        );
+  }
 
-      _meetups = snapshot.docs
-          .map((doc) => MeetupModel.fromFirestore(doc))
-          .toList();
-    } catch (e) {
-      print('모임 불러오기 실패: $e');
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+  // 모임 목록 불러오기 (호환 유지: 스트림이 이미 활성화된 경우 중복 조회 생략)
+  Future<void> fetchMeetups() async {
+    if (_meetupsSub != null) return;
+    startMeetupsStream();
   }
 
   // 모임 생성
@@ -591,5 +604,11 @@ class MeetupProvider extends ChangeNotifier {
     } catch (e) {
       print('좋아요 토글 실패: $e');
     }
+  }
+
+  @override
+  void dispose() {
+    _meetupsSub?.cancel();
+    super.dispose();
   }
 }

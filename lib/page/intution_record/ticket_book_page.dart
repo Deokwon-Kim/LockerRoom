@@ -30,6 +30,7 @@ import 'package:lockerroom/provider/ticket_book_provider.dart';
 import 'package:lockerroom/provider/ticket_scan_provider.dart';
 import 'package:lockerroom/services/rewarded_ad_service.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
+import 'package:lockerroom/widgets/ilu_date_picker_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
@@ -531,7 +532,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                     final initial =
                         DateTime.tryParse(dateCtrl.text.replaceAll('.', '-')) ??
                         DateTime.now();
-                    final picked = await showDatePicker(
+                    final picked = await showIluDatePickerSheet(
                       context: ctx,
                       initialDate: initial,
                       firstDate: DateTime(2000),
