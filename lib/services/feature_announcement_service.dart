@@ -33,14 +33,30 @@ class FeatureAnnouncementService {
       final appVersion =
           currentVersion ?? (await PackageInfo.fromPlatform()).version;
 
-      final snapshot = await _firestore
-          .collection(_collection)
-          .where('isActive', isEqualTo: true)
-          .get();
+      // 구버전(미패치) 앱은 isActive == true 문서만 조회하므로,
+      // showOnlyPatched == true(isActive == false) 공지는 패치된 앱에서만 노출된다.
+      final snapshots = await Future.wait([
+        _firestore
+            .collection(_collection)
+            .where('isActive', isEqualTo: true)
+            .get(),
+        _firestore
+            .collection(_collection)
+            .where('showOnlyPatched', isEqualTo: true)
+            .get(),
+      ]);
 
-      final candidates = snapshot.docs
+      final docMap = <String, DocumentSnapshot<Map<String, dynamic>>>{};
+      for (final snap in snapshots) {
+        for (final doc in snap.docs) {
+          docMap[doc.id] = doc;
+        }
+      }
+
+      final candidates = docMap.values
           .map(FeatureAnnouncementModel.fromFirestore)
           .where((a) {
+            if (!a.isVisibleForCurrentBuild()) return false;
             final isOutdated = a.needsAppUpdate(appVersion);
             final hasFeatureMedia = a.features.any(
               (f) => f.mediaItems.isNotEmpty,
@@ -115,6 +131,8 @@ class FeatureAnnouncementService {
     required String title,
     required int priority,
     required bool isActive,
+    bool showOnlyPatched = false,
+    int minPatchRevision = 0,
     String targetVersion = '',
     String updateMessage = '',
     String displayType = 'floating',
@@ -125,7 +143,10 @@ class FeatureAnnouncementService {
       'badge': badge,
       'title': title,
       'priority': priority,
-      'isActive': isActive,
+      // 패치 전용 공지는 미패치 구버전 노출 방지를 위해 isActive를 항상 false로 저장
+      'isActive': showOnlyPatched ? false : isActive,
+      'showOnlyPatched': showOnlyPatched,
+      'minPatchRevision': showOnlyPatched ? minPatchRevision : 0,
       'targetVersion': targetVersion.trim(),
       'updateMessage': updateMessage.trim(),
       'displayType': displayType == 'overlay' ? 'overlay' : 'floating',
@@ -141,6 +162,8 @@ class FeatureAnnouncementService {
     required String title,
     required int priority,
     required bool isActive,
+    bool showOnlyPatched = false,
+    int minPatchRevision = 0,
     String targetVersion = '',
     String updateMessage = '',
     String displayType = 'floating',
@@ -151,7 +174,9 @@ class FeatureAnnouncementService {
       'badge': badge,
       'title': title,
       'priority': priority,
-      'isActive': isActive,
+      'isActive': showOnlyPatched ? false : isActive,
+      'showOnlyPatched': showOnlyPatched,
+      'minPatchRevision': showOnlyPatched ? minPatchRevision : 0,
       'targetVersion': targetVersion.trim(),
       'updateMessage': updateMessage.trim(),
       'displayType': displayType == 'overlay' ? 'overlay' : 'floating',

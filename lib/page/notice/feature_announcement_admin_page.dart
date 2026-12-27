@@ -199,15 +199,40 @@ class _FeatureAnnouncementAdminPageState
                             ),
                           ),
                         ],
+                        if (item.showOnlyPatched) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFFA7F3D0),
+                              ),
+                            ),
+                            child: Text(
+                              '패치 전용 · Rev ${item.minPatchRevision}+',
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF047857),
+                              ),
+                            ),
+                          ),
+                        ],
                         const Spacer(),
-                        Switch(
-                          value: item.isActive,
-                          activeThumbColor: accentColor,
-                          onChanged: (val) async {
-                            await _service.toggleActive(item.id, val);
-                            _reload();
-                          },
-                        ),
+                        if (!item.showOnlyPatched)
+                          Switch(
+                            value: item.isActive,
+                            activeThumbColor: accentColor,
+                            onChanged: (val) async {
+                              await _service.toggleActive(item.id, val);
+                              _reload();
+                            },
+                          ),
                       ],
                     ),
                     Text(
@@ -334,9 +359,13 @@ class _FeatureAnnouncementCreatePageState
   final _targetVersionCtrl = TextEditingController();
   final _updateMessageCtrl = TextEditingController();
   final _priorityCtrl = TextEditingController(text: '100');
+  final _minPatchRevisionCtrl = TextEditingController(
+    text: '${FeatureAnnouncementModel.kClientPatchRevision}',
+  );
   final List<_DraftFeature> _features = [];
   String _displayType = 'floating';
   bool _isActive = true;
+  bool _showOnlyPatched = false;
   bool _isUploading = false;
   String _currentAppVersion = '';
 
@@ -355,6 +384,10 @@ class _FeatureAnnouncementCreatePageState
       _updateMessageCtrl.text = ex.updateMessage;
       _priorityCtrl.text = '${ex.priority}';
       _isActive = ex.isActive;
+      _showOnlyPatched = ex.showOnlyPatched;
+      if (ex.minPatchRevision > 0) {
+        _minPatchRevisionCtrl.text = '${ex.minPatchRevision}';
+      }
       for (final f in ex.features) {
         final draft = _DraftFeature();
         draft.tabLabelCtrl.text = f.tabLabel;
@@ -411,6 +444,7 @@ class _FeatureAnnouncementCreatePageState
     _targetVersionCtrl.dispose();
     _updateMessageCtrl.dispose();
     _priorityCtrl.dispose();
+    _minPatchRevisionCtrl.dispose();
     for (final f in _features) {
       f.dispose();
     }
@@ -519,6 +553,9 @@ class _FeatureAnnouncementCreatePageState
           ? _badgeCtrl.text.trim()
           : 'NEW FEATURE';
       final priorityVal = int.tryParse(_priorityCtrl.text.trim()) ?? 100;
+      final minPatchRevVal =
+          int.tryParse(_minPatchRevisionCtrl.text.trim()) ??
+          FeatureAnnouncementModel.kClientPatchRevision;
 
       if (_isEditMode) {
         await _service.updateAnnouncement(
@@ -527,6 +564,8 @@ class _FeatureAnnouncementCreatePageState
           title: title,
           priority: priorityVal,
           isActive: _isActive,
+          showOnlyPatched: _showOnlyPatched,
+          minPatchRevision: minPatchRevVal,
           targetVersion: targetVersion,
           updateMessage: updateMessage,
           displayType: _displayType,
@@ -540,6 +579,8 @@ class _FeatureAnnouncementCreatePageState
           title: title,
           priority: priorityVal,
           isActive: _isActive,
+          showOnlyPatched: _showOnlyPatched,
+          minPatchRevision: minPatchRevVal,
           targetVersion: targetVersion,
           updateMessage: updateMessage,
           displayType: _displayType,
@@ -815,14 +856,106 @@ class _FeatureAnnouncementCreatePageState
                             ),
                             const SizedBox(width: 2),
                             Switch(
-                              value: _isActive,
+                              value: _showOnlyPatched ? false : _isActive,
                               activeThumbColor: accentColor,
-                              onChanged: (v) => setState(() => _isActive = v),
+                              onChanged: _showOnlyPatched
+                                  ? null
+                                  : (v) => setState(() => _isActive = v),
                             ),
                           ],
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _showOnlyPatched
+                          ? const Color(0xFFECFDF5)
+                          : context.surfaceAltColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _showOnlyPatched
+                            ? const Color(0xFFA7F3D0)
+                            : context.borderColor,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '패치 완료 유저만 노출',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: _showOnlyPatched
+                                          ? const Color(0xFF047857)
+                                          : context.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '구버전(미패치) 앱에는 자동으로 숨겨져요 · 현재 앱 Rev ${FeatureAnnouncementModel.kClientPatchRevision}',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: _showOnlyPatched
+                                          ? const Color(0xFF047857)
+                                          : context.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: _showOnlyPatched,
+                              activeThumbColor: const Color(0xFF047857),
+                              onChanged: (v) => setState(() {
+                                _showOnlyPatched = v;
+                                if (v) _isActive = false;
+                              }),
+                            ),
+                          ],
+                        ),
+                        if (_showOnlyPatched) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              const Text(
+                                '최소 Rev',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF047857),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 80,
+                                child: TextField(
+                                  controller: _minPatchRevisionCtrl,
+                                  keyboardType: TextInputType.number,
+                                  style: _inputTextStyle(context),
+                                  decoration: _inputDecoration(
+                                    context,
+                                    '${FeatureAnnouncementModel.kClientPatchRevision}',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),
