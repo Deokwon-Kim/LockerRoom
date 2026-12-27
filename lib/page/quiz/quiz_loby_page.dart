@@ -9,6 +9,7 @@ import 'package:lockerroom/const/firestore_constants.dart';
 import 'package:lockerroom/model/quiz_question_model.dart';
 import 'package:lockerroom/model/quiz_result_model.dart';
 import 'package:lockerroom/page/quiz/quiz_data.dart';
+import 'package:lockerroom/page/quiz/team_mock_exam_page.dart';
 import 'package:lockerroom/page/quiz/quiz_play_page.dart';
 import 'package:lockerroom/model/quiz_trophy_model.dart';
 import 'package:lockerroom/widgets/rookie_call_up_overlay.dart';
@@ -167,6 +168,108 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
 
                         // 3️⃣ 순백 에디토리얼 기록 요약 Bento 카드
                         _buildSeasonCard(),
+                        const SizedBox(height: 14),
+
+                        // 📝 2026 ilu 구단 모의고사 배너 카드
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const TeamMockExamPage(),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 15,
+                              vertical: 13,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDarkMode
+                                  ? const Color(0xFF182235)
+                                  : const Color(0xFFFCFCFA),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isDarkMode
+                                    ? Colors.white12
+                                    : const Color(0xFF1E2229),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isDarkMode
+                                        ? Colors.white10
+                                        : const Color(0xFFF3F4F6),
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                  child: const Text(
+                                    '📝',
+                                    style: TextStyle(fontSize: 19),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '2026 ilu 구단 모의고사',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: -0.3,
+                                          color: isDarkMode
+                                              ? WHITE
+                                              : const Color(0xFF14161A),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '내 응원팀 전용 20문항 풀고 등급 받아보기',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: isDarkMode
+                                              ? Colors.white70
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF1F2),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: const Color(0xFFFECDD3),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'NEW',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFFE11D48),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 14),
 
                         // 4️⃣ 루키 1군 콜업 미션(졸업 전) 또는 오늘의 미션 카드(졸업 후)
@@ -1648,6 +1751,12 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             label: '선수 퀴즈',
             value: '선수퀴즈',
             tint: const Color(0xFFF5F3FF),
+          ),
+          (
+            emoji: '👕',
+            label: '등번호',
+            value: '등번호',
+            tint: const Color(0xFFECFDF5),
           ),
         ];
 
