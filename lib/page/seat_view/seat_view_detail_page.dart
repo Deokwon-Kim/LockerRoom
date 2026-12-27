@@ -186,6 +186,7 @@ class _SeatViewDetailPageState extends State<SeatViewDetailPage> {
                                     ? IluInitialAvatar(
                                         name: nickName,
                                         size: 34,
+                                        userId: post.userId,
                                       )
                                     : null,
                               ),

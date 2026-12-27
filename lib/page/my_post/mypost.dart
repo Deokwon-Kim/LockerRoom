@@ -188,6 +188,7 @@ class MyPostWidget extends StatelessWidget {
                                           .userNicknames[post.userId] ??
                                       post.userNickName,
                                   size: 38,
+                                  userId: post.userId,
                                 )
                               : null,
                         ),

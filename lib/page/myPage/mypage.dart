@@ -307,6 +307,7 @@ class _MypageState extends State<Mypage> {
                                         ? IluInitialAvatar(
                                             name: userProvider.nickname ?? '',
                                             size: 76,
+                                            userId: widget.userId,
                                           )
                                         : null,
                                   ),

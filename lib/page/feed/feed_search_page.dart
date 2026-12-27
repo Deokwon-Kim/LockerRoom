@@ -363,11 +363,13 @@ class _FeedSearchPageState extends State<FeedSearchPage> {
                                             IluInitialAvatar(
                                               name: u.userNickName,
                                               size: 42,
+                                              userId: u.uid,
                                             ),
                                       )
                                     : IluInitialAvatar(
                                         name: u.userNickName,
                                         size: 42,
+                                        userId: u.uid,
                                       ),
                               ),
                             ),

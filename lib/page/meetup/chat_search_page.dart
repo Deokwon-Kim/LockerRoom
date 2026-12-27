@@ -153,7 +153,11 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
             : null,
         backgroundColor: GRAYSCALE_LABEL_300,
         child: (user.profileImage == null || user.profileImage!.isEmpty)
-            ? IluInitialAvatar(name: user.userNickName, size: 40)
+            ? IluInitialAvatar(
+                name: user.userNickName,
+                size: 40,
+                userId: user.uid,
+              )
             : null,
       ),
       title: Text(

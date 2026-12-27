@@ -590,6 +590,7 @@ class _PostWidgetState extends State<PostWidget> {
                                             .userNicknames[widget.post.userId] ??
                                         widget.post.userNickName,
                                     size: 38,
+                                    userId: widget.post.userId,
                                   ),
                                   errorWidget: (_, _, _) => IluInitialAvatar(
                                     name:
@@ -597,6 +598,7 @@ class _PostWidgetState extends State<PostWidget> {
                                             .userNicknames[widget.post.userId] ??
                                         widget.post.userNickName,
                                     size: 38,
+                                    userId: widget.post.userId,
                                   ),
                                 )
                               : IluInitialAvatar(
@@ -605,6 +607,7 @@ class _PostWidgetState extends State<PostWidget> {
                                           .userNicknames[widget.post.userId] ??
                                       widget.post.userNickName,
                                   size: 38,
+                                  userId: widget.post.userId,
                                 ),
                         ),
                       ),
