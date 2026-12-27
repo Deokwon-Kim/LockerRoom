@@ -292,6 +292,8 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                                           _currentPost
                                                               .userNickName,
                                                       size: 38,
+                                                      userId:
+                                                          _currentPost.userId,
                                                     ),
                                                 errorWidget: (_, _, _) =>
                                                     IluInitialAvatar(
@@ -304,6 +306,8 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                                           _currentPost
                                                               .userNickName,
                                                       size: 38,
+                                                      userId:
+                                                          _currentPost.userId,
                                                     ),
                                               )
                                             : IluInitialAvatar(
@@ -314,6 +318,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                                         ] ??
                                                     _currentPost.userNickName,
                                                 size: 38,
+                                                userId: _currentPost.userId,
                                               ),
                                       ),
                                     ),
@@ -1234,15 +1239,18 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                     placeholder: (_, _) => IluInitialAvatar(
                       name: profileProvider.userNicknames[userId] ?? '',
                       size: size,
+                      userId: userId,
                     ),
                     errorWidget: (_, _, _) => IluInitialAvatar(
                       name: profileProvider.userNicknames[userId] ?? '',
                       size: size,
+                      userId: userId,
                     ),
                   )
                 : IluInitialAvatar(
                     name: profileProvider.userNicknames[userId] ?? '',
                     size: size,
+                    userId: userId,
                   ),
           ),
         );

@@ -132,25 +132,109 @@ class _UserDetailPageState extends State<UserDetailPage> {
                     .doc(widget.userId)
                     .snapshots(),
           builder: (context, snap) {
+            if (snap.hasError) {
+              return Scaffold(
+                backgroundColor: context.bgColor,
+                appBar: AppBar(
+                  backgroundColor: context.bgColor,
+                  foregroundColor: context.textPrimary,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  title: const Text('프로필'),
+                ),
+                body: Center(
+                  child: Text(
+                    '프로필을 불러오지 못했어요.',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                ),
+              );
+            }
             if (!snap.hasData) {
               final color =
                   context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
-              return Center(child: CircularProgressIndicator(color: color));
+              return Scaffold(
+                backgroundColor: context.bgColor,
+                appBar: AppBar(
+                  backgroundColor: context.bgColor,
+                  foregroundColor: context.textPrimary,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  title: const Text('프로필'),
+                ),
+                body: Center(child: CircularProgressIndicator(color: color)),
+              );
+            }
+            if (snap.data == null || !snap.data!.exists) {
+              return Scaffold(
+                backgroundColor: context.bgColor,
+                appBar: AppBar(
+                  backgroundColor: context.bgColor,
+                  foregroundColor: context.textPrimary,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  title: const Text('프로필'),
+                ),
+                body: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: context.surfaceAltColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.person_off_outlined,
+                            size: 26,
+                            color: context.textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          '프로필을 찾을 수 없어요',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: context.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          '탈퇴했거나 삭제된 계정일 수 있어요.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: context.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
             }
             final data = snap.data!.data() ?? {};
             final nickName = (data['userNickName'] as String?) ?? '';
             final userName = (data['name'] as String?) ?? '';
-            final teamName = data['team'] as String?;
-            if (teamName == null || teamName.isEmpty)
-              return const SizedBox.shrink();
+            final teamName = (data['team'] as String?)?.trim() ?? '';
 
             final teams = context.read<TeamProvider>().getTeam('team');
             TeamModel? teamModel;
-            try {
-              teamModel = teams.firstWhere(
-                (t) => t.name == teamName || t.symplename == teamName,
-              );
-            } catch (_) {}
+            if (teamName.isNotEmpty) {
+              try {
+                teamModel = teams.firstWhere(
+                  (t) => t.name == teamName || t.symplename == teamName,
+                );
+              } catch (_) {}
+            }
             final birthYear = data['birthYear'] == null
                 ? null
                 : (data['birthYear'] as num).toInt();
@@ -260,6 +344,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
                                         ? IluInitialAvatar(
                                             name: nickName,
                                             size: 76,
+                                            userId: widget.userId,
                                           )
                                         : null,
                                   ),

@@ -18,6 +18,7 @@ import 'package:lockerroom/page/news/team_news_detail_page.dart';
 import 'package:lockerroom/page/seat_view/seat_view_feed_page.dart';
 import 'package:lockerroom/provider/notification_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -154,19 +155,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
       fg: const Color(0xFFDC2626),
       icon: Icons.report_outlined,
     );
-  }
-
-  ({Color bg, Color fg}) _initialPalette(String seed) {
-    const palettes = <({Color bg, Color fg})>[
-      (bg: Color(0xFFE2E8F0), fg: Color(0xFF1E293B)),
-      (bg: Color(0xFFDBEAFE), fg: Color(0xFF1E40AF)),
-      (bg: Color(0xFFE0F2FE), fg: Color(0xFF075985)),
-      (bg: Color(0xFFEDE9FE), fg: Color(0xFF5B21B6)),
-      (bg: Color(0xFFDCFCE7), fg: Color(0xFF166534)),
-      (bg: Color(0xFFFCE7F3), fg: Color(0xFF9D174D)),
-    ];
-    final code = seed.isEmpty ? 0 : seed.codeUnitAt(0);
-    return palettes[code % palettes.length];
   }
 
   String _actionTextFor(AppNotification n) {
@@ -699,8 +687,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       : (fetchedName ?? '알 수 없음'))
                   .trim();
           final imageUrl = (data['profileImage'] as String?) ?? '';
-          final initial = name.isNotEmpty ? name.characters.first : '?';
-          final palette = _initialPalette(name);
+          final userTeamName = (data['team'] as String?)?.trim() ?? '';
+          final userTeamColor = userTeamName.isNotEmpty
+              ? context
+                    .read<TeamProvider>()
+                    .findTeamByName(userTeamName)
+                    ?.color
+              : null;
           final teamLogo = isTeamNews
               ? context
                     .read<TeamProvider>()
@@ -739,7 +732,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             height: 42,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: isTeamNews ? Colors.white : palette.bg,
+                              color: isTeamNews
+                                  ? Colors.white
+                                  : Colors.transparent,
                               border: isTeamNews
                                   ? Border.all(color: context.borderColor)
                                   : null,
@@ -760,26 +755,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                       ? CachedNetworkImage(
                                           imageUrl: imageUrl,
                                           fit: BoxFit.cover,
-                                          errorWidget: (_, __, ___) => Center(
-                                            child: Text(
-                                              initial.toUpperCase(),
-                                              style: TextStyle(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w800,
-                                                color: palette.fg,
+                                          errorWidget: (_, _, _) =>
+                                              IluInitialAvatar(
+                                                name: name,
+                                                size: 42,
+                                                teamColor: userTeamColor,
                                               ),
-                                            ),
-                                          ),
                                         )
-                                      : Center(
-                                          child: Text(
-                                            initial.toUpperCase(),
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w800,
-                                              color: palette.fg,
-                                            ),
-                                          ),
+                                      : IluInitialAvatar(
+                                          name: name,
+                                          size: 42,
+                                          teamColor: userTeamColor,
                                         )),
                           ),
                           Positioned(

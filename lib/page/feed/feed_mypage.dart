@@ -272,6 +272,7 @@ class _FeedMypageState extends State<FeedMypage> {
                                                     .userId] ??
                                                 widget.post.userNickName,
                                             size: 76,
+                                            teamColor: activeTeamColor,
                                           )
                                         : null,
                                   ),
@@ -1031,6 +1032,7 @@ class UserPostsTab extends StatelessWidget {
                                               pd.userNicknames[p.userId] ??
                                               p.userNickName,
                                           size: 38,
+                                          userId: p.userId,
                                         )
                                       : null,
                                 ),

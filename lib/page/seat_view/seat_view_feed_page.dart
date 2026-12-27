@@ -570,6 +570,7 @@ class _SeatViewPostCardState extends State<_SeatViewPostCard> {
                                             .userNicknames[post.userId] ??
                                         post.userNickName,
                                     size: 32,
+                                    userId: post.userId,
                                   )
                                 : null,
                           ),

@@ -184,6 +184,7 @@ class _UserPostPageState extends State<UserPostPage> {
                                         ? IluInitialAvatar(
                                             name: p.userNickName,
                                             size: 38,
+                                            userId: p.userId,
                                           )
                                         : null,
                                   ),

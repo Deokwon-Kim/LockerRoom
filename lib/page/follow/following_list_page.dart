@@ -131,7 +131,11 @@ class _FollowingListPageState extends State<FollowingListPage> {
                               ? NetworkImage(u.profileImage!)
                               : null,
                           child: (u.profileImage?.isEmpty ?? true)
-                              ? IluInitialAvatar(name: u.userNickName, size: 40)
+                              ? IluInitialAvatar(
+                                  name: u.userNickName,
+                                  size: 40,
+                                  userId: u.uid,
+                                )
                               : null,
                         ),
                         title: Text(

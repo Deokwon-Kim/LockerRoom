@@ -505,7 +505,11 @@ class _ParticipantCard extends StatelessWidget {
                   ? NetworkImage(user.profileImage!)
                   : null,
               child: (user.profileImage?.isEmpty ?? true)
-                  ? IluInitialAvatar(name: user.userNickName, size: 48)
+                  ? IluInitialAvatar(
+                      name: user.userNickName,
+                      size: 48,
+                      userId: user.uid,
+                    )
                   : null,
             ),
           ),
