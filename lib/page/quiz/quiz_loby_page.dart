@@ -100,8 +100,12 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
         'last_result_shown_season',
       );
       final prevSeasonId = QuizSeasonUtils.getPreviousSeasonId();
+      final bool inTransitionWindow =
+          QuizSeasonUtils.isWithinSeasonTransitionWindow();
       final bool needShowResultOverlay =
-          prevSeasonId != null && lastResultShownSeason != currentSeasonId;
+          inTransitionWindow &&
+          prevSeasonId != null &&
+          lastResultShownSeason != currentSeasonId;
 
       if (needShowResultOverlay) {
         // 지난 시즌 결과 오버레이 표시를 위해 지난 시즌 랭킹 로드
@@ -2134,6 +2138,11 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
       "[SeasonOverlay] Result Check - Last: $lastResultShownSeason, Current: $currentSeasonId",
     );
 
+    if (!QuizSeasonUtils.isWithinSeasonTransitionWindow()) {
+      await prefs.setString('last_result_shown_season', currentSeasonId);
+      return;
+    }
+
     bool shouldShow = lastResultShownSeason != currentSeasonId;
 
     if (shouldShow && mounted) {
@@ -2144,10 +2153,28 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     }
   }
 
+  Future<bool> _hasQuizRecordInSeason(String uid, String seasonId) async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection(FirestoreConstants.quizResultsSub)
+          .where('seasonId', isEqualTo: seasonId)
+          .limit(1)
+          .get();
+      return snap.docs.isNotEmpty;
+    } catch (e) {
+      debugPrint('[SeasonOverlay] season record check error ($seasonId): $e');
+      return false;
+    }
+  }
+
   Future<void> _checkAndShowSeasonStartOverlay() async {
     final prefs = await SharedPreferences.getInstance();
     final currentSeasonId = QuizSeasonUtils.getCurrentSeasonId();
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    if (userId == null || userId.isEmpty) return;
+
     final key = 'last_shown_season_$userId';
     final lastShownSeason = prefs.getString(key);
 
@@ -2158,9 +2185,39 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     // 4월은 테스트 시즌이므로 시작 오버레이를 표시하지 않음
     if (currentSeasonId == '2026_04') return;
 
-    bool shouldShow = lastShownSeason != currentSeasonId;
+    // 이미 이번 시즌 시작 오버레이를 처리(노출/스킵)한 경우 재노출 방지
+    if (lastShownSeason == currentSeasonId) return;
 
-    if (shouldShow && mounted) {
+    // 이미 이번 시즌을 플레이 중인 유저(앱 재설치·새 기기 포함)는 노출하지 않음
+    final hasCurrentRecord = await _hasQuizRecordInSeason(
+      userId,
+      currentSeasonId,
+    );
+    if (hasCurrentRecord) {
+      debugPrint(
+        "[SeasonOverlay] Skipped Start Overlay: already playing $currentSeasonId",
+      );
+      await prefs.setString(key, currentSeasonId);
+      return;
+    }
+
+    // 지난 시즌까지 참여했던 기록이 있는 유저에게만(날짜 무관: 1일/15일 모두) 새 시즌 오버레이 노출
+    final prevSeasonId = QuizSeasonUtils.getPreviousSeasonId();
+    if (prevSeasonId == null) {
+      await prefs.setString(key, currentSeasonId);
+      return;
+    }
+
+    final hasPrevRecord = await _hasQuizRecordInSeason(userId, prevSeasonId);
+    if (!hasPrevRecord) {
+      debugPrint(
+        "[SeasonOverlay] Skipped Start Overlay: no record in $prevSeasonId",
+      );
+      await prefs.setString(key, currentSeasonId);
+      return;
+    }
+
+    if (mounted) {
       debugPrint("[SeasonOverlay] Showing Start Overlay...");
       await prefs.setString(key, currentSeasonId);
       if (!mounted) return;
