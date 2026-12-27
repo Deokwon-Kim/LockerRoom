@@ -76,8 +76,13 @@ class FeatureAnnouncementItem {
 }
 
 class FeatureAnnouncementModel {
+  /// Shorebird 패치 전용 공지 판별용 리비전 (패치 전용 공지 배포 시 +1)
+  static const int kClientPatchRevision = 1;
+
   final String id;
   final bool isActive;
+  final bool showOnlyPatched;
+  final int minPatchRevision;
   final int priority;
   final String badge;
   final String title;
@@ -91,6 +96,8 @@ class FeatureAnnouncementModel {
   const FeatureAnnouncementModel({
     required this.id,
     required this.isActive,
+    this.showOnlyPatched = false,
+    this.minPatchRevision = 0,
     required this.priority,
     required this.badge,
     required this.title,
@@ -103,6 +110,14 @@ class FeatureAnnouncementModel {
   });
 
   bool get isOverlay => displayType.trim().toLowerCase() == 'overlay';
+
+  /// 현재 앱(패치 리비전)에서 이 공지를 노출해도 되는지 여부
+  bool isVisibleForCurrentBuild() {
+    if (showOnlyPatched) {
+      return kClientPatchRevision >= minPatchRevision;
+    }
+    return isActive;
+  }
 
   /// 두 버전 문자열(예: '1.3.0', '1.4.0')을 비교 (v1 < v2 이면 -1, 같으면 0, v1 > v2 이면 1)
   static int compareVersions(String v1, String v2) {
@@ -185,6 +200,8 @@ class FeatureAnnouncementModel {
     return FeatureAnnouncementModel(
       id: doc.id,
       isActive: data['isActive'] == true,
+      showOnlyPatched: data['showOnlyPatched'] == true,
+      minPatchRevision: (data['minPatchRevision'] as num?)?.toInt() ?? 0,
       priority: (data['priority'] as num?)?.toInt() ?? 0,
       badge: (data['badge'] ?? 'NEW FEATURE').toString(),
       title: (data['title'] ?? '새로운 기능 안내').toString(),
