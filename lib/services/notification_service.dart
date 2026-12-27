@@ -8,8 +8,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:lockerroom/model/team_news_model.dart';
+import 'package:lockerroom/page/meetup/chat_room_page.dart';
 import 'package:lockerroom/page/news/team_news_detail_page.dart';
 import 'package:lockerroom/page/news/team_news_list_page.dart';
+import 'package:lockerroom/provider/notification_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/navigation_service.dart';
 import 'package:provider/provider.dart';
@@ -54,9 +56,12 @@ class NotificationService {
         if (payload == null || payload.isEmpty) return;
         try {
           final decoded = jsonDecode(payload);
-          if (decoded is Map<String, dynamic> &&
-              decoded['type'] == 'team_news') {
-            handleTeamNewsData(decoded);
+          if (decoded is Map<String, dynamic>) {
+            if (decoded['type'] == 'team_news') {
+              handleTeamNewsData(decoded);
+            } else if (decoded['type'] == 'chat') {
+              navigateFromData(decoded);
+            }
           }
         } catch (_) {}
       },
@@ -66,11 +71,17 @@ class NotificationService {
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       if (message.data['type'] == 'team_news') {
         handleTeamNewsData(message.data);
+      } else if (message.data['type'] == 'chat') {
+        navigateFromData(message.data);
       }
     });
 
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      if (message.data['type'] == 'team_news') {
+      final msgType = (message.data['type'] as String?)?.toLowerCase();
+      debugPrint(
+        '[FCM_ON_MESSAGE] type=$msgType activeMeetup=${ChatRoomPage.activeMeetupId} data=${message.data}',
+      );
+      if (msgType == 'team_news') {
         final title = message.notification?.title ?? '[구단 속보]';
         final body =
             message.notification?.body ??
@@ -81,6 +92,23 @@ class NotificationService {
           title: title,
           body: body,
           payload: jsonEncode(message.data),
+        );
+      } else if (msgType == 'chat') {
+        final meetupId = (message.data['meetupId'] as String?)?.trim() ?? '';
+        if (meetupId.isEmpty || ChatRoomPage.activeMeetupId == meetupId) {
+          debugPrint(
+            '[FCM_ON_MESSAGE] chat skipped (meetupId="$meetupId", active="${ChatRoomPage.activeMeetupId}")',
+          );
+          return;
+        }
+        final title = message.notification?.title ?? '직관모임 채팅';
+        final body = message.notification?.body ?? '새 메시지가 도착했어요.';
+        final senderId = (message.data['senderId'] as String?)?.trim() ?? '';
+        NotificationProvider.showChatInAppBanner(
+          meetupId: meetupId,
+          title: title,
+          body: body,
+          senderId: senderId,
         );
       }
     });

@@ -17,9 +17,11 @@ Future<void> navigateFromData(Map<String, dynamic> data) async {
 
   // 1. 채팅 알림 처리
   if (type == 'chat') {
-    final String? meetupId = data['meetupId'];
-    if (meetupId != null) {
+    final String? meetupId = (data['meetupId'] as String?)?.trim();
+    if (meetupId != null && meetupId.isNotEmpty) {
       try {
+        final nav = await _waitForNavigator();
+        if (nav == null) return;
         final doc = await FirebaseFirestore.instance
             .collection('meetups')
             .doc(meetupId)
@@ -27,8 +29,9 @@ Future<void> navigateFromData(Map<String, dynamic> data) async {
 
         if (doc.exists) {
           final meetup = MeetupModel.fromFirestore(doc);
-          navigatorKey.currentState?.push(
+          nav.push(
             MaterialPageRoute(
+              settings: RouteSettings(name: 'ChatRoomPage_$meetupId'),
               builder: (context) => ChatRoomPage(
                 meetupId: meetup.id,
                 meetupTitle: meetup.title,
