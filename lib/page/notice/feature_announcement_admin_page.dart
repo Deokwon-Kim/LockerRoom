@@ -426,6 +426,7 @@ class _FeatureAnnouncementCreatePageState
 
   static const _ctaTargets = <MapEntry<String, String>>[
     MapEntry('', '이동 없음 (확인 버튼)'),
+    MapEntry('store_update', '스토어 업데이트로 이동'),
     MapEntry('four_cut', 'inning film (네컷)'),
     MapEntry('diary', '야구 다이어리'),
     MapEntry('photobook', '직관 포토북'),

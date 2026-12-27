@@ -67,6 +67,58 @@ class FeatureAnnouncementDialog extends StatefulWidget {
     );
   }
 
+  /// Firestore `version/settings` 기반 업데이트 유도 다이얼로그를
+  /// 공지 오버레이와 동일한 디자인 시스템으로 통합 노출
+  static Future<void> showUpdatePrompt(
+    BuildContext context, {
+    required String currentVersion,
+    required String targetVersion,
+    required String storeUrl,
+    required bool isForce,
+    required String title,
+    required String message,
+    required String buttonText,
+    required String laterButtonText,
+  }) async {
+    if (!context.mounted) return;
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: !isForce,
+      barrierLabel: '업데이트 안내 닫기',
+      barrierColor: const Color(0xFF090D18).withValues(alpha: 0.62),
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (_, __, ___) => PopScope(
+        canPop: !isForce,
+        child: _VersionUpdatePromptDialog(
+          currentVersion: currentVersion,
+          targetVersion: targetVersion,
+          storeUrl: storeUrl,
+          isForce: isForce,
+          title: title,
+          message: message,
+          buttonText: buttonText,
+          laterButtonText: laterButtonText,
+        ),
+      ),
+      transitionBuilder: (_, anim, __, child) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.14),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   State<FeatureAnnouncementDialog> createState() =>
       _FeatureAnnouncementDialogState();
@@ -150,16 +202,26 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
 
   Future<void> _close({String? ctaTarget}) async {
     if (_dontShowAgain) {
-      final key = FeatureAnnouncementService.dismissKeyFor(
-        widget.announcement,
-        isOutdated: _isOutdated,
-      );
-      await FeatureAnnouncementService().dismissAnnouncement(key);
+      if (widget.announcement.mergedDismissKeys.isNotEmpty) {
+        await FeatureAnnouncementService().dismissAnnouncements(
+          widget.announcement.mergedDismissKeys,
+        );
+      } else {
+        final key = FeatureAnnouncementService.dismissKeyFor(
+          widget.announcement,
+          isOutdated: _isOutdated,
+        );
+        await FeatureAnnouncementService().dismissAnnouncement(key);
+      }
     }
     if (!mounted) return;
     Navigator.of(context).pop();
     if (ctaTarget != null && ctaTarget.isNotEmpty) {
-      widget.onNavigate?.call(ctaTarget);
+      if (ctaTarget == 'store_update') {
+        await _openStoreForUpdate();
+      } else {
+        widget.onNavigate?.call(ctaTarget);
+      }
     }
   }
 
@@ -375,16 +437,22 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
                           final pal =
                               paletteMap[f.bgColorKey] ??
                               palettes[i % palettes.length];
+                          final fallbackBadge = f.parentBadge.trim().isNotEmpty
+                              ? f.parentBadge.trim()
+                              : widget.announcement.badge.trim();
+                          final fallbackTitle = f.parentTitle.trim().isNotEmpty
+                              ? f.parentTitle.trim()
+                              : widget.announcement.title.trim();
                           final kickerText = (widget.announcement.features.length > 1 &&
                                   f.tabLabel.trim().isNotEmpty)
                               ? f.tabLabel.trim()
-                              : (widget.announcement.badge.trim().isNotEmpty
-                                  ? widget.announcement.badge.trim()
+                              : (fallbackBadge.isNotEmpty
+                                  ? fallbackBadge
                                   : 'UPDATE');
                           final subtitle =
                               (frontMedia?.caption.trim().isNotEmpty ?? false)
                               ? frontMedia!.caption.trim()
-                              : widget.announcement.title.trim();
+                              : fallbackTitle;
 
                           return GestureDetector(
                             onTap: () => _close(ctaTarget: f.ctaTarget),
@@ -1137,6 +1205,228 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VersionUpdatePromptDialog extends StatelessWidget {
+  final String currentVersion;
+  final String targetVersion;
+  final String storeUrl;
+  final bool isForce;
+  final String title;
+  final String message;
+  final String buttonText;
+  final String laterButtonText;
+
+  const _VersionUpdatePromptDialog({
+    required this.currentVersion,
+    required this.targetVersion,
+    required this.storeUrl,
+    required this.isForce,
+    required this.title,
+    required this.message,
+    required this.buttonText,
+    required this.laterButtonText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final teamColor =
+        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final accentColor = context.readableColor(teamColor);
+    final selectedTextColor =
+        ThemeData.estimateBrightnessForColor(accentColor) == Brightness.dark
+        ? WHITE
+        : Colors.black;
+    final warnColor = context.isDarkMode
+        ? const Color(0xFFFBBF24)
+        : const Color(0xFFD97706);
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 380),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: context.cardColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: context.borderColor),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: warnColor.withValues(
+                      alpha: context.isDarkMode ? 0.18 : 0.12,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isForce ? 'UPDATE REQUIRED' : 'UPDATE AVAILABLE',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: warnColor,
+                    ),
+                  ),
+                ),
+                if (!isForce)
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: IconButton.styleFrom(
+                      backgroundColor: context.surfaceAltColor,
+                      minimumSize: const Size(30, 30),
+                      padding: EdgeInsets.zero,
+                    ),
+                    icon: Icon(
+                      Icons.close,
+                      size: 17,
+                      color: context.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+                height: 1.32,
+                color: context.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: context.surfaceAltColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: context.borderColor),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '현재 내 버전',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: context.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'v$currentVersion',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: context.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    color: context.textMuted,
+                    size: 20,
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '최신 버전',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: context.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'v$targetVersion',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                          color: accentColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.5,
+                color: context.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () async {
+                final uri = Uri.tryParse(storeUrl);
+                if (uri != null) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+                if (!isForce && context.mounted) {
+                  Navigator.of(context).pop();
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accentColor,
+                foregroundColor: selectedTextColor,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: Text(
+                buttonText,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            if (!isForce) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: TextButton.styleFrom(
+                  foregroundColor: context.textSecondary,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                ),
+                child: Text(
+                  laterButtonText,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -2,9 +2,8 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/widgets/feature_announcement_dialog.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class VersionCheck {
   static const String _defaultIosStoreUrl =
@@ -60,10 +59,12 @@ class VersionCheck {
       );
       final String storeUrl = Platform.isIOS ? iosStoreUrl : androidStoreUrl;
 
-      // 3. 버전 비교
+      // 3. 버전 비교 -> 공지 오버레이 통합 UI 노출
       if (_isUpdateRequired(currentVersion, minVersion)) {
-        _showUpdateDialog(
+        await FeatureAnnouncementDialog.showUpdatePrompt(
           context,
+          currentVersion: currentVersion,
+          targetVersion: minVersion,
           storeUrl: storeUrl,
           isForce: isForce,
           title: title,
@@ -102,59 +103,5 @@ class VersionCheck {
       if (currentParts[i] > minParts[i]) return false;
     }
     return false;
-  }
-
-  static void _showUpdateDialog(
-    BuildContext context, {
-    required String storeUrl,
-    required bool isForce,
-    required String title,
-    required String message,
-    required String buttonText,
-    required String laterButtonText,
-  }) {
-    showDialog(
-      context: context,
-      barrierDismissible: !isForce, // 강제 업데이트시 바깥 클릭으로 못 닫게
-      builder: (context) => PopScope(
-        canPop: !isForce,
-        child: AlertDialog(
-          backgroundColor: WHITE,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          content: Text(message),
-          actions: [
-            if (!isForce)
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(laterButtonText),
-              ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-              ),
-              onPressed: () async {
-                final uri = Uri.tryParse(storeUrl);
-                if (uri != null) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              },
-              child: Text(
-                buttonText,
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
