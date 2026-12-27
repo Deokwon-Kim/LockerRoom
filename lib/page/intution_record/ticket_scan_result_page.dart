@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/ticket_scan_provider.dart';
+import 'package:lockerroom/widgets/ilu_date_picker_sheet.dart';
 import 'package:provider/provider.dart';
 
 class TicketScanResultPage extends StatelessWidget {
@@ -427,13 +428,12 @@ class TicketScanResultPage extends StatelessWidget {
                           InkWell(
                             borderRadius: BorderRadius.circular(12),
                             onTap: () async {
-                              final picked = await showDatePicker(
+                              final picked = await showIluDatePickerSheet(
                                 context: context,
                                 initialDate:
                                     provider.selectedDate ?? DateTime.now(),
                                 firstDate: DateTime(2010),
                                 lastDate: DateTime(2030),
-                                locale: const Locale('ko', 'KR'),
                               );
                               if (picked != null) {
                                 await provider.updateDate(picked);

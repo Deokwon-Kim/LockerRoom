@@ -12,6 +12,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/meetup_model.dart';
 import 'package:lockerroom/model/user_model.dart';
+import 'package:lockerroom/widgets/ilu_date_picker_sheet.dart';
 import 'package:lockerroom/widgets/ilu_delete_confirm_dialog.dart';
 
 import 'package:lockerroom/page/meetup/chat_info_page.dart';
@@ -30,6 +31,9 @@ import 'package:lockerroom/page/feed/fullscreen_image_viewer.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
 class ChatRoomPage extends StatefulWidget {
+  /// 현재 사용자가 보고 있는 채팅방 ID (같은 방의 인앱 알림 중복 노출 방지용)
+  static String? activeMeetupId;
+
   final String meetupId;
   final String meetupTitle;
   final MeetupModel meetup;
@@ -60,6 +64,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   String _preparingMediaLabel = '사진 불러오는 중...';
   List<UserModel> _participantsInfos = [];
   MeetupModel? _latestMeetup;
+  bool _isDeletedOverlayShown = false;
 
   StreamSubscription? _meetupSubscription;
   StreamSubscription? _messagesSubscription;
@@ -68,6 +73,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   @override
   void initState() {
     super.initState();
+    ChatRoomPage.activeMeetupId = widget.meetupId;
     final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
     _user = types.User(id: currentUserId);
     _chatController = InMemoryChatController();
@@ -136,36 +142,170 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         .getMeetupStream(widget.meetupId)
         .listen(
           (updated) {
-            if (updated != null && mounted) {
-              final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-              final isHost = updated.userId == currentUserId;
-              final isParticipant = updated.participants.contains(
-                currentUserId,
-              );
-
-              final meetupProvider = context.read<MeetupProvider>();
-              final isLeaving = meetupProvider.isLeaving(widget.meetupId);
-
-              if (!isHost && !isParticipant && !isLeaving) {
-                // 모임에서 제외됨 (강제 퇴장 등)
-                Navigator.of(context).popUntil(
-                  (route) =>
-                      route.settings.name == 'MeetupDetailPage' ||
-                      route.isFirst,
-                );
-                LiquidGlassToast.show(context, '모임에서 제외되었습니다.', type: LiquidGlassToastType.warning, duration: const Duration(seconds: 3));
-                return;
-              }
-
-              setState(() {
-                _latestMeetup = updated;
-              });
+            if (!mounted) return;
+            if (updated == null) {
+              _handleMeetupDeleted();
+              return;
             }
+            final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+            final isHost = updated.userId == currentUserId;
+            final isParticipant = updated.participants.contains(
+              currentUserId,
+            );
+
+            final meetupProvider = context.read<MeetupProvider>();
+            final isLeaving = meetupProvider.isLeaving(widget.meetupId);
+
+            if (!isHost && !isParticipant && !isLeaving) {
+              // 모임에서 제외됨 (강제 퇴장 등)
+              Navigator.of(context).popUntil(
+                (route) =>
+                    route.settings.name == 'MeetupDetailPage' ||
+                    route.isFirst,
+              );
+              LiquidGlassToast.show(context, '모임에서 제외되었습니다.', type: LiquidGlassToastType.warning, duration: const Duration(seconds: 3));
+              return;
+            }
+
+            setState(() {
+              _latestMeetup = updated;
+            });
           },
           onError: (e) {
             debugPrint('채팅 모임 정보 구독 오류: $e');
           },
         );
+  }
+
+  Future<void> _handleMeetupDeleted() async {
+    if (_isDeletedOverlayShown || !mounted) return;
+    _isDeletedOverlayShown = true;
+
+    _messagesSubscription?.cancel();
+    _participantsSubscription?.cancel();
+    _meetupSubscription?.cancel();
+
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor =
+        context.read<TeamProvider>().selectedTeam?.color ??
+        const Color(0xFF0F172A);
+    final surfaceColor = isDark ? const Color(0xFF1B2232) : Colors.white;
+    final borderColor =
+        isDark ? const Color(0xFF2A3347) : const Color(0xFFE5E9F2);
+    final titleColor = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+    final bodyColor = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
+    final iconBgColor =
+        isDark
+            ? const Color(0xFFE11D48).withValues(alpha: 0.16)
+            : const Color(0xFFFFF1F2);
+    final iconFgColor =
+        isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48);
+
+    await showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: false,
+      barrierColor:
+          isDark
+              ? const Color(0xFF030712).withValues(alpha: 0.68)
+              : const Color(0xFF0F172A).withValues(alpha: 0.42),
+      builder: (dialogContext) {
+        return PopScope(
+          canPop: false,
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
+              decoration: BoxDecoration(
+                color: surfaceColor,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: borderColor),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.16),
+                    blurRadius: 32,
+                    offset: const Offset(0, 14),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: iconBgColor,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Icon(
+                      Icons.event_busy_rounded,
+                      size: 26,
+                      color: iconFgColor,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '모임이 삭제되었어요',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: titleColor,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '방장이 이 직관 모임을 정리했어요.\n아쉽지만 다른 모임에서 함께 응원해 봐요!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.55,
+                      fontWeight: FontWeight.w500,
+                      color: bodyColor,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(dialogContext, rootNavigator: true).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accentColor,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        '확인했어요',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
   }
 
   void _setupParticipantsListener() {
@@ -207,6 +347,9 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
 
   @override
   void dispose() {
+    if (ChatRoomPage.activeMeetupId == widget.meetupId) {
+      ChatRoomPage.activeMeetupId = null;
+    }
     _participantsSubscription?.cancel();
     _messagesSubscription?.cancel();
     _chatController.dispose();
@@ -740,38 +883,11 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                 ),
                 onTap: () async {
                   final now = DateTime.now();
-                  final date = await showDatePicker(
+                  final date = await showIluDatePickerSheet(
                     context: context,
+                    initialDate: DateTime(now.year, now.month, now.day + 1),
                     firstDate: DateTime(now.year, now.month, now.day + 1),
                     lastDate: DateTime(2030),
-                    builder: (context, child) {
-                      final base = Theme.of(context);
-                      return Localizations.override(
-                        context: context,
-                        locale: const Locale('ko', 'KR'),
-                        child: Theme(
-                          data: base.copyWith(
-                            datePickerTheme: DatePickerThemeData(
-                              backgroundColor: BACKGROUND_COLOR,
-                              headerBackgroundColor: BACKGROUND_COLOR,
-                            ),
-                            colorScheme: base.colorScheme.copyWith(
-                              primary:
-                                  teamProvider.selectedTeam?.color, // 팀 컬러 적용
-                              surface: BACKGROUND_COLOR,
-                              onSurface: Colors.black,
-                            ),
-                            textButtonTheme: TextButtonThemeData(
-                              style: TextButton.styleFrom(
-                                foregroundColor:
-                                    teamProvider.selectedTeam?.color,
-                              ), // 팀 컬러 적용
-                            ),
-                          ),
-                          child: child!,
-                        ),
-                      );
-                    },
                   );
                   if (date != null) {
                     final time = await showTimePicker(

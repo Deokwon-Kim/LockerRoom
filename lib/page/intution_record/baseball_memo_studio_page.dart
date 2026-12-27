@@ -22,6 +22,7 @@ import 'package:lockerroom/provider/user_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lockerroom/widgets/ilu_share_card.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:lockerroom/widgets/ilu_date_picker_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -1677,19 +1678,12 @@ class _BaseballMemoStudioPageState extends State<BaseballMemoStudioPage> {
                         const SizedBox(width: 6),
                         GestureDetector(
                           onTap: () async {
-                            final picked = await showDatePicker(
+                            final picked = await showIluDatePickerSheet(
                               context: ctx,
                               initialDate: parseInitialDate(dateCtrl.text),
                               firstDate: DateTime(2020),
                               lastDate: DateTime(2030),
-                              builder: (dCtx, child) => Theme(
-                                data: Theme.of(dCtx).copyWith(
-                                  colorScheme: ColorScheme.light(
-                                    primary: teamColor,
-                                  ),
-                                ),
-                                child: child!,
-                              ),
+                              accentColor: teamColor,
                             );
                             if (picked != null) {
                               setModalState(() {
