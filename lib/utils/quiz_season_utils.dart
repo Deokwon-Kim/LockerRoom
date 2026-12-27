@@ -3,6 +3,12 @@ import 'package:lockerroom/utils/quiz_tier_utils.dart';
 class QuizSeasonUtils {
   static const int seasonBufferDays = 3;
 
+  /// 시즌 종료 직후(매월 1~3일)에만 지난 시즌 결과 / 새 시즌 시작 오버레이를 노출
+  static bool isWithinSeasonTransitionWindow([DateTime? reference]) {
+    final now = reference ?? DateTime.now();
+    return now.day <= seasonBufferDays;
+  }
+
   // 현재 시각 기준 시즌 ID 생성 (2026년 12월부터 월간 1시즌제 적용)
   static String getCurrentSeasonId() {
     final now = DateTime.now();
@@ -70,7 +76,12 @@ class QuizSeasonUtils {
     if (parts.length < 2) return seasonId;
 
     String label = '${parts[0]}년 ${int.tryParse(parts[1]) ?? parts[1]}월';
-    if (parts.length == 3) {
+    // 월간 1시즌제 전환 이후(2026_11_2 포함)는 전반기/후반기 표기를 붙이지 않음
+    final year = int.tryParse(parts[0]) ?? 0;
+    final month = int.tryParse(parts[1]) ?? 0;
+    final isMonthlyLabel =
+        year > 2026 || (year == 2026 && month >= 11);
+    if (parts.length == 3 && !isMonthlyLabel) {
       label += parts[2] == '1' ? ' 전반기' : ' 후반기';
     }
     return '$label 시즌';
