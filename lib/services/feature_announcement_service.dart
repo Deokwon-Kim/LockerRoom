@@ -78,19 +78,80 @@ class FeatureAnnouncementService {
         return bDate.compareTo(aDate);
       });
 
-      return candidates.first;
+      if (candidates.length == 1) {
+        return candidates.first;
+      }
+
+      // 오버레이 공지나 구버전 업데이트 유도 공지가 최우선이면 단독으로 노출
+      final top = candidates.first;
+      if (top.isOverlay || top.needsAppUpdate(appVersion)) {
+        return top;
+      }
+
+      // 여러 개의 플로팅 공지가 동시에 활성화된 경우(예: 기존 공지 + 패치 전용 공지),
+      // 슬라이드(1, 2, 3...)로 한 번에 넘겨볼 수 있도록 features를 하나로 병합
+      final floatingList = candidates
+          .where(
+            (a) =>
+                !a.isOverlay &&
+                !a.needsAppUpdate(appVersion) &&
+                a.features.any((f) => f.mediaItems.isNotEmpty),
+          )
+          .toList();
+
+      if (floatingList.isEmpty) return top;
+      if (floatingList.length == 1) return floatingList.first;
+
+      final mergedFeatures = <FeatureAnnouncementItem>[];
+      final mergedKeys = <String>[];
+      for (final a in floatingList) {
+        mergedFeatures.addAll(
+          a.features
+              .where((f) => f.mediaItems.isNotEmpty)
+              .map(
+                (f) => f.copyWithParentMeta(
+                  parentTitle: a.title,
+                  parentBadge: a.badge,
+                ),
+              ),
+        );
+        mergedKeys.add(dismissKeyFor(a, isOutdated: false));
+      }
+
+      return FeatureAnnouncementModel(
+        id: floatingList.map((a) => a.id).join('__'),
+        isActive: true,
+        priority: floatingList.first.priority,
+        badge: floatingList.first.badge,
+        title: floatingList.first.title,
+        displayType: 'floating',
+        features: mergedFeatures,
+        mergedDismissKeys: mergedKeys,
+        createdAt: floatingList.first.createdAt,
+      );
     } catch (_) {
       return null;
     }
   }
 
   Future<void> dismissAnnouncement(String id) async {
+    await dismissAnnouncements([id]);
+  }
+
+  Future<void> dismissAnnouncements(List<String> ids) async {
+    if (ids.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
     final dismissed = List<String>.from(
       prefs.getStringList(_dismissedKey) ?? const <String>[],
     );
-    if (!dismissed.contains(id)) {
-      dismissed.add(id);
+    var changed = false;
+    for (final id in ids) {
+      if (!dismissed.contains(id)) {
+        dismissed.add(id);
+        changed = true;
+      }
+    }
+    if (changed) {
       await prefs.setStringList(_dismissedKey, dismissed);
     }
   }

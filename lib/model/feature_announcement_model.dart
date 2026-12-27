@@ -34,6 +34,9 @@ class FeatureAnnouncementItem {
   final String ctaTarget;
   final String bgColorKey;
   final List<FeatureMediaItem> mediaItems;
+  /// 병합된 캐러셀에서 각 슬라이드가 원래 공지의 제목/배지를 유지하기 위한 메타 필드 (Firestore 미저장)
+  final String parentTitle;
+  final String parentBadge;
 
   const FeatureAnnouncementItem({
     required this.id,
@@ -43,7 +46,26 @@ class FeatureAnnouncementItem {
     this.ctaTarget = '',
     this.bgColorKey = '',
     required this.mediaItems,
+    this.parentTitle = '',
+    this.parentBadge = '',
   });
+
+  FeatureAnnouncementItem copyWithParentMeta({
+    required String parentTitle,
+    required String parentBadge,
+  }) {
+    return FeatureAnnouncementItem(
+      id: id,
+      tabLabel: tabLabel,
+      title: title,
+      ctaLabel: ctaLabel,
+      ctaTarget: ctaTarget,
+      bgColorKey: bgColorKey,
+      mediaItems: mediaItems,
+      parentTitle: parentTitle,
+      parentBadge: parentBadge,
+    );
+  }
 
   factory FeatureAnnouncementItem.fromMap(Map<String, dynamic> map) {
     final rawMedia = map['mediaItems'] as List<dynamic>? ?? const [];
@@ -91,6 +113,7 @@ class FeatureAnnouncementModel {
   final String displayType; // 'floating' | 'overlay'
   final String overlayBody;
   final List<FeatureAnnouncementItem> features;
+  final List<String> mergedDismissKeys;
   final DateTime? createdAt;
 
   const FeatureAnnouncementModel({
@@ -106,6 +129,7 @@ class FeatureAnnouncementModel {
     this.displayType = 'floating',
     this.overlayBody = '',
     required this.features,
+    this.mergedDismissKeys = const [],
     this.createdAt,
   });
 
