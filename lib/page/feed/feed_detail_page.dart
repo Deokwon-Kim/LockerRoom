@@ -15,6 +15,7 @@ import 'package:lockerroom/widgets/attendance_feed_card.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:lockerroom/widgets/feed_share_sheet.dart';
+import 'package:lockerroom/widgets/ilu_shared_poll_text.dart';
 import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:lockerroom/widgets/sparkle_like_button.dart';
@@ -421,13 +422,9 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                     ),
                     const SizedBox(height: 12),
                     // 본문
-                    Text(
-                      _currentPost.text,
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.48,
-                        color: context.textPrimary,
-                      ),
+                    IluSharedPollText(
+                      rawText: _currentPost.text,
+                      postId: _currentPost.id,
                     ),
                     if (_currentPost.hashtags.isNotEmpty) ...[
                       const SizedBox(height: 10),

@@ -12,6 +12,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/const/firestore_constants.dart';
 import 'package:lockerroom/model/schedule_model.dart';
 import 'package:lockerroom/model/team_model.dart';
+import 'package:lockerroom/page/home/daily_vote_talk_page.dart';
 import 'package:lockerroom/page/intution_record/baseball_four_cut_studio_page.dart';
 import 'package:lockerroom/page/intution_record/four_cut_archive_page.dart';
 import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dart';
@@ -2089,12 +2090,41 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                   color: muted,
                 ),
               ),
-              Text(
-                voted ? '참여 완료 · $total명' : '눌러서 투표',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: muted,
+              GestureDetector(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => DailyVoteTalkPage(
+                        pollId: _pollTopic.pollId,
+                        question: _pollQuestion,
+                        optA: _stripEmoji(_pollOptA),
+                        optB: _stripEmoji(_pollOptB),
+                        initialCountA: _pollCountA,
+                        initialCountB: _pollCountB,
+                        initialVotedIdx: _pollVotedIdx,
+                      ),
+                    ),
+                  );
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      voted ? '대화 보기 · $total명' : '대화 보기',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: muted,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 14,
+                      color: muted,
+                    ),
+                  ],
                 ),
               ),
             ],

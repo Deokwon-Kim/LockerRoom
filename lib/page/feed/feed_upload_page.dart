@@ -31,6 +31,10 @@ class _UploadPageState extends State<FeedUploadPage> {
   bool _requestedProfileLoad = false;
   final List<String> _hashtags = [];
   bool _showMediaPickerCard = false;
+  bool _attachPoll = false;
+  final TextEditingController _pollQuestionCtrl = TextEditingController();
+  final TextEditingController _pollOptACtrl = TextEditingController();
+  final TextEditingController _pollOptBCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -52,6 +56,9 @@ class _UploadPageState extends State<FeedUploadPage> {
   @override
   void dispose() {
     _captionController.dispose();
+    _pollQuestionCtrl.dispose();
+    _pollOptACtrl.dispose();
+    _pollOptBCtrl.dispose();
     super.dispose();
   }
 
@@ -74,7 +81,24 @@ class _UploadPageState extends State<FeedUploadPage> {
     final hasImage =
         uploadProvider.images.isNotEmpty || uploadProvider.camera != null;
     final hasVideo = uploadProvider.video != null;
-    final captionText = _captionController.text;
+    final rawCaption = _captionController.text.trim();
+    final pollQ = _pollQuestionCtrl.text.trim();
+    final pollA = _pollOptACtrl.text.trim();
+    final pollB = _pollOptBCtrl.text.trim();
+    final hasValidPoll =
+        _attachPoll && pollQ.isNotEmpty && pollA.isNotEmpty && pollB.isNotEmpty;
+
+    final String captionText;
+    if (hasValidPoll) {
+      final pollBlock = '📊 투표\n"$pollQ"\nA. $pollA / B. $pollB';
+      captionText = rawCaption.isNotEmpty ? '$rawCaption\n\n$pollBlock' : pollBlock;
+      if (!_hashtags.contains('투표') && _hashtags.length < 10) {
+        _hashtags.add('투표');
+      }
+    } else {
+      captionText = _captionController.text;
+    }
+
     final mergedTags = PostModel.mergeHashtags(captionText, _hashtags);
 
     uploadProvider.startBackgroundPost(
@@ -89,12 +113,17 @@ class _UploadPageState extends State<FeedUploadPage> {
           parameters: {
             'has_image': hasImage ? 1 : 0,
             'has_video': hasVideo ? 1 : 0,
+            'has_poll': hasValidPoll ? 1 : 0,
           },
         );
       },
     );
 
     _captionController.clear();
+    _pollQuestionCtrl.clear();
+    _pollOptACtrl.clear();
+    _pollOptBCtrl.clear();
+    _attachPoll = false;
     _hashtags.clear();
     widget.onUploaded?.call();
   }
@@ -151,13 +180,19 @@ class _UploadPageState extends State<FeedUploadPage> {
   Widget build(BuildContext context) {
     final uploadProvider = context.watch<UploadProvider>();
     final hasCaption = _captionController.text.trim().isNotEmpty;
+    final hasValidPoll =
+        _attachPoll &&
+        _pollQuestionCtrl.text.trim().isNotEmpty &&
+        _pollOptACtrl.text.trim().isNotEmpty &&
+        _pollOptBCtrl.text.trim().isNotEmpty;
     final hasLink = extractUrl(_captionController.text) != null;
     final totalMediaCount =
         uploadProvider.images.length +
         (uploadProvider.video != null ? 1 : 0) +
         (uploadProvider.camera != null ? 1 : 0);
     final hasMedia = totalMediaCount > 0;
-    final canUpload = hasCaption && !uploadProvider.isUploading;
+    final canUpload =
+        (hasCaption || hasValidPoll) && !uploadProvider.isUploading;
     final userProvider = context.watch<UserProvider>();
     final userNickName =
         userProvider.nickname ??
@@ -473,6 +508,193 @@ class _UploadPageState extends State<FeedUploadPage> {
                               });
                             },
                           ),
+
+                          const SizedBox(height: 12),
+                          // 라운지 투표 추가 토글 및 입력 카드
+                          GestureDetector(
+                            onTap: () =>
+                                setState(() => _attachPoll = !_attachPoll),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _attachPoll
+                                    ? context
+                                          .readableColor(themeColor)
+                                          .withValues(alpha: 0.12)
+                                    : context.surfaceAltColor,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: _attachPoll
+                                      ? context.readableColor(themeColor)
+                                      : context.borderColor,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.poll_outlined,
+                                    size: 16,
+                                    color: _attachPoll
+                                        ? context.readableColor(themeColor)
+                                        : context.textSecondary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    _attachPoll ? '투표 제거' : '투표 추가',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: _attachPoll
+                                          ? context.readableColor(themeColor)
+                                          : context.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (_attachPoll) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: context.surfaceAltColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: context.borderColor),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'A / B 투표 만들기',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: context.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextField(
+                                    controller: _pollQuestionCtrl,
+                                    maxLength: 50,
+                                    onChanged: (_) => setState(() {}),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: context.textPrimary,
+                                    ),
+                                    decoration: InputDecoration(
+                                      counterText: '',
+                                      hintText: '질문 (예: 직관 가면 맥주 vs 콜라?)',
+                                      hintStyle: TextStyle(
+                                        fontSize: 12.5,
+                                        color: context.textMuted,
+                                      ),
+                                      isDense: true,
+                                      filled: true,
+                                      fillColor: context.cardColor,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
+                                          ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: context.borderColor,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: context.borderColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 7),
+                                  TextField(
+                                    controller: _pollOptACtrl,
+                                    maxLength: 28,
+                                    onChanged: (_) => setState(() {}),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: context.textPrimary,
+                                    ),
+                                    decoration: InputDecoration(
+                                      counterText: '',
+                                      hintText: 'A 선택지',
+                                      hintStyle: TextStyle(
+                                        fontSize: 12.5,
+                                        color: context.textMuted,
+                                      ),
+                                      isDense: true,
+                                      filled: true,
+                                      fillColor: context.cardColor,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
+                                          ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: context.borderColor,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: context.borderColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 7),
+                                  TextField(
+                                    controller: _pollOptBCtrl,
+                                    maxLength: 28,
+                                    onChanged: (_) => setState(() {}),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: context.textPrimary,
+                                    ),
+                                    decoration: InputDecoration(
+                                      counterText: '',
+                                      hintText: 'B 선택지',
+                                      hintStyle: TextStyle(
+                                        fontSize: 12.5,
+                                        color: context.textMuted,
+                                      ),
+                                      isDense: true,
+                                      filled: true,
+                                      fillColor: context.cardColor,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
+                                          ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: context.borderColor,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: context.borderColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
 
                           // 직관 모임 첨부 배너 (티켓 스타일 + 해제 가능)
                           if (uploadProvider.meetupId != null) ...[

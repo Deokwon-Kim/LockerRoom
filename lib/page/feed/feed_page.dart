@@ -14,6 +14,7 @@ import 'package:lockerroom/page/seat_view/seat_view_feed_page.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
 import 'package:lockerroom/widgets/feed_share_sheet.dart';
+import 'package:lockerroom/widgets/ilu_shared_poll_text.dart';
 import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:lockerroom/widgets/sparkle_like_button.dart';
@@ -709,13 +710,9 @@ class _PostWidgetState extends State<PostWidget> {
 
             if (widget.post.text.trim().isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(
-                widget.post.text,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.48,
-                  color: context.textPrimary,
-                ),
+              IluSharedPollText(
+                rawText: widget.post.text,
+                postId: widget.post.id,
               ),
             ],
 
