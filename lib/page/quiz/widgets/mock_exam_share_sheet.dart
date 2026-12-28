@@ -430,12 +430,24 @@ class _MockExamShareSheetState extends State<_MockExamShareSheet> {
                           ),
                         Column(
                           children: [
-                            const Text(
-                              '2026학년도 ilu 야구능력시험',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: sub,
+                            const Text.rich(
+                              TextSpan(
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: sub,
+                                ),
+                                children: [
+                                  TextSpan(text: '2026학년도 '),
+                                  TextSpan(
+                                    text: 'ilu',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                  TextSpan(text: ' 야구능력시험'),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -677,11 +689,21 @@ class _MockExamShareSheetState extends State<_MockExamShareSheet> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text(
-                            'ilu 라운지에 공유하기',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
+                        : const Text.rich(
+                            TextSpan(
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: 'ilu',
+                                  style: TextStyle(
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                                TextSpan(text: ' 라운지에 공유하기'),
+                              ],
                             ),
                           ),
                   ),

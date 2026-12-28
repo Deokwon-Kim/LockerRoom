@@ -842,12 +842,24 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  const Text(
-                                    '2026학년도 ilu 야구능력시험',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: inkSub,
+                                  const Text.rich(
+                                    TextSpan(
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: inkSub,
+                                      ),
+                                      children: [
+                                        TextSpan(text: '2026학년도 '),
+                                        TextSpan(
+                                          text: 'ilu',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                            fontStyle: FontStyle.italic,
+                                          ),
+                                        ),
+                                        TextSpan(text: ' 야구능력시험'),
+                                      ],
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -1117,16 +1129,28 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        '2026시즌 ilu 야구 모의고사',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.4,
-                          height: 1.1,
-                          color: inkSub,
+                      const Text.rich(
+                        TextSpan(
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                            height: 1.1,
+                            color: inkSub,
+                          ),
+                          children: [
+                            TextSpan(text: '2026시즌 '),
+                            TextSpan(
+                              text: 'ilu',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                            TextSpan(text: ' 야구 모의고사'),
+                          ],
                         ),
+                        textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -1605,12 +1629,24 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
               const Expanded(
                 child: Column(
                   children: [
-                    Text(
-                      '2026학년도 ilu 야구능력시험',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: inkSub,
+                    Text.rich(
+                      TextSpan(
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: inkSub,
+                        ),
+                        children: [
+                          TextSpan(text: '2026학년도 '),
+                          TextSpan(
+                            text: 'ilu',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                          TextSpan(text: ' 야구능력시험'),
+                        ],
                       ),
                     ),
                     SizedBox(height: 2),
@@ -2155,15 +2191,27 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
               const Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    '2026학년도 ilu 야구능력시험',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      height: 1.1,
-                      color: inkSub,
+                  Text.rich(
+                    TextSpan(
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
+                        color: inkSub,
+                      ),
+                      children: [
+                        TextSpan(text: '2026학년도 '),
+                        TextSpan(
+                          text: 'ilu',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                        TextSpan(text: ' 야구능력시험'),
+                      ],
                     ),
+                    textAlign: TextAlign.center,
                   ),
                   SizedBox(height: 2),
                   Text(
