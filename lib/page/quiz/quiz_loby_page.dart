@@ -19,6 +19,7 @@ import 'package:lockerroom/provider/quiz_provider.dart';
 import 'package:lockerroom/provider/quiz_ranking_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
+import 'package:lockerroom/services/quiz_remote_service.dart';
 import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/utils/quiz_mission_utils.dart';
 import 'package:lockerroom/utils/quiz_tier_utils.dart';
@@ -85,6 +86,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
 
       // 1. 기본 데이터 로드
       if (!mounted) return;
+      QuizRemoteService.instance.syncRemoteQuestions();
       await context.read<QuizProvider>().fetchMyHistory();
       if (!mounted) return;
       await _syncRookieOnboardingState();
@@ -168,108 +170,6 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
 
                         // 3️⃣ 순백 에디토리얼 기록 요약 Bento 카드
                         _buildSeasonCard(),
-                        const SizedBox(height: 14),
-
-                        // 📝 2026 ilu 구단 모의고사 배너 카드
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const TeamMockExamPage(),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 15,
-                              vertical: 13,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isDarkMode
-                                  ? const Color(0xFF182235)
-                                  : const Color(0xFFFCFCFA),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isDarkMode
-                                    ? Colors.white12
-                                    : const Color(0xFF1E2229),
-                                width: 1.2,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 38,
-                                  height: 38,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: isDarkMode
-                                        ? Colors.white10
-                                        : const Color(0xFFF3F4F6),
-                                    borderRadius: BorderRadius.circular(11),
-                                  ),
-                                  child: const Text(
-                                    '📝',
-                                    style: TextStyle(fontSize: 19),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '2026 ilu 구단 모의고사',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: -0.3,
-                                          color: isDarkMode
-                                              ? WHITE
-                                              : const Color(0xFF14161A),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '내 응원팀 전용 20문항 풀고 등급 받아보기',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: isDarkMode
-                                              ? Colors.white70
-                                              : const Color(0xFF64748B),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFF1F2),
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: const Color(0xFFFECDD3),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'NEW',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFFE11D48),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
                         const SizedBox(height: 14),
 
                         // 4️⃣ 루키 1군 콜업 미션(졸업 전) 또는 오늘의 미션 카드(졸업 후)
@@ -381,10 +281,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     child:
                         (profileProvider.image == null &&
                             profileProvider.imageUrl == null)
-                        ? IluInitialAvatar(
-                            name: up.nickname ?? '야구팬',
-                            size: 36,
-                          )
+                        ? IluInitialAvatar(name: up.nickname ?? '야구팬', size: 36)
                         : null,
                   ),
                   const SizedBox(width: 10),
@@ -1400,7 +1297,11 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       );
                       setState(() {});
                       if (mounted) {
-                        LiquidGlassToast.show(context, '테스트용: 오늘 미션 수령 상태가 초기화되었습니다.', duration: Duration(seconds: 2));
+                        LiquidGlassToast.show(
+                          context,
+                          '테스트용: 오늘 미션 수령 상태가 초기화되었습니다.',
+                          duration: Duration(seconds: 2),
+                        );
                       }
                     }
                   },
@@ -1705,12 +1606,41 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     );
   }
 
+  String _formatMockExamTeamTitle(String rawTeamName) {
+    final normalized = rawTeamName.replaceAll(' ', '');
+    switch (normalized) {
+      case '두산베어스':
+        return '두산 베어스 영역 모의고사';
+      case 'LG트윈스':
+        return 'LG 트윈스 영역 모의고사';
+      case '삼성라이온즈':
+        return '삼성 라이온즈 영역 모의고사';
+      case 'KIA타이거즈':
+        return 'KIA 타이거즈 영역 모의고사';
+      case '한화이글스':
+        return '한화 이글스 영역 모의고사';
+      case '롯데자이언츠':
+        return '롯데 자이언츠 영역 모의고사';
+      case 'SSG랜더스':
+        return 'SSG 랜더스 영역 모의고사';
+      case 'KT위즈':
+        return 'KT 위즈 영역 모의고사';
+      case 'NC다이노스':
+        return 'NC 다이노스 영역 모의고사';
+      case '키움히어로즈':
+        return '키움 히어로즈 영역 모의고사';
+      default:
+        return '${rawTeamName.isEmpty ? '구단' : rawTeamName} 영역 모의고사';
+    }
+  }
+
   // 새로 디자인된 2단계 도전하기 바텀시트 (시안 v3)
   void _showCategorySheet(BuildContext context) {
     final isDarkMode =
         MediaQuery.of(context).platformBrightness == Brightness.dark;
-    final teamColor =
-        context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
+    final selectedTeam = context.read<TeamProvider>().selectedTeam;
+    final teamColor = selectedTeam?.color ?? BUTTON;
+    final mockExamTitle = _formatMockExamTeamTitle(selectedTeam?.name ?? '');
     String selectedCategory = '랜덤';
     String selectedCategoryLabel = '전체 랜덤';
 
@@ -1775,9 +1705,13 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                 : 'CLASSIC 10문제';
             return SafeArea(
               top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                child: Column(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(sheetCtx).size.height * 0.9,
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1961,6 +1895,190 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         );
                       },
                     ),
+                    const SizedBox(height: 12),
+                    // 📝 내 응원팀 영역 모의고사 진입 카드
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(sheetCtx);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const TeamMockExamPage(),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDarkMode
+                              ? const Color(0xFF182235)
+                              : const Color(0xFFFCFCFA),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: GRAYSCALE_LABEL_200),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: isDarkMode
+                                    ? Colors.white10
+                                    : const Color(0xFFF3F4F6),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                '📝',
+                                style: TextStyle(fontSize: 18),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    mockExamTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.3,
+                                      color: isDarkMode
+                                          ? WHITE
+                                          : const Color(0xFF14161A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '2026시즌 19문항 풀고 등급 받아보기',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDarkMode
+                                          ? Colors.white70
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: isDarkMode
+                                  ? Colors.white54
+                                  : const Color(0xFF94A3B8),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // 🇰🇷 대한민국 야구 국가대표팀 특별편 모의고사 진입 카드
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(sheetCtx);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const TeamMockExamPage(
+                              initialTeamName: '대한민국',
+                            ),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDarkMode
+                              ? const Color(0xFF182235)
+                              : const Color(0xFFFCFCFA),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: GRAYSCALE_LABEL_200),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: isDarkMode
+                                    ? Colors.white10
+                                    : const Color(0xFFF3F4F6),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                '🇰🇷',
+                                style: TextStyle(fontSize: 18),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '대한민국 대표팀 영역 모의고사',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.3,
+                                      color: isDarkMode
+                                          ? WHITE
+                                          : const Color(0xFF14161A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '2026 국제대회 · 대표팀 응원가 19문항',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDarkMode
+                                          ? Colors.white70
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF1F2),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: const Color(0xFFFECDD3),
+                                ),
+                              ),
+                              child: const Text(
+                                'NEW',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFFE11D48),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 16),
                     if (_selectedMode == QuizMode.threeOut)
                       Container(
@@ -2126,6 +2244,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       ),
                     ),
                   ],
+                  ),
                 ),
               ),
             );
@@ -2878,26 +2997,10 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             final sameTier = oldTier == newTier;
 
             final scenarios = [
-              (
-                DevSeasonEndScenario.king,
-                '타격왕 1위',
-                '개인 우승 오버레이 · 칭호',
-              ),
-              (
-                DevSeasonEndScenario.team,
-                '우승 구단 팬',
-                '팀 세레머니 · 구단 뱃지',
-              ),
-              (
-                DevSeasonEndScenario.both,
-                '타격왕 + 우승 구단',
-                '2관왕 오버레이 연속 재생',
-              ),
-              (
-                DevSeasonEndScenario.normal,
-                '일반 완주',
-                '종료 상태 라벨만 확인',
-              ),
+              (DevSeasonEndScenario.king, '타격왕 1위', '개인 우승 오버레이 · 칭호'),
+              (DevSeasonEndScenario.team, '우승 구단 팬', '팀 세레머니 · 구단 뱃지'),
+              (DevSeasonEndScenario.both, '타격왕 + 우승 구단', '2관왕 오버레이 연속 재생'),
+              (DevSeasonEndScenario.normal, '일반 완주', '종료 상태 라벨만 확인'),
             ];
             const presets = [
               ('MINOR', 400),
@@ -3187,9 +3290,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          sameTier
-                              ? '$oldTier (동일 티어)'
-                              : '$oldTier → $newTier',
+                          sameTier ? '$oldTier (동일 티어)' : '$oldTier → $newTier',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
@@ -3308,9 +3409,13 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
               setState(() => _useTestQuizCollection = value);
               context.read<QuizProvider>().fetchMyHistory();
               context.read<QuizRankingProvider>().fetchRankings(true);
-              LiquidGlassToast.show(context, value
-                        ? '테스트 모드 ON: 이제 퀴즈 결과가 quiz_results_test에 저장됩니다.'
-                        : '테스트 모드 OFF: 운영 컬렉션(quiz_results)을 사용합니다.', duration: const Duration(seconds: 2));
+              LiquidGlassToast.show(
+                context,
+                value
+                    ? '테스트 모드 ON: 이제 퀴즈 결과가 quiz_results_test에 저장됩니다.'
+                    : '테스트 모드 OFF: 운영 컬렉션(quiz_results)을 사용합니다.',
+                duration: const Duration(seconds: 2),
+              );
             },
           ),
         ],
@@ -3453,7 +3558,8 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     final step2 = practiceDone || hasCheer;
     final step3 = hasOfficial;
     final isVeteran = history.length >= 3;
-    final shouldGraduate = !callUpShown && !isVeteran && step1 && step2 && step3;
+    final shouldGraduate =
+        !callUpShown && !isVeteran && step1 && step2 && step3;
 
     if (shouldGraduate || (!callUpShown && isVeteran)) {
       await prefs.setBool('rookie_callup_shown_$uid', true);
@@ -3543,26 +3649,27 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             q.question,
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: 13,
               fontWeight: FontWeight.w800,
               color: isDarkMode ? Colors.white : const Color(0xFF0F172A),
-              height: 1.38,
+              height: 1.32,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           GridView.builder(
+            padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: 4,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              mainAxisSpacing: 7,
-              crossAxisSpacing: 7,
-              childAspectRatio: 3.1,
+              mainAxisSpacing: 6,
+              crossAxisSpacing: 6,
+              childAspectRatio: 3.9,
             ),
             itemBuilder: (context, idx) {
               final isCorrect = idx == q.correctIndex;
@@ -3637,10 +3744,10 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             },
           ),
           if (_dailyOnePitchDone) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: isDarkMode
                     ? const Color(0xFF0F172A)

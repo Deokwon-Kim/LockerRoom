@@ -193,128 +193,284 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            backgroundColor: isDarkMode ? const Color(0xFF1E293B) : WHITE,
-            title: Row(
+      barrierColor: const Color(0x6B0F172A),
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) {
+          final teamColor =
+              context.read<TeamProvider>().selectedTeam?.color ??
+              const Color(0xFF131230);
+          final cardColor = isDarkMode ? const Color(0xFF151D2E) : WHITE;
+          final boxColor = isDarkMode
+              ? const Color(0xFF1B253A)
+              : const Color(0xFFF9FAFC);
+          final borderColor = isDarkMode
+              ? const Color(0xFF26324B)
+              : const Color(0xFFE8ECF2);
+          final inkColor = isDarkMode ? WHITE : const Color(0xFF14161A);
+          final subColor = isDarkMode
+              ? const Color(0xFFA3B1C6)
+              : const Color(0xFF5B6472);
+          final mutedColor = isDarkMode
+              ? const Color(0xFF7C8BA3)
+              : const Color(0xFF8A93A2);
+          final tintBg = teamColor.withValues(alpha: isDarkMode ? 0.2 : 0.09);
+
+          Widget guideRow(String emoji, String title, String desc) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.music_note,
-                  color: context.read<TeamProvider>().selectedTeam?.color,
-                  size: 28,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '응원가 퀴즈 안내',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Pretendard',
-                    color: isDarkMode ? WHITE : BLACK,
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: cardColor,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: borderColor),
                   ),
+                  child: Text(emoji, style: const TextStyle(fontSize: 15)),
                 ),
-              ],
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildGuideItem('🎵', '응원가는 자동으로 재생됩니다'),
-                  const SizedBox(height: 12),
-                  _buildGuideItem('⏱️', '응원가는 1초~5초 정도로 짧아요'),
-                  const SizedBox(height: 12),
-                  _buildGuideItem('🔊', '이어폰 또는 스피커로 들으시면 더 좋아요'),
-                  const SizedBox(height: 12),
-                  _buildGuideItem('🤔', '응원가를 듣고 어느 팀의 응원가인지 맞춰보세요'),
-                  const SizedBox(height: 12),
-                  _buildGuideItem('🔁', '여러 번 재생할 수 있어요'),
-                  const SizedBox(height: 20),
-                  // 다시 보지 않기 체크박스
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        isChecked = !isChecked;
-                      });
-                    },
-                    child: Row(
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Checkbox(
-                            value: isChecked,
-                            activeColor: context
-                                .read<TeamProvider>()
-                                .selectedTeam
-                                ?.color,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            onChanged: (value) {
-                              setState(() {
-                                isChecked = value ?? false;
-                              });
-                            },
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                            color: inkColor,
+                            fontFamily: 'Pretendard',
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          '다시 보지 않기',
+                        const SizedBox(height: 2),
+                        Text(
+                          desc,
                           style: TextStyle(
-                            color: GRAYSCALE_LABEL_600,
-                            fontSize: 14,
+                            fontSize: 12,
+                            height: 1.38,
+                            color: subColor,
+                            fontFamily: 'Pretendard',
                           ),
                         ),
                       ],
                     ),
                   ),
+                ),
+              ],
+            );
+          }
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: borderColor),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(
+                      alpha: isDarkMode ? 0.42 : 0.14,
+                    ),
+                    blurRadius: 40,
+                    offset: const Offset(0, 16),
+                  ),
                 ],
               ),
-            ),
-            actions: [
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    if (isChecked) {
-                      final prefs = await SharedPreferences.getInstance();
-                      await prefs.setBool('dontShowCheerSongPopup', true);
-                    }
-                    if (!context.mounted) return;
-                    Navigator.pop(context);
-                    // 팝업 닫은 후 첫 문제 오디오 재생
-                    final provider = context.read<QuizProvider>();
-                    if (provider.currentQuestion?.audioPath != null) {
-                      _playAudio(provider.currentQuestion!.audioPath!);
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context
-                        .read<TeamProvider>()
-                        .selectedTeam
-                        ?.color,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: tintBg,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isDarkMode
+                              ? Colors.white.withValues(alpha: 0.12)
+                              : teamColor.withValues(alpha: 0.08),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.music_note_rounded,
+                        size: 28,
+                        color: isDarkMode ? WHITE : teamColor,
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  child: const Text(
-                    '확인',
-                    style: TextStyle(
-                      color: WHITE,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Pretendard',
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tintBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'CHEER SONG QUIZ',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.6,
+                          color: isDarkMode
+                              ? const Color(0xFFE2E8F0)
+                              : teamColor,
+                          fontFamily: 'Pretendard',
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 9),
+                    Text(
+                      '응원가 들을 준비 되셨나요?',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                        color: inkColor,
+                        fontFamily: 'Pretendard',
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '소리 켜고 가볍게 즐겨보세요!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: subColor,
+                        fontFamily: 'Pretendard',
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: boxColor,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Column(
+                        children: [
+                          guideRow('🎵', '자동 재생', '문제가 열리면 응원가가 바로 흘러나와요'),
+                          const SizedBox(height: 12),
+                          guideRow(
+                            '🔁',
+                            '여러 번 다시 듣기',
+                            '1~5초로 짧지만 언제든 다시 들을 수 있어요',
+                          ),
+                          const SizedBox(height: 12),
+                          guideRow(
+                            '🎧',
+                            '이어폰 · 볼륨 체크',
+                            '이어폰으로 들으면 전주가 훨씬 선명해요',
+                          ),
+                          const SizedBox(height: 12),
+                          guideRow('⚾', '선수 · 가사 맞히기', '주인공이나 빈칸 가사를 골라주세요'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    GestureDetector(
+                      onTap: () => setDialogState(() => isChecked = !isChecked),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              width: 20,
+                              height: 20,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: isChecked ? teamColor : cardColor,
+                                borderRadius: BorderRadius.circular(7),
+                                border: Border.all(
+                                  color: isChecked
+                                      ? teamColor
+                                      : const Color(0xFFCBD5E1),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: isChecked
+                                  ? const Icon(
+                                      Icons.check_rounded,
+                                      size: 13,
+                                      color: WHITE,
+                                    )
+                                  : null,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '다시 보지 않기',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: isChecked ? inkColor : mutedColor,
+                                fontFamily: 'Pretendard',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          if (isChecked) {
+                            final prefs = await SharedPreferences.getInstance();
+                            await prefs.setBool('dontShowCheerSongPopup', true);
+                          }
+                          if (!dialogCtx.mounted) return;
+                          Navigator.pop(dialogCtx);
+                          final provider = context.read<QuizProvider>();
+                          if (provider.currentQuestion?.audioPath != null) {
+                            _playAudio(provider.currentQuestion!.audioPath!);
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: teamColor,
+                          foregroundColor: WHITE,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: const Text(
+                          '좋아요, 시작하기',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.2,
+                            fontFamily: 'Pretendard',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           );
         },
       ),
@@ -501,10 +657,23 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
     }
   }
 
-  // 오디오 재생 헬퍼 메서드
+  // 오디오 재생 헬퍼 메서드 (원격 음원은 로컬 캐시 우선 재생 + 다음 문제 프리페치)
   Future<void> _playAudio(String audioPath) async {
+    final upcoming = context
+        .read<QuizProvider>()
+        .currentQuestions
+        .map((q) => q.audioPath)
+        .whereType<String>()
+        .where((p) => p.startsWith('http'))
+        .toList();
+    if (upcoming.isNotEmpty) {
+      QuizRemoteService.instance.prefetchAudioPaths(upcoming);
+    }
     await _audioPlayer.stop(); // 기존 재생 중지
-    await _audioPlayer.play(AssetSource(audioPath));
+    final source = await QuizRemoteService.instance.resolvePlayableSource(
+      audioPath,
+    );
+    await _audioPlayer.play(source);
   }
 
   @override
@@ -743,7 +912,9 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFFEF2F2),
-                                        borderRadius: BorderRadius.circular(999),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
                                         border: Border.all(
                                           color: const Color(0xFFFECDD3),
                                         ),
@@ -1012,12 +1183,11 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                                             ),
                                             const Spacer(),
                                             GestureDetector(
-                                              onTap: () =>
-                                                  _showQuizReportSheet(
-                                                    context,
-                                                    question.quizId,
-                                                    question.category,
-                                                  ),
+                                              onTap: () => _showQuizReportSheet(
+                                                context,
+                                                question.quizId,
+                                                question.category,
+                                              ),
                                               child: const Text(
                                                 '오류 제보',
                                                 style: TextStyle(
@@ -2255,13 +2425,19 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
         children: [
           Expanded(
             child: _buildChanceCardButton(
-              icon: quizProvider.usedVideoReview && !quizProvider.usedAdVideoRefill
+              icon:
+                  quizProvider.usedVideoReview &&
+                      !quizProvider.usedAdVideoRefill
                   ? '🎬'
                   : '📺',
-              label: quizProvider.usedVideoReview && !quizProvider.usedAdVideoRefill
+              label:
+                  quizProvider.usedVideoReview &&
+                      !quizProvider.usedAdVideoRefill
                   ? '찬스 리필'
                   : '비디오 판독',
-              subLabel: quizProvider.usedVideoReview && !quizProvider.usedAdVideoRefill
+              subLabel:
+                  quizProvider.usedVideoReview &&
+                      !quizProvider.usedAdVideoRefill
                   ? '광고 1편'
                   : '50:50',
               enabled:
@@ -2275,13 +2451,22 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                   return;
                 }
                 quizProvider.pauseTimerForAd();
-                final rewarded = await RewardedAdService.instance.showRewardedAd();
+                final rewarded = await RewardedAdService.instance
+                    .showRewardedAd();
                 if (!mounted) return;
                 if (rewarded) {
                   quizProvider.refillVideoReviewByAd();
-                  LiquidGlassToast.show(context, '🎬 비디오 판독 찬스 1회가 충전되었습니다!', duration: Duration(seconds: 2));
+                  LiquidGlassToast.show(
+                    context,
+                    '🎬 비디오 판독 찬스 1회가 충전되었습니다!',
+                    duration: Duration(seconds: 2),
+                  );
                 } else {
-                  LiquidGlassToast.show(context, '광고를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.', duration: Duration(seconds: 2));
+                  LiquidGlassToast.show(
+                    context,
+                    '광고를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.',
+                    duration: Duration(seconds: 2),
+                  );
                 }
                 quizProvider.resumeTimerAfterAd();
               },
@@ -2465,7 +2650,9 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                   if (_isPlaying) {
                     await _audioPlayer.pause();
                   } else {
-                    await _audioPlayer.play(AssetSource(audioPath));
+                    final source = await QuizRemoteService.instance
+                        .resolvePlayableSource(audioPath);
+                    await _audioPlayer.play(source);
                   }
                 },
                 child: Container(
