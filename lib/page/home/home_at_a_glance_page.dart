@@ -175,6 +175,10 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
       if (!scheduleProvider.loaded) {
         scheduleProvider.load();
       }
+      final feedProvider = context.read<FeedProvider>();
+      if (feedProvider.posts.isEmpty) {
+        feedProvider.listenRecentPosts();
+      }
       final rankingProvider = context.read<QuizRankingProvider>();
       final currentSeasonId = QuizSeasonUtils.getCurrentSeasonId();
       FirestoreConstants.loadTestCollectionMode().then((_) async {
@@ -2318,13 +2322,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     final fg = isDark ? Colors.white : const Color(0xFF0D1526);
     final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final feedProvider = context.watch<FeedProvider>();
-    final posts = feedProvider.posts
-        .where((p) => p.mediaUrls.isNotEmpty)
-        .take(2)
-        .toList();
-    final fallbackPosts = posts.isNotEmpty
-        ? posts
-        : feedProvider.posts.take(2).toList();
+    final fallbackPosts = feedProvider.posts.take(2).toList();
 
     return Container(
       padding: const EdgeInsets.only(top: 13),
@@ -2337,13 +2335,24 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'ilu LOUNGE',
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.4,
-                  color: muted,
+              Text.rich(
+                TextSpan(
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.4,
+                    color: muted,
+                  ),
+                  children: const [
+                    TextSpan(
+                      text: 'ilu',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                    TextSpan(text: ' LOUNGE'),
+                  ],
                 ),
               ),
               GestureDetector(
