@@ -1890,7 +1890,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       },
                     ),
                     const SizedBox(height: 12),
-                    // 📝 내 응원팀 영역 모의고사 진입 카드
+                    // 📝 내 응원팀 영역 모의고사 진입 카드 (응원팀이 대한민국이면 중복 숨김)
+                    if ((selectedTeam?.name ?? '').replaceAll(' ', '') !=
+                        '대한민국') ...[
                     GestureDetector(
                       onTap: () {
                         Navigator.pop(sheetCtx);
@@ -1974,6 +1976,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       ),
                     ),
                     const SizedBox(height: 8),
+                    ],
                     // 🇰🇷 대한민국 야구 국가대표팀 특별편 모의고사 진입 카드
                     GestureDetector(
                       onTap: () {
