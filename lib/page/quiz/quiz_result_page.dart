@@ -676,7 +676,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    '🏆 $badgeTitle',
+                    badgeTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1379,7 +1379,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                   ],
                 ),
                 child: Text(
-                  '🏆 ${box.title}',
+                  box.title,
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
