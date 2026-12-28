@@ -37,6 +37,14 @@ class FirestoreConstants {
   static String get trophies =>
       useTestCollections ? 'quiz_champions_test' : 'quiz_champions';
 
+  /// 모의고사 영역 석차 컬렉션 (운영: mock_exam_rankings / 테스트: mock_exam_rankings_test)
+  static String get mockExamRankings =>
+      useTestCollections ? 'mock_exam_rankings_test' : 'mock_exam_rankings';
+
+  /// 모의고사 개인 응시 기록장 컬렉션 (운영: mock_exam_history / 테스트: mock_exam_history_test)
+  static String get mockExamHistory =>
+      useTestCollections ? 'mock_exam_history_test' : 'mock_exam_history';
+
   /// 필요 시 사용자 데이터 등에 대해서도 세분화 가능
   // static String get users => kDebugMode ? 'users_test' : 'users';
 }

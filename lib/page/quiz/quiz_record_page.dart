@@ -3,13 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/quiz_result_model.dart';
+import 'package:lockerroom/page/quiz/mock_exam_history_page.dart';
 import 'package:lockerroom/page/quiz/quiz_detail_page.dart';
 import 'package:lockerroom/provider/quiz_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:provider/provider.dart';
 
 class QuizRecordPage extends StatefulWidget {
-  const QuizRecordPage({super.key});
+  final int initialTabIndex;
+
+  const QuizRecordPage({super.key, this.initialTabIndex = 0});
 
   @override
   State<QuizRecordPage> createState() => _QuizRecordPageState();
@@ -36,7 +39,10 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
     final teamColor =
         context.watch<TeamProvider>().selectedTeam?.color ?? BUTTON;
 
-    return Scaffold(
+    return DefaultTabController(
+      length: 2,
+      initialIndex: widget.initialTabIndex.clamp(0, 1),
+      child: Scaffold(
       backgroundColor: isDarkMode
           ? const Color(0xFF0F172A)
           : const Color(0xFFF9FAFC),
@@ -64,8 +70,32 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
           ),
         ),
         centerTitle: true,
+        bottom: TabBar(
+          indicatorColor: teamColor,
+          indicatorWeight: 2.5,
+          labelColor: isDarkMode ? Colors.white : const Color(0xFF141B2D),
+          unselectedLabelColor:
+              isDarkMode ? Colors.white54 : GRAYSCALE_LABEL_500,
+          labelStyle: const TextStyle(
+            fontFamily: 'Pretendard',
+            fontWeight: FontWeight.w800,
+            fontSize: 14,
+          ),
+          unselectedLabelStyle: const TextStyle(
+            fontFamily: 'Pretendard',
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+          ),
+          dividerColor: isDarkMode ? Colors.white12 : GRAYSCALE_LABEL_200,
+          tabs: const [
+            Tab(text: '일반 · 서바이벌'),
+            Tab(text: '모의고사'),
+          ],
+        ),
       ),
-      body: Consumer<QuizProvider>(
+      body: TabBarView(
+        children: [
+          Consumer<QuizProvider>(
         builder: (context, quizProvider, child) {
           if (quizProvider.isLoading) {
             return Center(child: CircularProgressIndicator(color: teamColor));
@@ -155,6 +185,10 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
             ),
           );
         },
+          ),
+          const MockExamHistoryBody(),
+        ],
+      ),
       ),
     );
   }

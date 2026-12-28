@@ -8,11 +8,19 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/utils/quiz_tier_utils.dart';
 import 'package:lockerroom/page/quiz/quiz_hall_of_fame_page.dart';
+import 'package:lockerroom/page/quiz/widgets/mock_exam_ranking_tab.dart';
 import 'package:lockerroom/widgets/team_champion_badges.dart';
 import 'package:provider/provider.dart';
 
 class QuizRankingPage extends StatefulWidget {
-  const QuizRankingPage({super.key});
+  final int initialTabIndex;
+  final String? initialMockExamTeam;
+
+  const QuizRankingPage({
+    super.key,
+    this.initialTabIndex = 0,
+    this.initialMockExamTeam,
+  });
 
   @override
   State<QuizRankingPage> createState() => _QuizRankingPageState();
@@ -220,7 +228,8 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
     final teamProvider = context.read<TeamProvider>();
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
+      initialIndex: widget.initialTabIndex.clamp(0, 2),
       child: Scaffold(
         backgroundColor: isDarkMode
             ? const Color(0xFF090D16)
@@ -411,6 +420,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                 tabs: const [
                   Tab(text: '개인 순위'),
                   Tab(text: '구단 대항전'),
+                  Tab(text: '모의고사'),
                 ],
               ),
             ),
@@ -466,6 +476,9 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                     children: [
                       _buildUserRankingView(qrp, currentUserId),
                       _buildTeamRankingView(qrp),
+                      MockExamRankingTab(
+                        initialTeamName: widget.initialMockExamTeam,
+                      ),
                     ],
                   );
                 },
