@@ -425,6 +425,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                     IluSharedPollText(
                       rawText: _currentPost.text,
                       postId: _currentPost.id,
+                      stripHashtags: _currentPost.hashtags,
                     ),
                     if (_currentPost.hashtags.isNotEmpty) ...[
                       const SizedBox(height: 10),

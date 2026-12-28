@@ -515,10 +515,16 @@ class UploadProvider extends ChangeNotifier {
 
         final uploadedImages = await Future.wait(
           imageFiles.map((file) async {
+            final lowerPath = file.path.toLowerCase();
+            final contentType = lowerPath.endsWith('.png')
+                ? 'image/png'
+                : lowerPath.endsWith('.webp')
+                ? 'image/webp'
+                : 'image/jpeg';
             final url = await _uploadFileWithRetry(
               file,
               'images',
-              contentType: 'image/jpeg',
+              contentType: contentType,
             );
             completedSteps++;
             _uploadProgress = ((completedSteps / totalSteps) * 90)

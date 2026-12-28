@@ -713,6 +713,7 @@ class _PostWidgetState extends State<PostWidget> {
               IluSharedPollText(
                 rawText: widget.post.text,
                 postId: widget.post.id,
+                stripHashtags: widget.post.hashtags,
               ),
             ],
 
