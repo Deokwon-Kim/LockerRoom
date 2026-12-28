@@ -19,6 +19,7 @@ import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dar
 import 'package:lockerroom/page/intution_record/ticket_book_page.dart';
 import 'package:lockerroom/page/intution_record/ticker_camera_scan_page.dart';
 import 'package:lockerroom/page/meetup/meetup_page.dart';
+import 'package:lockerroom/page/quiz/team_mock_exam_page.dart';
 import 'package:lockerroom/page/schedule/schedule.dart';
 import 'package:lockerroom/page/splash/ilu_splash_screen.dart';
 import 'package:lockerroom/provider/feed_provider.dart';
@@ -188,7 +189,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     });
     _quizSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (_quizSlideController.hasClients) {
-        final next = (_quizSlidePage + 1) % 2;
+        final next = (_quizSlidePage + 1) % 3;
         _quizSlideController.animateToPage(
           next,
           duration: const Duration(milliseconds: 450),
@@ -1135,1013 +1136,1024 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                       color: currentFilmSlide.bgColor ?? teamColor,
                       borderRadius: BorderRadius.circular(18),
                     ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -10,
-                      bottom: -14,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 580),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        transitionBuilder: (child, anim) {
-                          final slideAnim = Tween<Offset>(
-                            begin: const Offset(0.08, 0.10),
-                            end: Offset.zero,
-                          ).animate(anim);
-                          return FadeTransition(
-                            opacity: anim,
-                            child: SlideTransition(
-                              position: slideAnim,
-                              child: child,
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          right: -10,
+                          bottom: -14,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 580),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, anim) {
+                              final slideAnim = Tween<Offset>(
+                                begin: const Offset(0.08, 0.10),
+                                end: Offset.zero,
+                              ).animate(anim);
+                              return FadeTransition(
+                                opacity: anim,
+                                child: SlideTransition(
+                                  position: slideAnim,
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child: Transform.rotate(
+                              key: ValueKey<String>(
+                                currentFilmSlide.asset ??
+                                    'embedded_${currentFilmSlide.design.name}',
+                              ),
+                              angle: currentFilmSlide.angle,
+                              child: currentFilmSlide.asset != null
+                                  ? Image.asset(
+                                      currentFilmSlide.asset!,
+                                      height: 150,
+                                    )
+                                  : SizedBox(
+                                      width: 102,
+                                      height: 150,
+                                      child: BaseballFourCutStudioPage(
+                                        key: ValueKey<String>(
+                                          'home_film_${currentFilmSlide.design.name}',
+                                        ),
+                                        initialTeam: widget.selectedTeam,
+                                        initialLayout: FourCutLayout.grid,
+                                        initialDesign: currentFilmSlide.design,
+                                        initialTheme: FourCutTheme.white,
+                                        isEmbeddedPreview: true,
+                                      ),
+                                    ),
                             ),
-                          );
-                        },
-                        child: Transform.rotate(
-                          key: ValueKey<String>(
-                            currentFilmSlide.asset ??
-                                'embedded_${currentFilmSlide.design.name}',
                           ),
-                          angle: currentFilmSlide.angle,
-                          child: currentFilmSlide.asset != null
-                              ? Image.asset(
-                                  currentFilmSlide.asset!,
-                                  height: 150,
-                                )
-                              : SizedBox(
-                                  width: 102,
-                                  height: 150,
-                                  child: BaseballFourCutStudioPage(
-                                    key: ValueKey<String>(
-                                      'home_film_${currentFilmSlide.design.name}',
-                                    ),
-                                    initialTeam: widget.selectedTeam,
-                                    initialLayout: FourCutLayout.grid,
-                                    initialDesign: currentFilmSlide.design,
-                                    initialTheme: FourCutTheme.white,
-                                    isEmbeddedPreview: true,
-                                  ),
-                                ),
                         ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 15, 14, 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 15, 14, 14),
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 350),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: currentFilmSlide.badgeColor,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 300),
-                                  child: Text(
-                                    currentFilmSlide.badge,
-                                    key: ValueKey<String>(
-                                      currentFilmSlide.badge,
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 350),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
                                     ),
-                                    style: const TextStyle(
-                                      fontSize: 8.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.7,
+                                    decoration: BoxDecoration(
+                                      color: currentFilmSlide.badgeColor,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 300,
+                                      ),
+                                      child: Text(
+                                        currentFilmSlide.badge,
+                                        key: ValueKey<String>(
+                                          currentFilmSlide.badge,
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 8.5,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.7,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'inning film',
+                                    style: TextStyle(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w900,
+                                      fontStyle: FontStyle.italic,
+                                      letterSpacing: -0.7,
+                                      height: 1.02,
                                       color: Colors.white,
                                     ),
                                   ),
-                                ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '오늘의 야구 네컷',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      height: 1.35,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.76,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () =>
+                                        FourCutArchivePage.openEntry(context),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 2,
+                                      ),
+                                      child: Text(
+                                        fourCutCount > 0
+                                            ? '보관함 $fourCutCount장 ›'
+                                            : '보관함 ›',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white.withValues(
+                                            alpha: 0.94,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 8),
                               const Text(
-                                'inning film',
+                                '스튜디오 열기 →',
                                 style: TextStyle(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w900,
-                                  fontStyle: FontStyle.italic,
-                                  letterSpacing: -0.7,
-                                  height: 1.02,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
                                   color: Colors.white,
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '오늘의 야구 네컷',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  height: 1.35,
-                                  color: Colors.white.withValues(alpha: 0.76),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // 우: QUIZ 톨 카드 (라이트 아이보리 + 실제 MVP 트로피 오른쪽 기울임 · 1:1 대칭)
+              Expanded(
+                flex: 1,
+                child: Consumer<QuizRankingProvider>(
+                  builder: (context, rankingProvider, _) {
+                    final me = rankingProvider.overallRankings
+                        .where((u) => u.userId == uid)
+                        .firstOrNull;
+                    final top3 = rankingProvider.overallRankings
+                        .take(3)
+                        .toList();
+                    final score =
+                        me?.score ?? rankingProvider.getOverallScore(uid);
+                    final progress = QuizTierUtils.getTierProgress(score);
+                    final tierLabel = progress.currentTier.toUpperCase();
+                    final ratio = progress.progress.clamp(0.0, 1.0);
+                    final rankLabel = me != null ? '${me.rank}위' : '도전 중';
+                    final nextHint = progress.nextTier.isNotEmpty
+                        ? '${progress.nextTier}까지 ${progress.remainingScore}P'
+                        : '최고 티어 달성';
+                    final quizBg = isDark
+                        ? const Color(0xFF1B2336)
+                        : const Color(0xFFFFFDF8);
+                    final quizBorder = isDark
+                        ? const Color(0xFFE9C46A).withValues(alpha: 0.35)
+                        : const Color(0xFFEAD59E);
+                    final goldColor = isDark
+                        ? const Color(0xFFE9C46A)
+                        : const Color(0xFFD9A441);
+                    final goldSoft = isDark
+                        ? const Color(0xFFE9C46A).withValues(alpha: 0.18)
+                        : const Color(0xFFFBF1D6);
+                    final goldText = isDark
+                        ? const Color(0xFFF4D58D)
+                        : const Color(0xFF9A6B13);
+                    final coral = isDark
+                        ? const Color(0xFFE05A4E)
+                        : const Color(0xFFC9473B);
+                    final coralSoft = isDark
+                        ? const Color(0xFFE05A4E).withValues(alpha: 0.16)
+                        : const Color(0xFFFDF2F1);
+                    final rankBg = isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : const Color(0xFFECEEF4);
+                    final trackColor = isDark
+                        ? const Color(0xFF24324F)
+                        : const Color(0xFFE5E9F2);
+
+                    return GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => _quizSlidePage == 2
+                              ? const TeamMockExamPage()
+                              : const QuizTabBar(),
+                        ),
+                      ),
+                      child: Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: quizBg,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: quizBorder),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Stack(
+                          children: [
+                            if (_quizSlidePage == 0) ...[
+                              Positioned(
+                                top: 46,
+                                right: 16,
+                                child: Text(
+                                  '✦',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: goldColor,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 5),
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () =>
-                                    FourCutArchivePage.openEntry(context),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 2,
+                              Positioned(
+                                bottom: 118,
+                                right: 48,
+                                child: Text(
+                                  '✦',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: goldColor,
                                   ),
-                                  child: Text(
-                                    fourCutCount > 0
-                                        ? '보관함 $fourCutCount장 ›'
-                                        : '보관함 ›',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.94,
-                                      ),
+                                ),
+                              ),
+                              Positioned(
+                                right: -10,
+                                bottom: 18,
+                                child: IgnorePointer(
+                                  child: Transform.rotate(
+                                    angle: 10 * 3.14159265 / 180,
+                                    child: Image.asset(
+                                      'assets/images/quiz/quiz_trophy_mvp.png',
+                                      width: 102,
+                                      fit: BoxFit.contain,
                                     ),
                                   ),
                                 ),
                               ),
                             ],
-                          ),
-                          const Text(
-                            '스튜디오 열기 →',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          // 우: QUIZ 톨 카드 (라이트 아이보리 + 실제 MVP 트로피 오른쪽 기울임 · 1:1 대칭)
-          Expanded(
-            flex: 1,
-            child: Consumer<QuizRankingProvider>(
-              builder: (context, rankingProvider, _) {
-                final me = rankingProvider.overallRankings
-                    .where((u) => u.userId == uid)
-                    .firstOrNull;
-                final top3 = rankingProvider.overallRankings
-                    .take(3)
-                    .toList();
-                final score =
-                    me?.score ?? rankingProvider.getOverallScore(uid);
-                final progress = QuizTierUtils.getTierProgress(score);
-                final tierLabel = progress.currentTier.toUpperCase();
-                final ratio = progress.progress.clamp(0.0, 1.0);
-                final rankLabel = me != null ? '${me.rank}위' : '도전 중';
-                final nextHint = progress.nextTier.isNotEmpty
-                    ? '${progress.nextTier}까지 ${progress.remainingScore}P'
-                    : '최고 티어 달성';
-                final quizBg = isDark
-                    ? const Color(0xFF1B2336)
-                    : const Color(0xFFFFFDF8);
-                final quizBorder = isDark
-                    ? const Color(0xFFE9C46A).withValues(alpha: 0.35)
-                    : const Color(0xFFEAD59E);
-                final goldColor = isDark
-                    ? const Color(0xFFE9C46A)
-                    : const Color(0xFFD9A441);
-                final goldSoft = isDark
-                    ? const Color(0xFFE9C46A).withValues(alpha: 0.18)
-                    : const Color(0xFFFBF1D6);
-                final goldText = isDark
-                    ? const Color(0xFFF4D58D)
-                    : const Color(0xFF9A6B13);
-                final coral = isDark
-                    ? const Color(0xFFE05A4E)
-                    : const Color(0xFFC9473B);
-                final coralSoft = isDark
-                    ? const Color(0xFFE05A4E).withValues(alpha: 0.16)
-                    : const Color(0xFFFDF2F1);
-                final rankBg = isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : const Color(0xFFECEEF4);
-                final trackColor = isDark
-                    ? const Color(0xFF24324F)
-                    : const Color(0xFFE5E9F2);
-
-                return GestureDetector(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const QuizTabBar()),
-                  ),
-                  child: Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: quizBg,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: quizBorder),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      children: [
-                        if (_quizSlidePage == 0) ...[
-                          Positioned(
-                            top: 46,
-                            right: 16,
-                            child: Text(
-                              '✦',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: goldColor,
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 112,
-                            right: 76,
-                            child: Text(
-                              '✦',
-                              style: TextStyle(
-                                fontSize: 9,
-                                color: goldColor,
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            right: -10,
-                            bottom: 18,
-                            child: IgnorePointer(
-                              child: Transform.rotate(
-                                angle: 10 * 3.14159265 / 180,
-                                child: Image.asset(
-                                  'assets/images/quiz/quiz_trophy_mvp.png',
-                                  width: 102,
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                        Column(
-                          children: [
-                            Expanded(
-                              child: PageView(
-                                controller: _quizSlideController,
-                                onPageChanged: (idx) {
-                                  if (mounted) {
-                                    setState(() => _quizSlidePage = idx);
-                                  }
-                                },
-                                children: [
-                                  // 슬라이드 1: 내 점수 · 티어 · 실제 MVP 트로피
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      14,
-                                      14,
-                                      14,
-                                      4,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Row(
+                            Column(
+                              children: [
+                                Expanded(
+                                  child: PageView(
+                                    controller: _quizSlideController,
+                                    onPageChanged: (idx) {
+                                      if (mounted) {
+                                        setState(() => _quizSlidePage = idx);
+                                      }
+                                    },
+                                    children: [
+                                      // 슬라이드 1: 내 점수 · 티어 · 실제 MVP 트로피
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          14,
+                                          14,
+                                          14,
+                                          4,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           mainAxisAlignment:
                                               MainAxisAlignment.spaceBetween,
                                           children: [
-                                            Text(
-                                              'QUIZ',
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: 1.0,
-                                                color: muted,
-                                              ),
-                                            ),
                                             Row(
-                                              mainAxisSize: MainAxisSize.min,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
                                               children: [
-                                                Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 6,
-                                                        vertical: 2,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: rankBg,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          5,
-                                                        ),
-                                                  ),
-                                                  child: Text(
-                                                    rankLabel,
-                                                    style: TextStyle(
-                                                      fontSize: 9,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      color: fg,
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 6,
-                                                        vertical: 2,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: goldSoft,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          5,
-                                                        ),
-                                                    border: Border.all(
-                                                      color: quizBorder,
-                                                      width: 0.8,
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    tierLabel,
-                                                    style: TextStyle(
-                                                      fontSize: 9,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      letterSpacing: 0.3,
-                                                      color: goldText,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                        Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text.rich(
-                                              TextSpan(
-                                                children: [
-                                                  TextSpan(
-                                                    text: _formatComma(score),
-                                                    style: TextStyle(
-                                                      fontSize: 25,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                      letterSpacing: -0.8,
-                                                      height: 1.05,
-                                                      color: fg,
-                                                      fontFeatures: const [
-                                                        FontFeature.tabularFigures(),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  TextSpan(
-                                                    text: ' P',
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      color: muted,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(height: 9),
-                                            ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(99),
-                                              child: Container(
-                                                height: 5,
-                                                width: 90,
-                                                color: trackColor,
-                                                alignment: Alignment.centerLeft,
-                                                child: TweenAnimationBuilder<double>(
-                                                  tween: Tween<double>(
-                                                    begin: 0.0,
-                                                    end: ratio == 0
-                                                        ? 0.06
-                                                        : ratio,
-                                                  ),
-                                                  duration: const Duration(
-                                                    milliseconds: 750,
-                                                  ),
-                                                  curve: Curves.easeOutCubic,
-                                                  builder: (_, v, _) {
-                                                    return FractionallySizedBox(
-                                                      widthFactor: v,
-                                                      child: Container(
-                                                        decoration: BoxDecoration(
-                                                          color: goldColor,
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                99,
-                                                              ),
-                                                        ),
-                                                      ),
-                                                    );
-                                                  },
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 7),
-                                            Text(
-                                              nextHint,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: muted,
-                                              ),
-                                            ),
-                                            Text(
-                                              '이번 시즌도 빛나요',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w600,
-                                                color: muted.withValues(
-                                                  alpha: 0.85,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        Text(
-                                          '퀴즈 도전 →',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w800,
-                                            color: fg,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                    // 슬라이드 2: 실시간 TOP 3 랭킹
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        12,
-                                        9,
-                                        12,
-                                        2,
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Text(
-                                                'RANKING',
-                                                style: TextStyle(
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.w800,
-                                                  letterSpacing: 1.1,
-                                                  color: muted,
-                                                ),
-                                              ),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 5,
-                                                      vertical: 1.5,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: coralSoft,
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                child: Text(
-                                                  'TOP 3',
+                                                Text(
+                                                  'QUIZ',
                                                   style: TextStyle(
-                                                    fontSize: 8.5,
+                                                    fontSize: 10,
                                                     fontWeight: FontWeight.w800,
-                                                    color: coral,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 3),
-                                          if (top3.isEmpty)
-                                            Expanded(
-                                              child: Center(
-                                                child: Text(
-                                                  '랭킹 불러오는 중...',
-                                                  style: TextStyle(
-                                                    fontSize: 9.5,
-                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: 1.0,
                                                     color: muted,
                                                   ),
                                                 ),
-                                              ),
-                                            )
-                                          else
-                                            Expanded(
-                                              child: Column(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceEvenly,
-                                                children: List.generate(top3.length, (
-                                                  i,
-                                                ) {
-                                                  final u = top3[i];
-                                                  final badgeBg = i == 0
-                                                      ? fg
-                                                      : rankBg;
-                                                  final badgeFg = i == 0
-                                                      ? cardBg
-                                                      : muted;
-                                                  return Row(
-                                                    children: [
-                                                      Container(
-                                                        width: 14,
-                                                        height: 14,
-                                                        alignment:
-                                                            Alignment.center,
-                                                        decoration: BoxDecoration(
-                                                          color: badgeBg,
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                3,
-                                                              ),
-                                                        ),
-                                                        child: Text(
-                                                          '${i + 1}',
-                                                          style: TextStyle(
-                                                            fontSize: 8.5,
-                                                            fontWeight:
-                                                                FontWeight.w900,
-                                                            color: badgeFg,
-                                                            height: 1.0,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 5),
-                                                      Expanded(
-                                                        child: Text(
-                                                          u.name,
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: TextStyle(
-                                                            fontSize: 10,
-                                                            fontWeight:
-                                                                FontWeight.w800,
-                                                            color: fg,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 4),
-                                                      Text(
-                                                        '${_formatComma(u.score)}P',
-                                                        style: TextStyle(
-                                                          fontSize: 9.5,
-                                                          fontWeight:
-                                                              FontWeight.w900,
-                                                          color: i == 0
-                                                              ? goldText
-                                                              : muted,
-                                                          fontFeatures: const [
-                                                            FontFeature.tabularFigures(),
-                                                          ],
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  );
-                                                }),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              // 하단 슬라이드 도트 (탭/스와이프 전환)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 5),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: List.generate(2, (i) {
-                                    final isOn = _quizSlidePage == i;
-                                    return GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () {
-                                        _quizSlideController.animateToPage(
-                                          i,
-                                          duration: const Duration(
-                                            milliseconds: 260,
-                                          ),
-                                          curve: Curves.easeOutCubic,
-                                        );
-                                      },
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 2.5,
-                                          vertical: 2,
-                                        ),
-                                        child: AnimatedContainer(
-                                          duration: const Duration(
-                                            milliseconds: 200,
-                                          ),
-                                          width: isOn ? 14 : 5,
-                                          height: 2.5,
-                                          decoration: BoxDecoration(
-                                            color: isOn ? fg : trackColor,
-                                            borderRadius: BorderRadius.circular(
-                                              2,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 10),
-      // 하단 풀와이드: 직관기록 카드 (플랫 도넛 + 최근 5경기 W/L 배지)
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: uid.isEmpty
-                        ? const Stream.empty()
-                        : FirebaseFirestore.instance
-                              .collection('users')
-                              .doc(uid)
-                              .collection('attendances')
-                              .orderBy('createdAt', descending: false)
-                              .snapshots(),
-                    builder: (context, snap) {
-                      final docs = snap.data?.docs ?? [];
-                      int wins = 0;
-                      int losses = 0;
-                      int draws = 0;
-                      final results = <String>[];
-                      for (final doc in docs) {
-                        final d = doc.data();
-                        final my = int.tryParse(d['myScore']?.toString() ?? '');
-                        final opp = int.tryParse(
-                          d['opponentScore']?.toString() ?? '',
-                        );
-                        if (my == null || opp == null) continue;
-                        if (my > opp) {
-                          wins++;
-                          results.add('W');
-                        } else if (my < opp) {
-                          losses++;
-                          results.add('L');
-                        } else {
-                          draws++;
-                          results.add('D');
-                        }
-                      }
-                      final totalGames = wins + losses + draws;
-                      final decided = wins + losses;
-                      final rate = decided > 0 ? wins / decided : 0.0;
-                      final winRate = rate * 100.0;
-                      final hasAny = totalGames > 0;
-
-                      int currentWinStreak = 0;
-                      for (int i = results.length - 1; i >= 0; i--) {
-                        if (results[i] == 'W') {
-                          currentWinStreak++;
-                        } else {
-                          break;
-                        }
-                      }
-                      final badgeTitle = !hasAny
-                          ? '${DateTime.now().year}'
-                          : currentWinStreak >= 3
-                          ? '$currentWinStreak연승 승요'
-                          : (totalGames >= 3 && winRate >= 70)
-                          ? '확신의 승리요정'
-                          : (totalGames >= 1 && winRate == 100)
-                          ? '백전백승 승요'
-                          : (totalGames >= 5 && winRate >= 55)
-                          ? '승리 수호신'
-                          : (totalGames >= 10 && winRate >= 50)
-                          ? '출근도장 승요'
-                          : winRate >= 50
-                          ? '기운 좋은 직관러'
-                          : '반등 직관러';
-                      final recent5 = results.length > 5
-                          ? results.sublist(results.length - 5)
-                          : results;
-
-                      final coral = isDark
-                          ? const Color(0xFFE05A4E)
-                          : const Color(0xFFC9473B);
-                      final coralSoft = isDark
-                          ? const Color(0xFFE05A4E).withValues(alpha: 0.16)
-                          : const Color(0xFFFDF2F1);
-                      final trackColor = isDark
-                          ? const Color(0xFF24324F)
-                          : const Color(0xFFE5E9F2);
-                      final teamColor = context
-                          .watch<TeamProvider>()
-                          .selectedTeam
-                          ?.color;
-
-                      return GestureDetector(
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const IntutionTabBar(),
-                          ),
-                        ),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 15,
-                          ),
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: ruleColor),
-                          ),
-                          child: !hasAny
-                              ? Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Text(
-                                                '직관기록',
-                                                style: TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w800,
-                                                  letterSpacing: 1.0,
-                                                  color: muted,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 7),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: trackColor,
-                                                  borderRadius:
-                                                      BorderRadius.circular(5),
-                                                ),
-                                                child: Text(
-                                                  badgeTitle,
-                                                  style: TextStyle(
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: fg,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            '아직 직관 기록이 없어요',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w900,
-                                              letterSpacing: -0.4,
-                                              color: fg,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            '첫 직관의 설렘을 티켓북에 담아볼까요?',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              color: muted,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: coralSoft,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Text(
-                                        '+ 기록하기',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w800,
-                                          color: coral,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Text(
-                                                '직관기록',
-                                                style: TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w800,
-                                                  letterSpacing: 1.0,
-                                                  color: muted,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 7),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: coralSoft,
-                                                  borderRadius:
-                                                      BorderRadius.circular(5),
-                                                ),
-                                                child: Text(
-                                                  badgeTitle,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: coral,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 7),
-                                          Wrap(
-                                            crossAxisAlignment:
-                                                WrapCrossAlignment.center,
-                                            spacing: 9,
-                                            runSpacing: 4,
-                                            children: [
-                                              Text(
-                                                draws > 0
-                                                    ? '$wins승 $draws무 $losses패'
-                                                    : '$wins승 $losses패',
-                                                style: TextStyle(
-                                                  fontSize: 21,
-                                                  fontWeight: FontWeight.w900,
-                                                  letterSpacing: -0.6,
-                                                  height: 1.1,
-                                                  color: fg,
-                                                ),
-                                              ),
-                                              Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  for (
-                                                    int i = 0;
-                                                    i < recent5.length;
-                                                    i++
-                                                  ) ...[
-                                                    if (i > 0)
-                                                      const SizedBox(width: 3),
+                                                Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
                                                     Container(
-                                                      width: 19,
-                                                      height: 19,
-                                                      alignment:
-                                                          Alignment.center,
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 6,
+                                                            vertical: 2,
+                                                          ),
                                                       decoration: BoxDecoration(
-                                                        color:
-                                                            recent5[i] == 'W'
-                                                            ? fg
-                                                            : trackColor,
+                                                        color: rankBg,
                                                         borderRadius:
                                                             BorderRadius.circular(
                                                               5,
                                                             ),
                                                       ),
                                                       child: Text(
-                                                        recent5[i],
+                                                        rankLabel,
                                                         style: TextStyle(
-                                                          fontSize: 9.5,
+                                                          fontSize: 9,
                                                           fontWeight:
-                                                              FontWeight.w900,
-                                                          color:
-                                                              recent5[i] == 'W'
-                                                              ? cardBg
-                                                              : muted,
-                                                          height: 1.0,
+                                                              FontWeight.w800,
+                                                          color: fg,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 4),
+                                                    Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 6,
+                                                            vertical: 2,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color: goldSoft,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              5,
+                                                            ),
+                                                        border: Border.all(
+                                                          color: quizBorder,
+                                                          width: 0.8,
+                                                        ),
+                                                      ),
+                                                      child: Text(
+                                                        tierLabel,
+                                                        style: TextStyle(
+                                                          fontSize: 9,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          letterSpacing: 0.3,
+                                                          color: goldText,
                                                         ),
                                                       ),
                                                     ),
                                                   ],
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            '올 시즌 총 $totalGames번 직관했어요',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              color: muted,
+                                                ),
+                                              ],
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    RepaintBoundary(
-                                      child: TweenAnimationBuilder<double>(
-                                        tween: Tween<double>(
-                                          begin: 0.0,
-                                          end: rate.clamp(0.0, 1.0),
-                                        ),
-                                        duration: const Duration(
-                                          milliseconds: 850,
-                                        ),
-                                        curve: Curves.easeOutCubic,
-                                        builder: (context, animRatio, _) {
-                                          final animPct = (animRatio * 100)
-                                              .round();
-                                          return SizedBox(
-                                            width: 60,
-                                            height: 60,
-                                            child: CustomPaint(
-                                              painter: _WinRateDonutPainter(
-                                                ratio: animRatio,
-                                                color: teamColor ?? fg,
-                                                trackColor: trackColor,
-                                              ),
-                                              child: Center(
-                                                child: Text(
-                                                  '$animPct%',
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w900,
-                                                    color: fg,
-                                                    fontFeatures: const [
-                                                      FontFeature.tabularFigures(),
+                                            Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text.rich(
+                                                  TextSpan(
+                                                    children: [
+                                                      TextSpan(
+                                                        text: _formatComma(
+                                                          score,
+                                                        ),
+                                                        style: TextStyle(
+                                                          fontSize: 25,
+                                                          fontWeight:
+                                                              FontWeight.w900,
+                                                          letterSpacing: -0.8,
+                                                          height: 1.05,
+                                                          color: fg,
+                                                          fontFeatures: const [
+                                                            FontFeature.tabularFigures(),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      TextSpan(
+                                                        text: ' P',
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: muted,
+                                                        ),
+                                                      ),
                                                     ],
                                                   ),
                                                 ),
+                                                const SizedBox(height: 9),
+                                                ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(99),
+                                                  child: Container(
+                                                    height: 5,
+                                                    width: 90,
+                                                    color: trackColor,
+                                                    alignment:
+                                                        Alignment.centerLeft,
+                                                    child: TweenAnimationBuilder<double>(
+                                                      tween: Tween<double>(
+                                                        begin: 0.0,
+                                                        end: ratio == 0
+                                                            ? 0.06
+                                                            : ratio,
+                                                      ),
+                                                      duration: const Duration(
+                                                        milliseconds: 750,
+                                                      ),
+                                                      curve:
+                                                          Curves.easeOutCubic,
+                                                      builder: (_, v, _) {
+                                                        return FractionallySizedBox(
+                                                          widthFactor: v,
+                                                          child: Container(
+                                                            decoration:
+                                                                BoxDecoration(
+                                                                  color:
+                                                                      goldColor,
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        99,
+                                                                      ),
+                                                                ),
+                                                          ),
+                                                        );
+                                                      },
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 7),
+                                                Text(
+                                                  nextHint,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: muted,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  '이번 시즌도 빛나요',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: muted.withValues(
+                                                      alpha: 0.85,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            Text(
+                                              '퀴즈 도전 →',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w800,
+                                                color: fg,
                                               ),
                                             ),
+                                          ],
+                                        ),
+                                      ),
+                                      // 슬라이드 2: 실시간 TOP 3 랭킹
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          12,
+                                          9,
+                                          12,
+                                          2,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Text(
+                                                  'RANKING',
+                                                  style: TextStyle(
+                                                    fontSize: 9,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: 1.1,
+                                                    color: muted,
+                                                  ),
+                                                ),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 5,
+                                                        vertical: 1.5,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: coralSoft,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          4,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    'TOP 3',
+                                                    style: TextStyle(
+                                                      fontSize: 8.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: coral,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 3),
+                                            if (top3.isEmpty)
+                                              Expanded(
+                                                child: Center(
+                                                  child: Text(
+                                                    '랭킹 불러오는 중...',
+                                                    style: TextStyle(
+                                                      fontSize: 9.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: muted,
+                                                    ),
+                                                  ),
+                                                ),
+                                              )
+                                            else
+                                              Expanded(
+                                                child: Column(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment
+                                                          .spaceEvenly,
+                                                  children: List.generate(top3.length, (
+                                                    i,
+                                                  ) {
+                                                    final u = top3[i];
+                                                    final badgeBg = i == 0
+                                                        ? fg
+                                                        : rankBg;
+                                                    final badgeFg = i == 0
+                                                        ? cardBg
+                                                        : muted;
+                                                    return Row(
+                                                      children: [
+                                                        Container(
+                                                          width: 14,
+                                                          height: 14,
+                                                          alignment:
+                                                              Alignment.center,
+                                                          decoration: BoxDecoration(
+                                                            color: badgeBg,
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  3,
+                                                                ),
+                                                          ),
+                                                          child: Text(
+                                                            '${i + 1}',
+                                                            style: TextStyle(
+                                                              fontSize: 8.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w900,
+                                                              color: badgeFg,
+                                                              height: 1.0,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 5,
+                                                        ),
+                                                        Expanded(
+                                                          child: Text(
+                                                            u.name,
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style: TextStyle(
+                                                              fontSize: 10,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800,
+                                                              color: fg,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 4,
+                                                        ),
+                                                        Text(
+                                                          '${_formatComma(u.score)}P',
+                                                          style: TextStyle(
+                                                            fontSize: 9.5,
+                                                            fontWeight:
+                                                                FontWeight.w900,
+                                                            color: i == 0
+                                                                ? goldText
+                                                                : muted,
+                                                            fontFeatures: const [
+                                                              FontFeature.tabularFigures(),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    );
+                                                  }),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      // 슬라이드 3: 이닝필름 감성 미니 모의고사 시험지 카드
+                                      _buildMockExamMiniSlide(
+                                        isDark: isDark,
+                                        teamName: widget.teamModel.name,
+                                        teamColor: widget.teamModel.color,
+                                        muted: muted,
+                                        fg: fg,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                // 하단 슬라이드 도트 (탭/스와이프 전환)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 5),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: List.generate(3, (i) {
+                                      final isOn = _quizSlidePage == i;
+                                      return GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () {
+                                          _quizSlideController.animateToPage(
+                                            i,
+                                            duration: const Duration(
+                                              milliseconds: 260,
+                                            ),
+                                            curve: Curves.easeOutCubic,
                                           );
                                         },
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 2.5,
+                                            vertical: 2,
+                                          ),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 200,
+                                            ),
+                                            width: isOn ? 14 : 5,
+                                            height: 2.5,
+                                            decoration: BoxDecoration(
+                                              color: isOn ? fg : trackColor,
+                                              borderRadius:
+                                                  BorderRadius.circular(2),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        // 하단 풀와이드: 직관기록 카드 (플랫 도넛 + 최근 5경기 W/L 배지)
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: uid.isEmpty
+              ? const Stream.empty()
+              : FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(uid)
+                    .collection('attendances')
+                    .orderBy('createdAt', descending: false)
+                    .snapshots(),
+          builder: (context, snap) {
+            final docs = snap.data?.docs ?? [];
+            int wins = 0;
+            int losses = 0;
+            int draws = 0;
+            final results = <String>[];
+            for (final doc in docs) {
+              final d = doc.data();
+              final my = int.tryParse(d['myScore']?.toString() ?? '');
+              final opp = int.tryParse(d['opponentScore']?.toString() ?? '');
+              if (my == null || opp == null) continue;
+              if (my > opp) {
+                wins++;
+                results.add('W');
+              } else if (my < opp) {
+                losses++;
+                results.add('L');
+              } else {
+                draws++;
+                results.add('D');
+              }
+            }
+            final totalGames = wins + losses + draws;
+            final decided = wins + losses;
+            final rate = decided > 0 ? wins / decided : 0.0;
+            final winRate = rate * 100.0;
+            final hasAny = totalGames > 0;
+
+            int currentWinStreak = 0;
+            for (int i = results.length - 1; i >= 0; i--) {
+              if (results[i] == 'W') {
+                currentWinStreak++;
+              } else {
+                break;
+              }
+            }
+            final badgeTitle = !hasAny
+                ? '${DateTime.now().year}'
+                : currentWinStreak >= 3
+                ? '$currentWinStreak연승 승요'
+                : (totalGames >= 3 && winRate >= 70)
+                ? '확신의 승리요정'
+                : (totalGames >= 1 && winRate == 100)
+                ? '백전백승 승요'
+                : (totalGames >= 5 && winRate >= 55)
+                ? '승리 수호신'
+                : (totalGames >= 10 && winRate >= 50)
+                ? '출근도장 승요'
+                : winRate >= 50
+                ? '기운 좋은 직관러'
+                : '반등 직관러';
+            final recent5 = results.length > 5
+                ? results.sublist(results.length - 5)
+                : results;
+
+            final coral = isDark
+                ? const Color(0xFFE05A4E)
+                : const Color(0xFFC9473B);
+            final coralSoft = isDark
+                ? const Color(0xFFE05A4E).withValues(alpha: 0.16)
+                : const Color(0xFFFDF2F1);
+            final trackColor = isDark
+                ? const Color(0xFF24324F)
+                : const Color(0xFFE5E9F2);
+            final teamColor = context.watch<TeamProvider>().selectedTeam?.color;
+
+            return GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const IntutionTabBar()),
+              ),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 15,
+                ),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: ruleColor),
+                ),
+                child: !hasAny
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      '직관기록',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.0,
+                                        color: muted,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: trackColor,
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Text(
+                                        badgeTitle,
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          color: fg,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              );
-            }
+                                const SizedBox(height: 6),
+                                Text(
+                                  '아직 직관 기록이 없어요',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.4,
+                                    color: fg,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '첫 직관의 설렘을 티켓북에 담아볼까요?',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: coralSoft,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '+ 기록하기',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: coral,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      '직관기록',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.0,
+                                        color: muted,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: coralSoft,
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Text(
+                                        badgeTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          color: coral,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 7),
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 9,
+                                  runSpacing: 4,
+                                  children: [
+                                    Text(
+                                      draws > 0
+                                          ? '$wins승 $draws무 $losses패'
+                                          : '$wins승 $losses패',
+                                      style: TextStyle(
+                                        fontSize: 21,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -0.6,
+                                        height: 1.1,
+                                        color: fg,
+                                      ),
+                                    ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        for (
+                                          int i = 0;
+                                          i < recent5.length;
+                                          i++
+                                        ) ...[
+                                          if (i > 0) const SizedBox(width: 3),
+                                          Container(
+                                            width: 19,
+                                            height: 19,
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: recent5[i] == 'W'
+                                                  ? fg
+                                                  : trackColor,
+                                              borderRadius:
+                                                  BorderRadius.circular(5),
+                                            ),
+                                            child: Text(
+                                              recent5[i],
+                                              style: TextStyle(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w900,
+                                                color: recent5[i] == 'W'
+                                                    ? cardBg
+                                                    : muted,
+                                                height: 1.0,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '올 시즌 총 $totalGames번 직관했어요',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          RepaintBoundary(
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween<double>(
+                                begin: 0.0,
+                                end: rate.clamp(0.0, 1.0),
+                              ),
+                              duration: const Duration(milliseconds: 850),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, animRatio, _) {
+                                final animPct = (animRatio * 100).round();
+                                return SizedBox(
+                                  width: 60,
+                                  height: 60,
+                                  child: CustomPaint(
+                                    painter: _WinRateDonutPainter(
+                                      ratio: animRatio,
+                                      color: teamColor ?? fg,
+                                      trackColor: trackColor,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        '$animPct%',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w900,
+                                          color: fg,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
 
   Widget _buildOpenVoteSection(Color teamColor) {
     final isDark = context.isDarkMode;
@@ -2273,11 +2285,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                       ),
                     ),
                     const SizedBox(width: 2),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 14,
-                      color: muted,
-                    ),
+                    Icon(Icons.chevron_right_rounded, size: 14, color: muted),
                   ],
                 ),
               ),
@@ -2457,6 +2465,372 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                 );
               }),
             ),
+        ],
+      ),
+    );
+  }
+
+  String _mockTeamDisplay(String raw) {
+    final key = raw.replaceAll(' ', '');
+    switch (key) {
+      case '두산베어스':
+        return '두산 베어스';
+      case 'LG트윈스':
+        return 'LG 트윈스';
+      case '삼성라이온즈':
+        return '삼성 라이온즈';
+      case 'KIA타이거즈':
+        return 'KIA 타이거즈';
+      case '한화이글스':
+        return '한화 이글스';
+      case '롯데자이언츠':
+        return '롯데 자이언츠';
+      case 'SSG랜더스':
+        return 'SSG 랜더스';
+      case 'KT위즈':
+        return 'KT 위즈';
+      case 'NC다이노스':
+        return 'NC 다이노스';
+      case '키움히어로즈':
+        return '키움 히어로즈';
+      case '대한민국':
+        return '대한민국 대표팀';
+      default:
+        return raw.isEmpty ? '두산 베어스' : raw;
+    }
+  }
+
+  Widget _buildMockExamMiniSlide({
+    required bool isDark,
+    required String teamName,
+    required Color teamColor,
+    required Color muted,
+    required Color fg,
+  }) {
+    final displayTeam = _mockTeamDisplay(teamName);
+    final paperBg = isDark ? const Color(0xFF1A2233) : const Color(0xFFFCFCFA);
+    final backBg = isDark ? const Color(0xFF141C2B) : const Color(0xFFF3EFE4);
+    final backBorder = isDark
+        ? const Color(0xFF2B3852)
+        : const Color(0xFFDFD5BC);
+    final rule = isDark ? const Color(0xFF94A3B8) : const Color(0xFF1E2229);
+    final lineMuted = isDark
+        ? const Color(0xFF334155)
+        : const Color(0xFFCBD5E1);
+    final accent = (isDark && teamColor.computeLuminance() < 0.2)
+        ? Colors.white
+        : teamColor;
+
+    Widget qBlock(int filledIdx) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 2.6,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: rule,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 2.5),
+          FractionallySizedBox(
+            widthFactor: 0.68,
+            child: Container(
+              height: 2.2,
+              decoration: BoxDecoration(
+                color: muted,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 3.5),
+          for (int i = 0; i < 3; i++) ...[
+            if (i > 0) const SizedBox(height: 2.5),
+            Row(
+              children: [
+                Container(
+                  width: 5,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i == filledIdx ? accent : Colors.transparent,
+                    border: Border.all(
+                      color: i == filledIdx ? accent : muted,
+                      width: 0.7,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2.5),
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: lineMuted,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 4),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '$displayTeam 영역 모의고사',
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.05,
+                  color: muted,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5.5,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.18 : 0.09),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  '19문항',
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w900,
+                    color: accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Expanded(
+            child: Center(
+              child: SizedBox(
+                width: 136,
+                height: 136,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // 뒤쪽 종이 프레임
+                    Transform.translate(
+                      offset: const Offset(3, 2),
+                      child: Transform.rotate(
+                        angle: 0.078,
+                        child: Container(
+                          width: 126,
+                          height: 128,
+                          decoration: BoxDecoration(
+                            color: backBg,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: backBorder),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // 앞쪽 미니 시험지 카드
+                    Transform.rotate(
+                      angle: -0.052,
+                      child: Container(
+                        width: 128,
+                        height: 130,
+                        padding: const EdgeInsets.fromLTRB(8, 7, 8, 6),
+                        decoration: BoxDecoration(
+                          color: paperBg,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: rule, width: 1.25),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.32 : 0.08,
+                              ),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Stack(
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text.rich(
+                                  TextSpan(
+                                    style: TextStyle(
+                                      fontSize: 5.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: muted,
+                                    ),
+                                    children: const [
+                                      TextSpan(text: '2026학년도 '),
+                                      TextSpan(
+                                        text: 'ilu',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                      ),
+                                      TextSpan(text: ' 야구능력시험'),
+                                    ],
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 1),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.only(
+                                    right: 22,
+                                    bottom: 3.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      bottom: BorderSide(
+                                        color: rule,
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '$displayTeam 영역',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.3,
+                                      color: fg,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 5),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Container(
+                                            padding: const EdgeInsets.only(
+                                              right: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              border: Border(
+                                                right: BorderSide(
+                                                  color: lineMuted,
+                                                  width: 0.7,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [qBlock(1), qBlock(-1)],
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(
+                                              left: 4,
+                                            ),
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [qBlock(2), qBlock(-1)],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Container(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      top: BorderSide(
+                                        color: lineMuted,
+                                        width: 0.7,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '2026 + 응원가',
+                                        style: TextStyle(
+                                          fontSize: 6.2,
+                                          fontWeight: FontWeight.w800,
+                                          color: accent,
+                                        ),
+                                      ),
+                                      Text(
+                                        '풀러가기 →',
+                                        style: TextStyle(
+                                          fontSize: 6.2,
+                                          fontWeight: FontWeight.w900,
+                                          color: accent,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              child: Transform.rotate(
+                                angle: 0.21,
+                                child: Container(
+                                  width: 22,
+                                  height: 22,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF1F2),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFFE11D48),
+                                      width: 1.1,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    '응시\n가능',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 5.5,
+                                      height: 1.05,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFFE11D48),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
