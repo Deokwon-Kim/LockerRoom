@@ -1682,12 +1682,6 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             value: '선수퀴즈',
             tint: const Color(0xFFF5F3FF),
           ),
-          (
-            emoji: '👕',
-            label: '등번호',
-            value: '등번호',
-            tint: const Color(0xFFECFDF5),
-          ),
         ];
 
     showModalBottomSheet(
