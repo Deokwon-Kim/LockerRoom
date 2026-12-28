@@ -184,9 +184,9 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
         return;
       }
       await _audioPlayer.stop();
-      final source = audioPath.startsWith('http')
-          ? UrlSource(audioPath)
-          : AssetSource(audioPath);
+      final source = await QuizRemoteService.instance.resolvePlayableSource(
+        audioPath,
+      );
       await _audioPlayer.play(source);
       if (mounted) setState(() => _playingQuestionIndex = index);
       _audioPlayer.onPlayerComplete.first.then((_) {
@@ -255,6 +255,9 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     final selected = buildTeamOnlyMockExam(
       _selectedTeam,
       extraTeamQuestions: cheerQuestions,
+    );
+    QuizRemoteService.instance.prefetchAudioPaths(
+      selected.map((q) => q.audioPath).whereType<String>(),
     );
 
     setState(() {
@@ -1641,115 +1644,121 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
           ),
         ),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
-            child: Column(
-              children: [
-                RepaintBoundary(
-                  key: _reportCardKey,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: ruleColor, width: 2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 5,
-                          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: constraints.maxWidth - 40,
+                      child: RepaintBoundary(
+                        key: _reportCardKey,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
                           decoration: BoxDecoration(
-                            color: teamColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '$teamTitle 영역',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              color: teamColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '수험생: $nick',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: inkSub,
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        Transform.rotate(
-                          angle: -0.08,
-                          child: Container(
-                            width: 126,
-                            height: 126,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF1F2),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFFE11D48),
-                                width: 3.5,
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: ruleColor, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
                               ),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  eval.grade,
-                                  style: const TextStyle(
-                                    fontSize: 30,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -0.8,
-                                    color: Color(0xFFE11D48),
-                                  ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 4,
                                 ),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  '채점 완료',
+                                decoration: BoxDecoration(
+                                  color: teamColor.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '$teamTitle 영역',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFFE11D48),
+                                    color: teamColor,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          '$score점',
-                          style: const TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            color: inkColor,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '총 ${_questions.length}문항 중 $correct문항 정답',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: inkSub,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                '수험생: $nick',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: inkSub,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Transform.rotate(
+                                angle: -0.08,
+                                child: Container(
+                                  width: 100,
+                                  height: 100,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF1F2),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFFE11D48),
+                                      width: 3,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        eval.grade,
+                                        style: const TextStyle(
+                                          fontSize: 25,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: -0.8,
+                                          color: Color(0xFFE11D48),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 1),
+                                      const Text(
+                                        '채점 완료',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFFE11D48),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                '$score점',
+                                style: const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w900,
+                                  color: inkColor,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '총 ${_questions.length}문항 중 $correct문항 정답',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: inkSub,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
                         if (_isSubmittingRank)
                           const Padding(
                             padding: EdgeInsets.only(bottom: 12),
@@ -1938,10 +1947,13 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 10),
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF7F8FA),
                             borderRadius: BorderRadius.circular(12),
@@ -1951,8 +1963,8 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                             _keepAll(eval.comment),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 13,
-                              height: 1.55,
+                              fontSize: 12.5,
+                              height: 1.45,
                               fontWeight: FontWeight.w600,
                               color: inkColor,
                             ),
@@ -1962,8 +1974,11 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                     ),
                   ),
                 ),
-              ],
-            ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
         Padding(
