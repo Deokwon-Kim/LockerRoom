@@ -145,7 +145,10 @@ class _BottomTabBarState extends State<BottomTabBar> {
           // 기존 홈으로 되돌리려면 HomePage(...) 로 교체
           teamModel:
               teamProvider.selectedTeam ?? teamProvider.getTeam('team')[0],
-          onTabTab: (i) => setState(() => _selectedIndex = i),
+          onTabTab: (i) {
+            _tabProvider.setSelectedIndex(i);
+            setState(() => _selectedIndex = i);
+          },
           selectedTeam:
               teamProvider.selectedTeam ?? teamProvider.getTeam('team')[0],
         ),
@@ -156,6 +159,7 @@ class _BottomTabBarState extends State<BottomTabBar> {
           // UI 상태 충돌을 방지하기 위해 지연 실행
           Future.delayed(Duration(milliseconds: 100), () {
             if (mounted) {
+              _tabProvider.setSelectedIndex(1);
               setState(() {
                 _selectedIndex = 1; // 업로드 후 Feed 탭으로 이동
               });

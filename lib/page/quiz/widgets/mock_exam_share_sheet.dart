@@ -264,7 +264,7 @@ class _MockExamShareSheetState extends State<_MockExamShareSheet> {
       MaterialPageRoute(
         builder: (_) => FeedUploadPage(
           onUploaded: () {
-            tabProvider.setSelectedIndex(1);
+            tabProvider.setSelectedIndex(1, force: true);
             rootNav.popUntil((route) => route.isFirst);
           },
         ),
