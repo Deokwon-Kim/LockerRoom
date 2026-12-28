@@ -21,6 +21,7 @@ import 'package:lockerroom/utils/media_utils.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/network_video_player.dart';
 import 'package:provider/provider.dart';
+import 'package:lockerroom/widgets/ilu_shared_poll_text.dart';
 import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -721,10 +722,12 @@ class _PostWidgetState extends State<PostWidget> {
                 ),
                 const SizedBox(height: 8),
                 // 본문
-                Text(
-                  widget.post.text,
-                  style: TextStyle(color: context.textPrimary),
-                ),
+                if (widget.post.text.trim().isNotEmpty)
+                  IluSharedPollText(
+                    rawText: widget.post.text,
+                    postId: widget.post.id,
+                    stripHashtags: widget.post.hashtags,
+                  ),
                 if (widget.post.hashtags.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   FeedHashtagChips(
