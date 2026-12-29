@@ -4,7 +4,9 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:lockerroom/bottom_tab_bar/intution_tab_bar.dart';
 import 'package:lockerroom/bottom_tab_bar/quiz_tab_bar.dart';
@@ -19,11 +21,14 @@ import 'package:lockerroom/page/intution_record/baseball_memo_book_list_page.dar
 import 'package:lockerroom/page/intution_record/ticket_book_page.dart';
 import 'package:lockerroom/page/intution_record/ticker_camera_scan_page.dart';
 import 'package:lockerroom/page/meetup/meetup_page.dart';
+import 'package:lockerroom/page/quiz/quiz_ranking_page.dart';
+import 'package:lockerroom/page/quiz/quiz_record_page.dart';
 import 'package:lockerroom/page/quiz/team_mock_exam_page.dart';
 import 'package:lockerroom/page/schedule/schedule.dart';
 import 'package:lockerroom/page/splash/ilu_splash_screen.dart';
 import 'package:lockerroom/provider/feed_provider.dart';
 import 'package:lockerroom/provider/four_cut_archive_provider.dart';
+import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:lockerroom/provider/notification_provider.dart';
 import 'package:lockerroom/provider/quiz_ranking_provider.dart';
 import 'package:lockerroom/provider/schdule_Provider.dart';
@@ -72,6 +77,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
   final PageController _quizSlideController = PageController();
   int _quizSlidePage = 0;
   Timer? _quizSlideTimer;
+  String? _dismissedGameDayScanKey;
 
   // inning film 카드 자동 슬라이드 (야구 오브젝트 · 밈 · 시즌 · 기본 7종 혼합 / 빈 슬롯 전용)
   static const List<
@@ -190,6 +196,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
         }
       });
       _checkFeatureAnnouncement();
+      _syncUserAppMetadata();
     });
     _quizSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (_quizSlideController.hasClients) {
@@ -263,6 +270,15 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     await IluAppleMigrationRedeemDialog.maybeShow(context);
   }
 
+  void _openTicketScanner(String entryKey, String entryLabel) {
+    DevAnalyticsService.instance.logUsage(
+      category: 'ticket_scan_entry',
+      key: entryKey,
+      label: entryLabel,
+    );
+    _handleFeatureCtaNavigation('ticket_scan');
+  }
+
   void _handleFeatureCtaNavigation(String target) {
     if (!mounted) return;
     final selectedTeam =
@@ -285,6 +301,87 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
       case 'four_cut':
       case 'inning_film':
         FourCutArchivePage.openEntry(context);
+        break;
+      case 'mock_exam':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const TeamMockExamPage()),
+        );
+        break;
+      case 'mock_exam_korea':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const TeamMockExamPage(initialTeamName: '대한민국'),
+          ),
+        );
+        break;
+      case 'mock_exam_ranking':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const QuizRankingPage(initialTabIndex: 2),
+          ),
+        );
+        break;
+      case 'mock_exam_history':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const QuizRecordPage(initialTabIndex: 1),
+          ),
+        );
+        break;
+      case 'quiz_ranking':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const QuizRankingPage()),
+        );
+        break;
+      case 'quiz_record':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const QuizRecordPage()),
+        );
+        break;
+      case 'four_cut_studio':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const BaseballFourCutStudioPage(),
+          ),
+        );
+        break;
+      case 'ticket_book':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const TicketBookPage()),
+        );
+        break;
+      case 'daily_vote':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => DailyVoteTalkPage(
+              pollId: _pollTopic.pollId,
+              question: _pollQuestion,
+              optA: _pollOptA,
+              optB: _pollOptB,
+              initialCountA: _pollCountA,
+              initialCountB: _pollCountB,
+              initialVotedIdx: _pollVotedIdx,
+            ),
+          ),
+        );
+        break;
+      case 'lounge':
+        widget.onTabTab(1);
+        break;
+      case 'feed_upload':
+        widget.onTabTab(2);
+        break;
+      case 'mypage':
+        widget.onTabTab(4);
         break;
       case 'diary':
         Navigator.push(
@@ -590,6 +687,11 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                   selectedTeam,
                                   teamColor,
                                 ),
+                                // ①-1 경기 당일 티켓 스캔 컨텍스트 배너 (3안)
+                                _buildGameDayTicketScanBanner(
+                                  selectedTeam,
+                                  teamColor,
+                                ),
                                 const SizedBox(height: 13),
 
                                 // ② 하이브리드 벤토 (좌: inning film 톨 카드 / 우: QUIZ · RECORD 스택)
@@ -785,6 +887,137 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
       '',
     );
     return cleaned.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+  }
+
+  Widget _buildGameDayTicketScanBanner(
+    TeamModel selectedTeam,
+    Color teamColor,
+  ) {
+    final scheduleProvider = context.watch<ScheduleProvider>();
+    final now = DateTime.now();
+    final todayKey = '${now.year}-${now.month}-${now.day}_${selectedTeam.symplename}';
+    if (_dismissedGameDayScanKey == todayKey) {
+      return const SizedBox.shrink();
+    }
+
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final hasTodayGame = scheduleProvider.allSchedules.any((g) {
+      final matchesTeam =
+          g.homeTeam.contains(selectedTeam.symplename) ||
+          g.awayTeam.contains(selectedTeam.symplename);
+      if (!matchesTeam) return false;
+      final st = g.status.trim().toUpperCase();
+      if (st == 'PPD' || st == '취소') return false;
+      final dt = g.dateTimeKst;
+      return DateTime(dt.year, dt.month, dt.day) == todayStart;
+    });
+
+    if (!hasTodayGame) return const SizedBox.shrink();
+
+    final isDarkBg = teamColor.computeLuminance() < 0.45;
+    final fgColor = isDarkBg ? Colors.white : const Color(0xFF0F172A);
+    final subColor = isDarkBg
+        ? Colors.white.withValues(alpha: 0.85)
+        : const Color(0xFF334155);
+    final btnBg = isDarkBg ? Colors.white : const Color(0xFF0F172A);
+    final btnFg = isDarkBg ? teamColor : Colors.white;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Material(
+        color: teamColor,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _openTicketScanner('home_gameday_banner', '홈 경기일 배너'),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: fgColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: fgColor.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.document_scanner_rounded,
+                    size: 18,
+                    color: fgColor,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '오늘 직관 다녀오셨나요?',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: fgColor,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        '티켓 한 번 찍고 3초 만에 승요 기록하기',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: subColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: btnBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '스캔하기',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: btnFg,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _dismissedGameDayScanKey = todayKey),
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 15,
+                      color: subColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildSlimScheduleStrip(TeamModel selectedTeam, Color teamColor) {
@@ -1970,7 +2203,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '첫 직관의 설렘을 티켓북에 담아볼까요?',
+                                  '티켓 찍고 3초 만에 첫 기록 남기기',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
@@ -1981,21 +2214,36 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: coralSoft,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '+ 기록하기',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: coral,
+                          GestureDetector(
+                            onTap: () =>
+                                _openTicketScanner('home_card_empty', '홈 카드 (빈 상태)'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: teamColor ?? coral,
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.document_scanner_rounded,
+                                    size: 13.5,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    '티켓 스캔',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -2037,6 +2285,45 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                           fontSize: 9,
                                           fontWeight: FontWeight.w800,
                                           color: coral,
+                                        ),
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    GestureDetector(
+                                      onTap: () => _openTicketScanner(
+                                        'home_card',
+                                        '홈 직관기록 카드',
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: coralSoft,
+                                          borderRadius: BorderRadius.circular(999),
+                                          border: Border.all(
+                                            color: coral.withValues(alpha: 0.25),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.document_scanner_rounded,
+                                              size: 11,
+                                              color: coral,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              '티켓 스캔',
+                                              style: TextStyle(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: coral,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -2477,6 +2764,30 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
         ],
       ),
     );
+  }
+
+  static bool _appMetaSynced = false;
+
+  Future<void> _syncUserAppMetadata() async {
+    if (_appMetaSynced) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) return;
+    _appMetaSynced = true;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final platform = defaultTargetPlatform == TargetPlatform.iOS
+          ? 'ios'
+          : (defaultTargetPlatform == TargetPlatform.android
+                ? 'android'
+                : 'other');
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'platform': platform,
+        'appVersion': info.version,
+        'lastActiveAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {
+      _appMetaSynced = false;
+    }
   }
 
   String _mockTeamDisplay(String raw) {
