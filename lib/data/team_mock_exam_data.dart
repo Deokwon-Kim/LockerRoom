@@ -621,7 +621,7 @@ final List<QuizQuestionModel> kDoosan2026OfficialQuestions = [
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_14',
     category: '모의고사',
-    question: '2026년 시즌을 앞두고 KIA 타이거즈에서 FA로 두산 베어스 유니폼을 입은 국가대표 유격수는?',
+    question: '2026년 시즌을 앞두고 KIA 타이거즈에서 FA로 두산 베어스 유니폼을 입은 유격수는?',
     options: const ['오지환', '박성한', '박찬호', '김주원'],
     correctIndex: 2,
     difficulty: 'medium',

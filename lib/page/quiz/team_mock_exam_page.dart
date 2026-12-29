@@ -232,6 +232,27 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     });
   }
 
+  // 2026시즌에 뛰지 않은(은퇴·해외 진출·퇴출·결별) 선수는 모의고사 응원가 문항에서 제외
+  static const Set<String> _non2026PlayerNames = {
+    '오승환', // 2025시즌 후 은퇴 (삼성)
+    '정훈', // 2025시즌 후 은퇴 (롯데)
+    '송성문', // 2025시즌 후 MLB 진출 (키움)
+    '케이브', // 2025시즌 후 결별 (두산)
+    '에레디아', // 2025시즌 후 결별 (SSG)
+    '카디네스', // 2025시즌 후 결별 (키움)
+    '리베라토', // 2025시즌 후 결별 (한화)
+    '위즈덤', // 2025시즌 후 결별 (KIA)
+  };
+
+  bool _isActive2026PlayerCheer(QuizQuestionModel q) {
+    final answerText =
+        (q.correctIndex >= 0 && q.correctIndex < q.options.length)
+        ? q.options[q.correctIndex]
+        : '';
+    final target = '$answerText ${q.question} ${q.explanation}';
+    return !_non2026PlayerNames.any(target.contains);
+  }
+
   void _buildExam() {
     _audioPlayer.stop();
     _playingQuestionIndex = null;
@@ -241,6 +262,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     ];
     final cheerQuestions = allCheer
         .where((q) => _matchesTeamCheerQuestion(q, _selectedTeam))
+        .where(_isActive2026PlayerCheer)
         .where((q) {
           final text = '${q.question} ${q.explanation}';
           // 단일 구단 모의고사에서는 팀 이름을 묻는 라인업송·안타송·팀 응원가 제외
