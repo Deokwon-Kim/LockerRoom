@@ -76,11 +76,11 @@ class QuizSeasonUtils {
     if (parts.length < 2) return seasonId;
 
     String label = '${parts[0]}년 ${int.tryParse(parts[1]) ?? parts[1]}월';
-    // 월간 1시즌제 전환 이후(2026_11_2 포함)는 전반기/후반기 표기를 붙이지 않음
+    // 월간 1시즌제 전환 이후(2026_12부터)만 전반기/후반기 표기를 생략
     final year = int.tryParse(parts[0]) ?? 0;
     final month = int.tryParse(parts[1]) ?? 0;
     final isMonthlyLabel =
-        year > 2026 || (year == 2026 && month >= 11);
+        year > 2026 || (year == 2026 && month >= 12);
     if (parts.length == 3 && !isMonthlyLabel) {
       label += parts[2] == '1' ? ' 전반기' : ' 후반기';
     }
