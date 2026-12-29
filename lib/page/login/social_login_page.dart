@@ -8,6 +8,7 @@ import 'package:lockerroom/main.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
+import 'package:lockerroom/services/analytics_screen_service.dart';
 
 class SocialLoginPage extends StatefulWidget {
   const SocialLoginPage({super.key});
@@ -31,6 +32,7 @@ class _SocialLoginPageState extends State<SocialLoginPage>
   @override
   void initState() {
     super.initState();
+    AppScreenAnalytics.logScreen('로그인', screenClass: 'SocialLoginPage');
     _introCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -106,7 +108,7 @@ class _SocialLoginPageState extends State<SocialLoginPage>
 
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const AuthWrapper()),
+          MaterialPageRoute(settings: const RouteSettings(name: '인증_래퍼'), builder: (context) => const AuthWrapper()),
           (route) => false,
         );
       }
@@ -164,7 +166,7 @@ class _SocialLoginPageState extends State<SocialLoginPage>
                             child: SlideTransition(
                               position: _subSlide,
                               child: const Text(
-                                '1루부터 시작하는 야구 일상',
+                                '야구팬들의 놀이터',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
@@ -285,6 +287,7 @@ class _SocialLoginPageState extends State<SocialLoginPage>
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '이메일_로그인'),
                                   builder: (context) => const LoginPage(),
                                 ),
                               );

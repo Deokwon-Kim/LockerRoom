@@ -141,6 +141,7 @@ class _HomePageState extends State<HomePage> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '티켓스캔_카메라'),
             builder: (_) => ChangeNotifierProvider(
               create: (ctx) => TicketScanProvider(
                 scheduleProvider: ctx.read<ScheduleProvider>(),
@@ -153,19 +154,20 @@ class _HomePageState extends State<HomePage> {
       case 'intuition_record':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const IntutionTabBar()),
+          MaterialPageRoute(settings: const RouteSettings(name: '직관기록_승률'), builder: (_) => const IntutionTabBar()),
         );
         break;
       case 'meetup':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => MeetupPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '모임_목록'), builder: (_) => MeetupPage()),
         );
         break;
       case 'schedule':
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '경기일정'),
             builder: (_) => SchedulePage(teamModel: selectedTeam),
           ),
         );
@@ -343,6 +345,7 @@ class _HomePageState extends State<HomePage> {
                               onOpenFeed: () => Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '피드_목록'),
                                   builder: (_) => const FeedPage(),
                                 ),
                               ),
@@ -559,7 +562,7 @@ class _HomePageState extends State<HomePage> {
                                 const SizedBox(width: 3),
                                 Flexible(
                                   child: Text(
-                                    '${selectedTeam.stadium} · 오늘도 승리의 함성을!',
+                                    '${selectedTeam.stadium} · 야구팬들의 놀이터',
                                     style: TextStyle(
                                       color: WHITE.withValues(alpha: 0.84),
                                       fontSize: 11.5,
@@ -880,6 +883,7 @@ class _HomePageState extends State<HomePage> {
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
+              settings: const RouteSettings(name: '경기일정'),
               builder: (context) => SchedulePage(teamModel: widget.teamModel),
             ),
           ),
@@ -976,6 +980,7 @@ class _HomePageState extends State<HomePage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '경기일정'),
                             builder: (context) =>
                                 SchedulePage(teamModel: selectedTeam),
                           ),
@@ -1764,7 +1769,7 @@ class _HomePageState extends State<HomePage> {
               onSeeAll: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => MeetupPage()),
+                  MaterialPageRoute(settings: const RouteSettings(name: '모임_목록'), builder: (context) => MeetupPage()),
                 );
               },
             ),
@@ -1841,7 +1846,7 @@ class _HomePageState extends State<HomePage> {
         return GestureDetector(
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => FeedDetailPage(post: post)),
+            MaterialPageRoute(settings: const RouteSettings(name: '피드_상세'), builder: (context) => FeedDetailPage(post: post)),
           ),
           child: Container(
             width: 210,
@@ -2089,6 +2094,7 @@ class _HomePageState extends State<HomePage> {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
+          settings: const RouteSettings(name: '모임_상세'),
           builder: (context) => MeetupDetailPage(meetup: meetup),
         ),
       ),
@@ -2678,6 +2684,7 @@ class _HomePageState extends State<HomePage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '직관기록_전체보기'),
                             builder: (context) => AllUsersIntutionRecordPage(),
                           ),
                         );
@@ -2717,6 +2724,7 @@ class _HomePageState extends State<HomePage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '직관기록_승률'),
                             builder: (context) => const IntutionTabBar(),
                           ),
                         );
@@ -2751,6 +2759,7 @@ class _HomePageState extends State<HomePage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '직관기록_승률'),
                         builder: (context) => const IntutionTabBar(),
                       ),
                     );
@@ -2951,6 +2960,7 @@ class _HomePageState extends State<HomePage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: const RouteSettings(name: '티켓스캔_카메라'),
                               builder: (_) => ChangeNotifierProvider(
                                 create: (ctx) => TicketScanProvider(
                                   scheduleProvider: ctx
@@ -2997,6 +3007,7 @@ class _HomePageState extends State<HomePage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: const RouteSettings(name: '직관기록_등록'),
                               builder: (_) => const IntutionRecordUploadPage(
                                 navigateToListOnSave: true,
                               ),

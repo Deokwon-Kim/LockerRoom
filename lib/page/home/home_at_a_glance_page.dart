@@ -312,6 +312,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '티켓스캔_카메라'),
             builder: (_) => ChangeNotifierProvider(
               create: (ctx) => TicketScanProvider(
                 scheduleProvider: ctx.read<ScheduleProvider>(),
@@ -328,13 +329,14 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
       case 'mock_exam':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const TeamMockExamPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '구단별_모의고사'), builder: (_) => const TeamMockExamPage()),
         );
         break;
       case 'mock_exam_korea':
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '구단별_모의고사'),
             builder: (_) => const TeamMockExamPage(initialTeamName: '대한민국'),
           ),
         );
@@ -343,6 +345,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '퀴즈_랭킹'),
             builder: (_) => const QuizRankingPage(initialTabIndex: 2),
           ),
         );
@@ -351,6 +354,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '퀴즈_기록'),
             builder: (_) => const QuizRecordPage(initialTabIndex: 1),
           ),
         );
@@ -358,19 +362,20 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
       case 'quiz_ranking':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const QuizRankingPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '퀴즈_랭킹'), builder: (_) => const QuizRankingPage()),
         );
         break;
       case 'quiz_record':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const QuizRecordPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '퀴즈_기록'), builder: (_) => const QuizRecordPage()),
         );
         break;
       case 'four_cut_studio':
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '직관기록_야구네컷'),
             builder: (_) => const BaseballFourCutStudioPage(),
           ),
         );
@@ -378,13 +383,14 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
       case 'ticket_book':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const TicketBookPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '직관기록_티켓북'), builder: (_) => const TicketBookPage()),
         );
         break;
       case 'daily_vote':
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '오늘의_투표톡'),
             builder: (_) => DailyVoteTalkPage(
               pollId: _pollTopic.pollId,
               question: _pollQuestion,
@@ -409,13 +415,14 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
       case 'diary':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const BaseballMemoBookListPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '야구메모북_목록'), builder: (_) => const BaseballMemoBookListPage()),
         );
         break;
       case 'photobook':
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '직관기록_티켓북'),
             builder: (_) => const TicketBookPage(initialIsPhotoBook: true),
           ),
         );
@@ -423,25 +430,26 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
       case 'quiz':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const QuizTabBar()),
+          MaterialPageRoute(settings: const RouteSettings(name: '퀴즈_로비'), builder: (_) => const QuizTabBar()),
         );
         break;
       case 'intuition_record':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const IntutionTabBar()),
+          MaterialPageRoute(settings: const RouteSettings(name: '직관기록_승률'), builder: (_) => const IntutionTabBar()),
         );
         break;
       case 'meetup':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => MeetupPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '모임_목록'), builder: (_) => MeetupPage()),
         );
         break;
       case 'schedule':
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '경기일정'),
             builder: (_) => SchedulePage(teamModel: selectedTeam),
           ),
         );
@@ -836,7 +844,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
                                 const SizedBox(width: 2.5),
                                 Expanded(
                                   child: Text(
-                                    '${selectedTeam.stadium} · 오늘도 승리의 함성을!',
+                                    '${selectedTeam.stadium} · 야구팬들의 놀이터',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -1189,6 +1197,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
+          settings: const RouteSettings(name: '경기일정'),
           builder: (_) => SchedulePage(teamModel: selectedTeam),
         ),
       ),
@@ -1600,6 +1609,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '구단별_모의고사'),
                           builder: (_) => _quizSlidePage == 2
                               ? const TeamMockExamPage()
                               : const QuizTabBar(),
@@ -2173,7 +2183,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
             return GestureDetector(
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const IntutionTabBar()),
+                MaterialPageRoute(settings: const RouteSettings(name: '직관기록_승률'), builder: (_) => const IntutionTabBar()),
               ),
               child: Container(
                 width: double.infinity,
@@ -2569,6 +2579,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '오늘의_투표톡'),
                       builder: (_) => DailyVoteTalkPage(
                         pollId: _pollTopic.pollId,
                         question: _pollQuestion,

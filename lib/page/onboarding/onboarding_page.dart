@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/services/analytics_screen_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,6 +44,12 @@ class _OnboardingSlideData {
 class _OnboardingPageState extends State<OnboardingPage> {
   static const List<_OnboardingSlideData> _slides = [
     _OnboardingSlideData(
+      tag: 'WELCOME',
+      title: '야구팬들의 놀이터,\nilu에 오신 걸 환영해요',
+      description: '티켓 스캔부터 이닝필름, 라운지, 모의고사까지\n오늘도 가볍게 들러 함께 즐겨요',
+      imageAsset: 'assets/onboarding/onboarding_0_home.jpg',
+    ),
+    _OnboardingSlideData(
       tag: '직관 기록',
       title: '오늘의 직관,\n예쁘게 소장하기',
       description: '승요 기록부터 시즌 리캡·좌석 시야까지\n나만의 다이어리에 한눈에 담아요',
@@ -72,6 +79,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
   int _currentIndex = 0;
 
   @override
+  void initState() {
+    super.initState();
+    AppScreenAnalytics.logScreen('온보딩', screenClass: 'OnboardingPage');
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
@@ -99,12 +112,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
-    final teamColor = context.watch<TeamProvider>().selectedTeam?.color ??
-        const Color(0xFF131230);
+    final team = context.watch<TeamProvider>().selectedTeam;
+    final teamColor = team?.color ?? const Color(0xFF131230);
     final accent = (isDark && teamColor.computeLuminance() < 0.22)
         ? ACCENT_CORAL
         : teamColor;
-    final accentSoft = accent.withValues(alpha: isDark ? 0.18 : 0.08);
     final bgColor = isDark ? const Color(0xFF0F141D) : const Color(0xFFF9FAFC);
     final cardColor = isDark ? const Color(0xFF181F2C) : WHITE;
     final borderColor = isDark
@@ -137,15 +149,31 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'ilu',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        fontStyle: FontStyle.italic,
-                        letterSpacing: -0.6,
-                        color: accent,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          'ilu',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            fontStyle: FontStyle.italic,
+                            letterSpacing: -0.6,
+                            color: accent,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '야구팬들의 놀이터',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
+                            color: textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                     TextButton(
                       onPressed: _finish,
@@ -187,15 +215,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: accentSoft,
+                              color: accent,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               slide.tag,
-                              style: TextStyle(
-                                fontSize: 12,
+                              style: const TextStyle(
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: accent,
+                                color: WHITE,
+                                letterSpacing: 0.2,
                               ),
                             ),
                           ),

@@ -210,7 +210,7 @@ class _SignupPageState extends State<SignupPage> {
       LiquidGlassToast.show(context, '회원가입 성공! 닉네임: ${userProvider.currentUser?.displayName}', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const TermsGatePage()),
+        MaterialPageRoute(settings: const RouteSettings(name: '약관동의'), builder: (context) => const TermsGatePage()),
       );
     } else {
       LiquidGlassToast.show(context, '회원가입 실패! ${userProvider.errorMessage ?? '알 수 없는 오류'}', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
@@ -269,7 +269,7 @@ class _SignupPageState extends State<SignupPage> {
               ),
               const SizedBox(height: 6),
               const Text(
-                '야구 일상을 시작할 계정을 만들어주세요',
+                '야구팬들의 놀이터, 함께할 계정을 만들어주세요',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
