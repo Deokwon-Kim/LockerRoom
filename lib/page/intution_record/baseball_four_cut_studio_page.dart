@@ -650,6 +650,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     final updated = await Navigator.push<List<FourCutSlotEdit>>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '야구네컷_크롭'),
         fullscreenDialog: true,
         builder: (_) => FourCutCropPage(
           photos: _photos,
@@ -836,6 +837,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     final result = await Navigator.push<List<File?>>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '야구네컷_촬영가이드'),
         builder: (_) => FourCutCameraGuidePage(
           layout: _layout,
           initialPhotos: _photos,
@@ -1436,6 +1438,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '야구네컷_저장뷰'),
             builder: (_) => FourCutArchivePage(highlightItemId: saved.id),
           ),
         );
@@ -1838,6 +1841,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
+                                        settings: const RouteSettings(name: '야구네컷_저장뷰'),
                                         builder: (_) =>
                                             const FourCutArchivePage(),
                                       ),
@@ -4125,6 +4129,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     }
 
     const categories = <({String id, String label})>[
+      (id: 'recommended', label: '추천'),
       (id: 'all', label: '전체'),
       (id: 'basic', label: '기본'),
       (id: 'baseball', label: '야구'),
@@ -4161,7 +4166,21 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                           d != FourCutFrameDesign.washiDiary,
                     )
                     .toList();
-                final filtered = selectedCat == 'all'
+                const recommendedOrder = <FourCutFrameDesign>[
+                  FourCutFrameDesign.againStadium,
+                  FourCutFrameDesign.chatMeme,
+                  FourCutFrameDesign.noWalkMeme,
+                  FourCutFrameDesign.unfairBaseball,
+                  FourCutFrameDesign.openingMeme,
+                  FourCutFrameDesign.viewerHardMeme,
+                  FourCutFrameDesign.lineScore,
+                  FourCutFrameDesign.ticketStub,
+                  FourCutFrameDesign.infieldDiamond,
+                  FourCutFrameDesign.classic,
+                ];
+                final filtered = selectedCat == 'recommended'
+                    ? recommendedOrder
+                    : selectedCat == 'all'
                     ? designs
                     : designs.where((d) => d.category == selectedCat).toList();
 

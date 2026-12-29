@@ -265,7 +265,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     ),
                     onPressed: () => Navigator.pushAndRemoveUntil(
                       context,
-                      MaterialPageRoute(builder: (context) => BottomTabBar()),
+                      MaterialPageRoute(settings: const RouteSettings(name: '홈_메인'), builder: (context) => BottomTabBar()),
                       (route) => false,
                     ),
                   ),
@@ -585,8 +585,6 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     final teamProvider = context.read<TeamProvider>();
     final teamColor = teamProvider.selectedTeam?.color ?? BUTTON;
-    final teamGradEnd =
-        Color.lerp(teamColor, const Color(0xFF1E2C56), 0.45) ?? teamColor;
     final daysLeft = QuizSeasonUtils.getSeasonRemainingDays();
     final dDayText = daysLeft == 0 ? '오늘 마감' : '종료 D-$daysLeft';
 
@@ -610,11 +608,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [teamColor, teamGradEnd],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: teamColor,
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
@@ -810,9 +804,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       child: Container(
                         height: 7,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFD875), Color(0xFFFF8A3D)],
-                          ),
+                          color: const Color(0xFFFFB04D),
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
@@ -871,6 +863,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
           Navigator.push(
             this.context,
             MaterialPageRoute(
+              settings: const RouteSettings(name: '퀴즈_플레이'),
               builder: (context) => QuizPlayPage(
                 category: category,
                 mode: mode,
@@ -890,8 +883,6 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
         MediaQuery.of(context).platformBrightness == Brightness.dark;
     final teamColor =
         context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
-    final teamGradEnd =
-        Color.lerp(teamColor, const Color(0xFF242C5E), 0.45) ?? teamColor;
     final modeLabel = mode == QuizMode.threeOut
         ? '🔥 3아웃 서바이벌'
         : 'CLASSIC 10문제';
@@ -916,11 +907,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                       width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [teamColor, teamGradEnd],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
+                        color: teamColor,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1070,6 +1057,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
+                                          settings: const RouteSettings(name: '퀴즈_플레이'),
                                           builder: (_) => QuizPlayPage(
                                             category: selectedSubCategory,
                                             mode: mode,
@@ -1898,6 +1886,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         Navigator.pop(sheetCtx);
                         Navigator.of(context).push(
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '구단별_모의고사'),
                             builder: (_) => const TeamMockExamPage(),
                           ),
                         );
@@ -1983,6 +1972,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         Navigator.pop(sheetCtx);
                         Navigator.of(context).push(
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '구단별_모의고사'),
                             builder: (_) => const TeamMockExamPage(
                               initialTeamName: '대한민국',
                             ),
@@ -2082,9 +2072,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF131230), Color(0xFF232152)],
-                          ),
+                          color: const Color(0xFF131230),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Column(
@@ -3880,6 +3868,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '퀴즈_플레이'),
                   builder: (context) =>
                       const QuizPlayPage(category: '랜덤', mode: QuizMode.normal),
                 ),

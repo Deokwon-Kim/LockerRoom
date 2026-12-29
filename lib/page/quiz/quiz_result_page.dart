@@ -628,8 +628,6 @@ class _QuizResultPageState extends State<QuizResultPage>
   Widget _buildScoreHero() {
     final teamColor =
         context.read<TeamProvider>().selectedTeam?.color ?? BUTTON;
-    final teamGradEnd =
-        Color.lerp(teamColor, const Color(0xFF242C5E), 0.45) ?? teamColor;
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     final rankProvider = context.watch<QuizRankingProvider>();
     final seasonScore = currentUserId != null
@@ -645,11 +643,7 @@ class _QuizResultPageState extends State<QuizResultPage>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [teamColor, teamGradEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: teamColor,
         borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
@@ -1083,6 +1077,7 @@ class _QuizResultPageState extends State<QuizResultPage>
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '퀴즈_플레이'),
                   builder: (context) => QuizPlayPage(
                     category: widget.result.category,
                     reviewItems: widget.wrongReviewItems,
@@ -1180,7 +1175,7 @@ class _QuizResultPageState extends State<QuizResultPage>
               child: _buildSecondaryButton('홈으로', () {
                 Navigator.pushAndRemoveUntil(
                   context,
-                  MaterialPageRoute(builder: (context) => QuizTabBar()),
+                  MaterialPageRoute(settings: const RouteSettings(name: '퀴즈_로비'), builder: (context) => QuizTabBar()),
                   (route) => false,
                 );
               }),
@@ -1291,6 +1286,7 @@ class _QuizResultPageState extends State<QuizResultPage>
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '퀴즈_플레이'),
         builder: (context) => QuizPlayPage(
           category: widget.result.category,
           mode: widget.result.mode == 'threeOut'
@@ -1366,9 +1362,7 @@ class _QuizResultPageState extends State<QuizResultPage>
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF5C451), Color(0xFFFF8A3D)],
-                  ),
+                  color: const Color(0xFFF5A623),
                   borderRadius: BorderRadius.circular(999),
                   boxShadow: [
                     BoxShadow(
@@ -1655,7 +1649,7 @@ class _QuizResultPageState extends State<QuizResultPage>
       // AuthWrapper를 통해 이동하여 사용자 정보 로드 및 초기화 보장
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => AuthWrapper(initialIndex: 2)),
+        MaterialPageRoute(settings: const RouteSettings(name: '인증_래퍼'), builder: (context) => AuthWrapper(initialIndex: 2)),
         (route) => false, // 모든 이전 라우트 제거
       );
     }
