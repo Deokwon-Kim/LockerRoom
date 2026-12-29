@@ -422,19 +422,35 @@ class _FeatureAnnouncementCreatePageState
     (key: 'cream', label: '크림', color: Color(0xFFF5F1E8)),
     (key: 'burgundy', label: '버건디', color: Color(0xFF5B1B2B)),
     (key: 'slate', label: '슬레이트', color: Color(0xFF1E293B)),
+    (key: 'team', label: '응원팀 컬러', color: Color(0xFF0A2E6E)),
   ];
 
   static const _ctaTargets = <MapEntry<String, String>>[
     MapEntry('', '이동 없음 (확인 버튼)'),
     MapEntry('store_update', '스토어 업데이트로 이동'),
+    // 퀴즈 · 모의고사
+    MapEntry('mock_exam', '구단별 모의고사'),
+    MapEntry('mock_exam_korea', '대한민국 대표팀 모의고사'),
+    MapEntry('mock_exam_ranking', '모의고사 석차표'),
+    MapEntry('mock_exam_history', '나의 모의고사 기록장'),
+    MapEntry('quiz', '야잘알 퀴즈'),
+    MapEntry('quiz_ranking', '퀴즈 랭킹'),
+    MapEntry('quiz_record', '나의 타격 기록'),
+    // 직관 · 기록
     MapEntry('four_cut', 'inning film (네컷)'),
+    MapEntry('four_cut_studio', '야구네컷 스튜디오'),
     MapEntry('diary', '야구 다이어리'),
     MapEntry('photobook', '직관 포토북'),
+    MapEntry('ticket_book', '티켓북'),
     MapEntry('ticket_scan', '스마트 티켓 스캔'),
     MapEntry('intuition_record', '나의 직관기록'),
-    MapEntry('quiz', '야잘알 퀴즈'),
+    // 커뮤니티 · 홈 탭
+    MapEntry('daily_vote', '오늘의 투표 토크'),
+    MapEntry('lounge', '라운지 (피드 탭)'),
+    MapEntry('feed_upload', '게시글 작성 (업로드 탭)'),
     MapEntry('meetup', '직관 모임'),
     MapEntry('schedule', '경기 일정'),
+    MapEntry('mypage', '마이페이지 탭'),
   ];
 
   @override
@@ -486,7 +502,9 @@ class _FeatureAnnouncementCreatePageState
 
     if (!isUpdateOnlyNotice && !isOverlayNotice) {
       for (final f in _features) {
-        if (f.media.isEmpty) {
+        final isBuiltInPreview =
+            f.ctaTarget == 'mock_exam' || f.ctaTarget == 'mock_exam_korea';
+        if (f.media.isEmpty && !isBuiltInPreview) {
           LiquidGlassToast.show(context, '각 기능에 사진/동영상을 추가하거나, 오버레이 팝업 또는 업데이트 전용 공지를 선택해 주세요.');
           return;
         }
@@ -983,17 +1001,66 @@ class _FeatureAnnouncementCreatePageState
                           ),
                         ),
                         if (_features.length > 1)
-                          IconButton(
-                            onPressed: () {
-                              setState(() {
-                                final removed = _features.removeAt(idx);
-                                removed.dispose();
-                              });
-                            },
-                            icon: const Icon(
-                              Icons.delete_outline,
-                              color: Colors.redAccent,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: '위로 이동',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: idx > 0
+                                    ? () {
+                                        setState(() {
+                                          final item = _features.removeAt(idx);
+                                          _features.insert(idx - 1, item);
+                                        });
+                                      }
+                                    : null,
+                                icon: Icon(
+                                  Icons.arrow_upward_rounded,
+                                  size: 20,
+                                  color: idx > 0
+                                      ? context.textPrimary
+                                      : context.textMuted.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: '아래로 이동',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: idx < _features.length - 1
+                                    ? () {
+                                        setState(() {
+                                          final item = _features.removeAt(idx);
+                                          _features.insert(idx + 1, item);
+                                        });
+                                      }
+                                    : null,
+                                icon: Icon(
+                                  Icons.arrow_downward_rounded,
+                                  size: 20,
+                                  color: idx < _features.length - 1
+                                      ? context.textPrimary
+                                      : context.textMuted.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: '기능 삭제',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  setState(() {
+                                    final removed = _features.removeAt(idx);
+                                    removed.dispose();
+                                  });
+                                },
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.redAccent,
+                                ),
+                              ),
+                            ],
                           ),
                       ],
                     ),
