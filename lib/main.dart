@@ -354,9 +354,32 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
-class AuthWrapper extends StatelessWidget {
+class AuthWrapper extends StatefulWidget {
   final int initialIndex;
   const AuthWrapper({super.key, this.initialIndex = 0});
+
+  @override
+  State<AuthWrapper> createState() => _AuthWrapperState();
+}
+
+class _AuthWrapperState extends State<AuthWrapper> {
+  String? _initializedUid;
+
+  void _initSessionOnce(String uid) {
+    if (_initializedUid == uid) return;
+    _initializedUid = uid;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Provider.of<UserProvider>(context, listen: false).loadNickname();
+      Provider.of<NotificationProvider>(context, listen: false).listen(uid);
+      Provider.of<BlockProvider>(context, listen: false).listen(uid);
+      NotificationService().updateFcmToken();
+      FirebaseAnalytics.instance.setUserId(id: uid);
+      final badgeProvider = Provider.of<BadgeProvider>(context, listen: false);
+      badgeProvider.fetchMyBadges(uid);
+      _checkandGrantRetroactiveBadges(uid, badgeProvider);
+    });
+  }
 
   Future<void> _checkandGrantRetroactiveBadges(
     String uid,
@@ -379,67 +402,13 @@ class AuthWrapper extends StatelessWidget {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (BuildContext context, AsyncSnapshot<User?> snapshot) {
-        if (snapshot.hasData) {
-          // print('AuthWrapper - Current User: ${snapshot.data?.uid}');
-          //사용자 정보를 UserProvider에 로드
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            Provider.of<UserProvider>(context, listen: false).loadNickname();
-            // 로그인 후 알림 구독 시작
-            final uid = FirebaseAuth.instance.currentUser?.uid;
-            if (uid != null) {
-              Provider.of<NotificationProvider>(
-                context,
-                listen: false,
-              ).listen(uid);
-              // 차단 목록 구독 시작
-              Provider.of<BlockProvider>(context, listen: false).listen(uid);
-
-              // FCM 토큰 업데이트 (로그인 시점)
-              NotificationService().updateFcmToken();
-
-              // 애널리틱스 유저 ID 설정
-              FirebaseAnalytics.instance.setUserId(id: uid);
-
-              // 뱃지 정보 로드
-              final badgeProvider = Provider.of<BadgeProvider>(
-                context,
-                listen: false,
-              );
-              badgeProvider.fetchMyBadges(uid);
-
-              // 소급 뱃지 지급 (한번만 실행)
-              _checkandGrantRetroactiveBadges(uid, badgeProvider);
-            }
-          });
-        }
-
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const IluSplashView(animated: false);
         } else if (snapshot.hasError) {
           return const Center(child: Text('에러가 발생하였습니다.'));
         } else if (snapshot.hasData) {
-          // print('AuthWrapper - Current User: ${snapshot.data?.uid}');
-          //사용자 정보를 UserProvider에 로드
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            Provider.of<UserProvider>(context, listen: false).loadNickname();
-            // 로그인 후 알림 구독 시작
-            final uid = FirebaseAuth.instance.currentUser?.uid;
-            if (uid != null) {
-              Provider.of<NotificationProvider>(
-                context,
-                listen: false,
-              ).listen(uid);
-              // 차단 목록 구독 시작
-              Provider.of<BlockProvider>(context, listen: false).listen(uid);
-
-              // FCM 토큰 업데이트 (로그인 시점)
-              NotificationService().updateFcmToken();
-
-              // 애널리틱스 유저 ID 설정
-              FirebaseAnalytics.instance.setUserId(id: uid);
-            }
-          });
           final user = snapshot.data!;
+          _initSessionOnce(user.uid);
           return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
                 .collection('users')
@@ -516,7 +485,7 @@ class AuthWrapper extends StatelessWidget {
                   }
                 });
 
-                return _OnboardingGate(initialIndex: initialIndex);
+                return _OnboardingGate(initialIndex: widget.initialIndex);
               } else {
                 final route = ModalRoute.of(context);
                 final isCurrentRoute = route?.isCurrent ?? false;

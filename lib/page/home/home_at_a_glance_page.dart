@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -72,7 +71,8 @@ class HomeAtAGlancePage extends StatefulWidget {
   State<HomeAtAGlancePage> createState() => _HomeAtAGlancePageState();
 }
 
-class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
+class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
+    with WidgetsBindingObserver {
   final _routineService = DailyRoutineService.instance;
   final PageController _quizSlideController = PageController();
   int _quizSlidePage = 0;
@@ -92,6 +92,38 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
   >
   _filmSlides = [
     (
+      badge: 'MEME',
+      badgeColor: Color(0xFF1D4ED8),
+      bgColor: Color(0xFF1F2B44),
+      angle: -0.09,
+      asset: null,
+      design: FourCutFrameDesign.againStadium,
+    ),
+    (
+      badge: 'MEME',
+      badgeColor: Color(0xFFDC2626),
+      bgColor: Color(0xFF3A1D24),
+      angle: -0.11,
+      asset: null,
+      design: FourCutFrameDesign.noWalkMeme,
+    ),
+    (
+      badge: 'MEME',
+      badgeColor: Color(0xFFEF4444),
+      bgColor: Color(0xFF18181B),
+      angle: -0.08,
+      asset: null,
+      design: FourCutFrameDesign.unfairBaseball,
+    ),
+    (
+      badge: 'MEME',
+      badgeColor: Color(0xFF1D7DF2),
+      bgColor: Color(0xFF162C4E),
+      angle: -0.1,
+      asset: null,
+      design: FourCutFrameDesign.chatMeme,
+    ),
+    (
       badge: 'BASEBALL',
       badgeColor: Color(0xFF2F7D57),
       bgColor: Color(0xFF173A2B),
@@ -100,44 +132,12 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
       design: FourCutFrameDesign.lineScore,
     ),
     (
-      badge: 'MEME',
-      badgeColor: Color(0xFFD97706),
-      bgColor: Color(0xFF1F2433),
-      angle: -0.12,
-      asset: null,
-      design: FourCutFrameDesign.seungyo,
-    ),
-    (
       badge: 'GROUND',
       badgeColor: Color(0xFF3F6B52),
       bgColor: Color(0xFF2B3F33),
       angle: -0.08,
       asset: null,
       design: FourCutFrameDesign.infieldDiamond,
-    ),
-    (
-      badge: 'MEME',
-      badgeColor: Color(0xFFBE185D),
-      bgColor: Color(0xFF3A2431),
-      angle: -0.11,
-      asset: null,
-      design: FourCutFrameDesign.yaalmot,
-    ),
-    (
-      badge: 'SEASON',
-      badgeColor: Color(0xFFC9473B),
-      bgColor: Color(0xFF163029),
-      angle: -0.12,
-      asset: 'assets/notice_frames/01_christmas_tree.png',
-      design: FourCutFrameDesign.christmas,
-    ),
-    (
-      badge: 'WINTER',
-      badgeColor: Color(0xFF475569),
-      bgColor: Color(0xFF2E4052),
-      angle: -0.09,
-      asset: 'assets/notice_frames/09_winter_forest.png',
-      design: FourCutFrameDesign.winterForestPhoto,
     ),
     (
       badge: 'CLASSIC',
@@ -170,9 +170,47 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
       .collection('daily_polls')
       .doc(_pollTopic.pollId);
 
+  void _startSlideTimers() {
+    _quizSlideTimer?.cancel();
+    _filmSlideTimer?.cancel();
+    _quizSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_quizSlideController.hasClients) {
+        final next = (_quizSlidePage + 1) % 3;
+        _quizSlideController.animateToPage(
+          next,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+    _filmSlideTimer = Timer.periodic(const Duration(milliseconds: 3800), (_) {
+      if (!mounted) return;
+      setState(() {
+        _filmSlideIndex = (_filmSlideIndex + 1) % _filmSlides.length;
+      });
+    });
+  }
+
+  void _stopSlideTimers() {
+    _quizSlideTimer?.cancel();
+    _quizSlideTimer = null;
+    _filmSlideTimer?.cancel();
+    _filmSlideTimer = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startSlideTimers();
+    } else {
+      _stopSlideTimers();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _routineService.ensureLoaded();
     _loadInlinePoll();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -198,22 +236,7 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
       _checkFeatureAnnouncement();
       _syncUserAppMetadata();
     });
-    _quizSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (_quizSlideController.hasClients) {
-        final next = (_quizSlidePage + 1) % 3;
-        _quizSlideController.animateToPage(
-          next,
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeInOut,
-        );
-      }
-    });
-    _filmSlideTimer = Timer.periodic(const Duration(milliseconds: 3800), (_) {
-      if (!mounted) return;
-      setState(() {
-        _filmSlideIndex = (_filmSlideIndex + 1) % _filmSlides.length;
-      });
-    });
+    _startSlideTimers();
   }
 
   @override
@@ -232,8 +255,8 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
 
   @override
   void dispose() {
-    _quizSlideTimer?.cancel();
-    _filmSlideTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _stopSlideTimers();
     _quizSlideController.dispose();
     super.dispose();
   }
@@ -2123,6 +2146,18 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
             final recent5 = results.length > 5
                 ? results.sublist(results.length - 5)
                 : results;
+            final latestDoc = docs.isNotEmpty ? docs.last.data() : null;
+            final latestStadium =
+                (latestDoc?['stadium']?.toString() ?? '').trim();
+            final latestSeat = (latestDoc?['seat']?.toString() ??
+                    latestDoc?['seatBlock']?.toString() ??
+                    '')
+                .trim();
+            final latestSpot = latestStadium.isEmpty
+                ? '올 시즌 $totalGames번 직관'
+                : (latestSeat.isNotEmpty
+                      ? '$latestStadium $latestSeat'
+                      : latestStadium);
 
             final coral = isDark
                 ? const Color(0xFFE05A4E)
@@ -2249,104 +2284,105 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                           ),
                         ],
                       )
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      '직관기록',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.0,
-                                        color: muted,
-                                      ),
+                          Row(
+                            children: [
+                              Text(
+                                '직관기록',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                  color: muted,
+                                ),
+                              ),
+                              const SizedBox(width: 7),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: coralSoft,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  decided > 0
+                                      ? '승률 ${winRate.round()}%'
+                                      : badgeTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: coral,
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              GestureDetector(
+                                onTap: () => _openTicketScanner(
+                                  'home_card',
+                                  '홈 직관기록 카드',
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: coralSoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: coral.withValues(alpha: 0.25),
                                     ),
-                                    const SizedBox(width: 7),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.document_scanner_rounded,
+                                        size: 12,
+                                        color: coral,
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: coralSoft,
-                                        borderRadius: BorderRadius.circular(5),
-                                      ),
-                                      child: Text(
-                                        badgeTitle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '티켓 스캔',
                                         style: TextStyle(
-                                          fontSize: 9,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.w800,
                                           color: coral,
                                         ),
                                       ),
-                                    ),
-                                    const Spacer(),
-                                    GestureDetector(
-                                      onTap: () => _openTicketScanner(
-                                        'home_card',
-                                        '홈 직관기록 카드',
-                                      ),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 3.5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: coralSoft,
-                                          borderRadius: BorderRadius.circular(999),
-                                          border: Border.all(
-                                            color: coral.withValues(alpha: 0.25),
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.document_scanner_rounded,
-                                              size: 11,
-                                              color: coral,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              '티켓 스캔',
-                                              style: TextStyle(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w800,
-                                                color: coral,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 7),
-                                Wrap(
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: 9,
-                                  runSpacing: 4,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       draws > 0
                                           ? '$wins승 $draws무 $losses패'
                                           : '$wins승 $losses패',
                                       style: TextStyle(
-                                        fontSize: 21,
+                                        fontSize: 22,
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: -0.6,
                                         height: 1.1,
                                         color: fg,
                                       ),
                                     ),
+                                    const SizedBox(height: 8),
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
@@ -2355,22 +2391,22 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                           i < recent5.length;
                                           i++
                                         ) ...[
-                                          if (i > 0) const SizedBox(width: 3),
+                                          if (i > 0) const SizedBox(width: 4),
                                           Container(
-                                            width: 19,
-                                            height: 19,
+                                            width: 21,
+                                            height: 21,
                                             alignment: Alignment.center,
                                             decoration: BoxDecoration(
                                               color: recent5[i] == 'W'
                                                   ? fg
                                                   : trackColor,
                                               borderRadius:
-                                                  BorderRadius.circular(5),
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: Text(
                                               recent5[i],
                                               style: TextStyle(
-                                                fontSize: 9.5,
+                                                fontSize: 10,
                                                 fontWeight: FontWeight.w900,
                                                 color: recent5[i] == 'W'
                                                     ? cardBg
@@ -2384,57 +2420,39 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  '올 시즌 총 $totalGames번 직관했어요',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          RepaintBoundary(
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween<double>(
-                                begin: 0.0,
-                                end: rate.clamp(0.0, 1.0),
                               ),
-                              duration: const Duration(milliseconds: 850),
-                              curve: Curves.easeOutCubic,
-                              builder: (context, animRatio, _) {
-                                final animPct = (animRatio * 100).round();
-                                return SizedBox(
-                                  width: 60,
-                                  height: 60,
-                                  child: CustomPaint(
-                                    painter: _WinRateDonutPainter(
-                                      ratio: animRatio,
-                                      color: teamColor ?? fg,
-                                      trackColor: trackColor,
+                              const SizedBox(width: 12),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '최근 직관',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: muted,
                                     ),
-                                    child: Center(
-                                      child: Text(
-                                        '$animPct%',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w900,
-                                          color: fg,
-                                          fontFeatures: const [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 150,
+                                    ),
+                                    child: Text(
+                                      latestSpot,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: fg,
                                       ),
                                     ),
                                   ),
-                                );
-                              },
-                            ),
+                                ],
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -3165,51 +3183,6 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage> {
     }
     return buf.toString();
   }
-}
-
-class _WinRateDonutPainter extends CustomPainter {
-  final double ratio;
-  final Color color;
-  final Color trackColor;
-
-  const _WinRateDonutPainter({
-    required this.ratio,
-    required this.color,
-    required this.trackColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width - 6) / 2;
-
-    final trackPaint = Paint()
-      ..color = trackColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.5
-      ..strokeCap = StrokeCap.round;
-
-    final arcPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.5
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawCircle(center, radius, trackPaint);
-    if (ratio > 0) {
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        -math.pi / 2,
-        2 * math.pi * ratio.clamp(0.0, 1.0),
-        false,
-        arcPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _WinRateDonutPainter oldDelegate) =>
-      oldDelegate.ratio != ratio || oldDelegate.color != color;
 }
 
 /// 홈 섹션 스태거드 진입 애니메이션 (저사양/접근성 설정 존중)

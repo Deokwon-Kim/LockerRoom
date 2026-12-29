@@ -305,14 +305,28 @@ class _RollingNewsCard extends StatefulWidget {
   State<_RollingNewsCard> createState() => _RollingNewsCardState();
 }
 
-class _RollingNewsCardState extends State<_RollingNewsCard> {
+class _RollingNewsCardState extends State<_RollingNewsCard>
+    with WidgetsBindingObserver {
   Timer? _timer;
   int _currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _startTimer();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_timer == null || !_timer!.isActive) {
+        _startTimer();
+      }
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
   }
 
   @override
@@ -337,6 +351,7 @@ class _RollingNewsCardState extends State<_RollingNewsCard> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
   }

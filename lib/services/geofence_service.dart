@@ -110,11 +110,11 @@ class StadiumGeofenceManager {
           playSound: false,
         ),
         foregroundTaskOptions: const ForegroundTaskOptions(
-          interval: 5000,
+          interval: 600000, // 10분 (배터리 최적화: 기존 5초 -> 10분)
           isOnceEvent: false,
-          autoRunOnBoot: true,
-          allowWakeLock: true,
-          allowWifiLock: true,
+          autoRunOnBoot: false,
+          allowWakeLock: false,
+          allowWifiLock: false,
         ),
       );
 
