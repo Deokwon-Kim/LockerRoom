@@ -217,50 +217,102 @@ class _MockExamRankingTabState extends State<MockExamRankingTab> {
                           )
                         : ListView.builder(
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                            itemCount: data.entries.length + 2,
+                            itemCount: data.entries.length + 1,
                             itemBuilder: (context, idx) {
                               if (idx == 0) {
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 10),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        '${_teamDisplayTitle(_selectedTeam)} 영역 석차',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w900,
-                                          color: ink,
-                                        ),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            '${_teamDisplayTitle(_selectedTeam)} 영역 석차',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w900,
+                                              color: ink,
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: data.totalCount < 10
+                                                  ? const Color(0xFFFCF0D0)
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              border: data.totalCount < 10
+                                                  ? Border.all(
+                                                      color: const Color(
+                                                        0xFFEAD59E,
+                                                      ),
+                                                    )
+                                                  : null,
+                                            ),
+                                            child: Text(
+                                              data.totalCount < 10
+                                                  ? '초대 수석 경쟁 중'
+                                                  : '총 ${data.totalCount}명 응시',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w800,
+                                                color: data.totalCount < 10
+                                                    ? const Color(0xFF9A6B13)
+                                                    : muted,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      Text(
-                                        '총 ${data.totalCount}명 응시',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: muted,
+                                      const SizedBox(height: 8),
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 11,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: surface,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(color: rule),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '최고 점수 기준 · 동점 시 짧은 풀이 시간 → 먼저 달성 순',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: ink,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '2026년 연간 누적 · 월간 시즌제 미적용 (리셋 없음)',
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: muted,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],
                                   ),
                                 );
                               }
-                              if (idx == data.entries.length + 1) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(top: 10),
-                                  child: Text(
-                                    '정렬: 최고 점수 → 짧은 풀이 시간 → 선착순',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: muted,
-                                    ),
-                                  ),
-                                );
-                              }
-
                               final e = data.entries[idx - 1];
                               final isMe = uid != null && e.uid == uid;
                               final isFirst = e.rank == 1;

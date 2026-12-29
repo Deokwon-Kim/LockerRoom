@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -10,6 +11,7 @@ import 'package:lockerroom/page/feed/feed_upload_page.dart';
 import 'package:lockerroom/provider/tab_provider.dart';
 import 'package:lockerroom/provider/upload_provider.dart';
 import 'package:lockerroom/service/mock_exam_ranking_service.dart';
+import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -256,6 +258,19 @@ class _MockExamShareSheetState extends State<_MockExamShareSheet> {
     final uploadProvider = context.read<UploadProvider>();
     final tabProvider = context.read<TabProvider>();
     final rootNav = Navigator.of(context, rootNavigator: true);
+    FirebaseAnalytics.instance.logEvent(
+      name: 'mock_exam_share',
+      parameters: {
+        'channel': 'lounge',
+        'team': widget.teamName,
+        'grade': widget.grade,
+      },
+    );
+    DevAnalyticsService.instance.logUsage(
+      category: 'mock_exam_share',
+      key: 'lounge',
+      label: '라운지 공유',
+    );
     Navigator.of(context).pop(); // 바텀시트 닫기
 
     uploadProvider.setImages([file]);
@@ -292,6 +307,19 @@ class _MockExamShareSheetState extends State<_MockExamShareSheet> {
     final origin = box != null
         ? box.localToGlobal(Offset.zero) & box.size
         : const Rect.fromLTWH(0, 0, 100, 100);
+    FirebaseAnalytics.instance.logEvent(
+      name: 'mock_exam_share',
+      parameters: {
+        'channel': 'external',
+        'team': widget.teamName,
+        'grade': widget.grade,
+      },
+    );
+    DevAnalyticsService.instance.logUsage(
+      category: 'mock_exam_share',
+      key: 'external',
+      label: '이미지 저장/외부 공유',
+    );
     await Share.shareXFiles(
       [XFile(file.path, mimeType: 'image/png')],
       text: _shareText,
@@ -650,7 +678,7 @@ class _MockExamShareSheetState extends State<_MockExamShareSheet> {
                                   ),
                                 ),
                                 Text(
-                                  '2026 구단별 모의고사',
+                                  '야구 덕질 앱 ilu에서 내 등급 확인하기',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,

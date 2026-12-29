@@ -98,6 +98,30 @@ void main() {
         final cheerCount = exam.where((q) => q.quizId.startsWith('fake_cheer_')).length;
         expect(cheerCount, 3, reason: '$team 응원가는 정확히 3문항 섞여야 합니다.');
 
+        final written = exam.where((q) => !q.quizId.startsWith('fake_cheer_')).toList();
+        expect(
+          written.where((q) => q.difficulty == 'easy').length,
+          7,
+          reason: '$team 필기 하 난이도는 7문항이어야 합니다.',
+        );
+        expect(
+          written.where((q) => q.difficulty == 'medium').length,
+          6,
+          reason: '$team 필기 중 난이도는 6문항이어야 합니다.',
+        );
+        expect(
+          written.where((q) => q.difficulty == 'hard').length,
+          3,
+          reason: '$team 필기 상 난이도는 3문항이어야 합니다.',
+        );
+
+        final totalPoints = exam.fold<int>(0, (sum, q) => sum + mockExamQuestionPoints(q));
+        expect(
+          totalPoints,
+          kMockExamMaxRawScore,
+          reason: '$team 시험지 총점은 50점 만점이어야 합니다.',
+        );
+
         // 보기 셔플 이후에도 정답 텍스트가 원본과 일치하는지 검증
         for (final q in exam) {
           final original = officialById[q.quizId];

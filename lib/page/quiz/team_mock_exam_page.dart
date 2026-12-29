@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/data/jersey_number_data.dart';
@@ -14,6 +15,7 @@ import 'package:lockerroom/page/quiz/widgets/mock_exam_share_sheet.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/service/mock_exam_ranking_service.dart';
+import 'package:lockerroom/services/dev_analytics_service.dart';
 import 'package:lockerroom/services/quiz_remote_service.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:provider/provider.dart';
@@ -289,15 +291,47 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     }
     final elapsed = DateTime.now().difference(_examStartTime).inMilliseconds;
     final correct = _countCorrect();
-    final score = _questions.isEmpty
-        ? 0
-        : ((correct / _questions.length) * 100).round();
+    final score = _calcScaledScore();
     final eval = _evaluate(score);
     setState(() {
       _lastElapsedMs = elapsed < 1000 ? 1000 : elapsed;
       _showReport = true;
       _showGradeOnly = true;
     });
+    FirebaseAnalytics.instance.logEvent(
+      name: 'mock_exam_complete',
+      parameters: {
+        'team': _selectedTeam,
+        'grade': eval.grade,
+        'score': score,
+      },
+    );
+    final teamLabel = _teamDisplayTitle(_selectedTeam);
+    DevAnalyticsService.instance.logUsage(
+      category: 'quiz_mode',
+      key: 'mock_exam',
+      label: '구단별 모의고사',
+    );
+    DevAnalyticsService.instance.logUsage(
+      category: 'quiz_category',
+      key: '모의고사',
+      label: '모의고사',
+    );
+    DevAnalyticsService.instance.logUsage(
+      category: 'quiz_team',
+      key: _selectedTeam,
+      label: teamLabel,
+    );
+    DevAnalyticsService.instance.logUsage(
+      category: 'mock_exam_team',
+      key: _selectedTeam,
+      label: teamLabel,
+    );
+    DevAnalyticsService.instance.logUsage(
+      category: 'mock_exam_grade',
+      key: eval.grade,
+      label: eval.grade,
+    );
     _submitRanking(
       score: score,
       correct: correct,
@@ -636,6 +670,31 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
       if (_picks[i] == _questions[i].correctIndex) count++;
     }
     return count;
+  }
+
+  int _calcRawScore() {
+    var sum = 0;
+    for (var i = 0; i < _questions.length; i++) {
+      if (_picks[i] == _questions[i].correctIndex) {
+        sum += mockExamQuestionPoints(_questions[i]);
+      }
+    }
+    return sum;
+  }
+
+  int _calcMaxRawScore() {
+    var sum = 0;
+    for (final q in _questions) {
+      sum += mockExamQuestionPoints(q);
+    }
+    return sum;
+  }
+
+  /// 50점 만점 원점수를 100점 스케일로 환산 (기존 랭킹 · 등급 컷 호환)
+  int _calcScaledScore() {
+    final maxRaw = _calcMaxRawScore();
+    if (maxRaw <= 0) return 0;
+    return ((_calcRawScore() / maxRaw) * 100).round();
   }
 
   ({String grade, String comment}) _evaluate(int score) {
@@ -1020,8 +1079,8 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                                 numText: '3',
                                 boldText: '최고 점수',
                                 restText: _selectedTeam == '대한민국'
-                                    ? '(동점 시 최단 시간) 기준으로\n대한민국 대표팀 영역 석차에 자동 반영돼요.'
-                                    : '(동점 시 최단 시간) 기준으로\n우리 팀 영역 석차에 자동 반영돼요.',
+                                    ? '(동점 시 최단 시간) 기준으로\n대한민국 대표팀 영역 석차에 자동 반영돼요.\n(2026년 연간 누적 · 월간 시즌제 미적용)'
+                                    : '(동점 시 최단 시간) 기준으로\n우리 팀 영역 석차에 자동 반영돼요.\n(2026년 연간 누적 · 월간 시즌제 미적용)',
                               ),
                             ],
                           ),
@@ -1190,7 +1249,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '내 응원팀 전용 · 총 ${_questions.length}문항',
+                  '내 응원팀 전용 · 총 ${_questions.length}문항 · ${_calcMaxRawScore()}점 만점',
                   style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
@@ -1439,13 +1498,27 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          Text(
-            _keepAll('${qi + 1}. ${q.question.replaceAll('\n', ' ')}'),
-            style: const TextStyle(
-              fontSize: 11.8,
-              height: 1.4,
-              fontWeight: FontWeight.w800,
-              color: inkColor,
+          Text.rich(
+            TextSpan(
+              style: const TextStyle(
+                fontSize: 11.8,
+                height: 1.4,
+                fontWeight: FontWeight.w800,
+                color: inkColor,
+              ),
+              children: [
+                TextSpan(
+                  text: _keepAll('${qi + 1}. ${q.question.replaceAll('\n', ' ')} '),
+                ),
+                TextSpan(
+                  text: '[${mockExamQuestionPoints(q)}점]',
+                  style: const TextStyle(
+                    fontSize: 10.8,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF475569),
+                  ),
+                ),
+              ],
             ),
           ),
           if (isJersey) ...[
@@ -1601,9 +1674,9 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     const inkSub = _inkSub;
     const ruleColor = _ruleColor;
     final correct = _countCorrect();
-    final score = (_questions.isEmpty)
-        ? 0
-        : ((correct / _questions.length) * 100).round();
+    final rawScore = _calcRawScore();
+    final maxRawScore = _calcMaxRawScore();
+    final score = _calcScaledScore();
     final eval = _evaluate(score);
     final nick = context.read<UserProvider>().nickname ?? 'ilu 직관러';
 
@@ -1787,7 +1860,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '총 ${_questions.length}문항 중 $correct문항 정답',
+                                '원점수 $rawScore / $maxRawScore점 · $correct/${_questions.length}문항 정답',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
@@ -1880,7 +1953,11 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        '${_submitResult!.rank}위 / ${_submitResult!.totalCount}',
+                                        _submitResult!.totalCount < 10
+                                            ? (_submitResult!.rank == 1
+                                                  ? '초대 수석!'
+                                                  : '${_submitResult!.rank}위')
+                                            : '${_submitResult!.rank}위 / ${_submitResult!.totalCount}',
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w900,
@@ -2154,9 +2231,9 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     const inkSub = _inkSub;
     const ruleColor = _ruleColor;
     final correct = _countCorrect();
-    final score = (_questions.isEmpty)
-        ? 0
-        : ((correct / _questions.length) * 100).round();
+    final rawScore = _calcRawScore();
+    final maxRawScore = _calcMaxRawScore();
+    final score = _calcScaledScore();
     final eval = _evaluate(score);
     final nick = context.read<UserProvider>().nickname ?? 'ilu 직관러';
 
@@ -2290,7 +2367,10 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                               TableRow(
                                 children: [
                                   _Cell(text: _teamShort(_selectedTeam)),
-                                  _Cell(text: '$score점', bold: true),
+                                  _Cell(
+                                    text: '$rawScore/$maxRawScore\n($score점)',
+                                    bold: true,
+                                  ),
                                   _Cell(
                                     text: '$correct / ${_questions.length}',
                                   ),
@@ -2398,7 +2478,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${i + 1}번 · ${ok ? "정답 O" : "오답 X"} (정답: ${q.options[q.correctIndex]})',
+                        '${i + 1}번 [${mockExamQuestionPoints(q)}점] · ${ok ? "정답 O" : "오답 X"} (정답: ${q.options[q.correctIndex]})',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,

@@ -491,353 +491,445 @@ final List<QuizQuestionModel> kDoosan2026OfficialQuestions = [
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_01',
     category: '모의고사',
-    question: '2026시즌 두산 베어스의 정규시즌 최종 순위는?',
-    options: const ['3위', '4위', '5위', '6위', '7위'],
+    question: '2026년 두산 베어스가 정규시즌을 마친 최종 순위는?',
+    options: const ['1위', '3위', '5위', '8위'],
     correctIndex: 2,
     difficulty: 'easy',
-    explanation: '2026시즌 두산 베어스의 정규시즌 최종 순위는 5위입니다.',
+    explanation: '2026 정규시즌 5위로 가을야구 막차(와일드카드)에 탑승했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_02',
     category: '모의고사',
-    question: '2026시즌 두산 베어스의 최종 정규시즌 성적으로 옳은 것은?',
-    options: const [
-      '68승 6무 70패',
-      '70승 4무 70패',
-      '73승 5무 66패',
-      '75승 3무 66패',
-      '76승 2무 66패',
-    ],
-    correctIndex: 2,
-    difficulty: 'medium',
-    explanation: '2026시즌 두산 베어스의 정규시즌 최종 성적은 73승 5무 66패입니다.',
+    question: '2026년 두산 베어스의 새 사령탑으로 부임해 첫 시즌을 이끈 감독은?',
+    options: const ['김원형', '이강철', '염경엽', '이범호'],
+    correctIndex: 0,
+    difficulty: 'easy',
+    explanation: '김원형 감독이 2026년 두산 베어스 새 사령탑으로 부임했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_03',
     category: '모의고사',
-    question: '2026시즌 두산의 팀 평균자책점은?',
-    options: const ['3.42', '3.86', '4.12', '4.31', '4.52'],
+    question: '2026년 두산 베어스(및 LG 트윈스)가 함께 홈구장으로 사용한 서울의 야구장은?',
+    options: const ['고척스카이돔', '잠실야구장', '수원KT위즈파크', '인천SSG랜더스필드'],
     correctIndex: 1,
-    difficulty: 'hard',
-    explanation: '2026시즌 두산 베어스의 팀 평균자책점은 3.86입니다.',
+    difficulty: 'easy',
+    explanation: '두산 베어스와 LG 트윈스는 서울 잠실야구장을 공동 홈으로 사용합니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_04',
     category: '모의고사',
-    question: '2026시즌 두산의 팀 홈런 개수는?',
-    options: const ['94개', '104개', '114개', '124개', '134개'],
+    question: '2026년 KBO 리그 투수 부문 타이틀을 휩쓸며 \'투수 골든글러브\'를 수상한 두산 베어스 에이스는?',
+    options: const ['원태인', '고영표', '곽빈', '구창모'],
     correctIndex: 2,
-    difficulty: 'medium',
-    explanation: '2026시즌 두산 베어스의 팀 홈런은 114개입니다.',
+    difficulty: 'easy',
+    explanation: '에이스 곽빈이 투수 부문 골든글러브를 수상했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_05',
     category: '모의고사',
-    question: '2026시즌 두산의 팀 도루 개수는?',
-    options: const ['97개', '107개', '117개', '127개', '137개'],
+    question: '2026년 두산 베어스의 전신으로 잘 알려진, 서울을 연고로 했던 원년 구단 이름은?',
+    options: const ['MBC 청룡', '해태 타이거즈', 'OB 베어스', '빙그레 이글스'],
     correctIndex: 2,
-    difficulty: 'hard',
-    explanation: '2026시즌 두산 베어스의 팀 도루는 117개입니다.',
+    difficulty: 'easy',
+    explanation: '두산 베어스의 전신은 원년 구단 OB 베어스입니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_06',
     category: '모의고사',
-    question: '2026시즌 두산 투수 중 가장 많은 승리를 기록한 선수는?',
-    options: const ['곽빈', '최민석', '벤자민', '잭로그', '김택연'],
-    correctIndex: 1,
+    question: '정규시즌 5위를 기록한 두산 베어스가 2026년 가을야구에서 진출한 첫 번째 무대는?',
+    options: const ['와일드카드 결정전', '준플레이오프', '플레이오프', '한국시리즈'],
+    correctIndex: 0,
     difficulty: 'easy',
-    explanation: '2026시즌 두산 베어스 최다승 투수는 최민석입니다.',
+    explanation: '정규시즌 5위 팀은 4위 팀과 와일드카드 결정전을 치릅니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_07',
     category: '모의고사',
-    question: '2026시즌 두산에서 가장 많은 탈삼진을 기록한 투수는?',
-    options: const ['최민석', '벤자민', '잭로그', '곽빈', '이영하'],
-    correctIndex: 3,
-    difficulty: 'medium',
-    explanation: '2026시즌 두산 베어스 최다 탈삼진 투수는 곽빈입니다.',
+    question: '2026년 10월 열린 와일드카드 결정전에서 두산 베어스가 맞붙은 \'한 지붕 라이벌\' 구단은?',
+    options: const ['롯데 자이언츠', 'LG 트윈스', '삼성 라이온즈', '한화 이글스'],
+    correctIndex: 1,
+    difficulty: 'easy',
+    explanation: '4위 LG 트윈스와 잠실 와일드카드 결정전에서 맞붙었습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_08',
     category: '모의고사',
-    question: '2026시즌 두산에서 가장 많은 세이브를 기록한 투수는?',
-    options: const ['김택연', '이병헌', '이영하', '김정우', '곽빈'],
+    question: '같은 서울 잠실야구장을 홈으로 쓰는 두산 베어스와 LG 트윈스의 맞대결을 부르는 별칭은?',
+    options: const ['영호남 더비', '엘롯라시코', '잠실 더비', '수인선 더비'],
     correctIndex: 2,
-    difficulty: 'medium',
-    explanation: '2026시즌 두산 베어스 최다 세이브 투수는 이영하입니다.',
+    difficulty: 'easy',
+    explanation: '같은 잠실구장을 쓰는 두 팀의 대결은 \'잠실 더비\'라 불립니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_09',
     category: '모의고사',
-    question: '2026시즌 두산 투수 중 평균자책점 1위를 기록한 선수는?',
-    options: const ['최민석', '곽빈', '벤자민', '잭로그', '김택연'],
-    correctIndex: 1,
-    difficulty: 'hard',
-    explanation: '2026시즌 두산 베어스 평균자책점 1위 투수는 곽빈입니다.',
+    question: '2026년 두산 베어스 에이스 곽빈이 리그 1위에 오르지 않은 투수 부문은?',
+    options: const ['평균자책점(방어율) 1위', '탈삼진 1위', 'WHIP 1위', '세이브 1위'],
+    correctIndex: 3,
+    difficulty: 'easy',
+    explanation: '곽빈은 선발 투수로 평균자책점·탈삼진·WHIP 1위(3관왕)를 차지했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_10',
     category: '모의고사',
-    question: '2026시즌 곽빈의 정규시즌 탈삼진 개수는?',
-    options: const ['167개', '177개', '187개', '197개', '207개'],
-    correctIndex: 3,
-    difficulty: 'hard',
-    explanation: '2026시즌 곽빈의 정규시즌 탈삼진은 197개입니다.',
+    question: '2026년 정규시즌에서 두산 에이스 곽빈이 거둔 최종 승수는 몇 승인가?',
+    options: const ['5승', '11승', '18승', '22승'],
+    correctIndex: 1,
+    difficulty: 'easy',
+    explanation: '곽빈은 2026년 정규시즌 11승(7패)을 기록했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_11',
     category: '모의고사',
-    question: '2026시즌 두산의 팀 타율은?',
-    options: const ['0.247', '0.257', '0.267', '0.277', '0.287'],
-    correctIndex: 2,
-    difficulty: 'medium',
-    explanation: '2026시즌 두산 베어스의 팀 타율은 0.267입니다.',
+    question: '2026년 11월 도쿄돔에서 열린 APBC 결승전(일본전)에서 대타로 나와 대한민국의 유일한 1득점을 올린 두산 선수는?',
+    options: const ['안재석', '양의지', '허경민', '정수빈'],
+    correctIndex: 0,
+    difficulty: 'easy',
+    explanation: 'APBC 결승 7회초 대타 안재석이 적시타로 팀의 유일한 1점을 올렸습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_12',
     category: '모의고사',
-    question: '2026시즌 두산의 팀 득점은 몇 점인가?',
-    options: const ['628점', '658점', '688점', '718점', '748점'],
-    correctIndex: 2,
-    difficulty: 'hard',
-    explanation: '2026시즌 두산 베어스의 팀 득점은 688점입니다.',
+    question: '2026년 두산 베어스의 상징적인 팀 컬러(유니폼 메인 색상) 조합은?',
+    options: const ['네이비 · 레드', '그린 · 옐로우', '오렌지 · 블랙', '퍼플 · 화이트'],
+    correctIndex: 0,
+    difficulty: 'easy',
+    explanation: '두산 베어스의 상징 컬러는 네이비와 레드입니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_13',
     category: '모의고사',
-    question: '2026시즌 두산의 팀 평균자책점 리그 순위는?',
-    options: const ['1위', '3위', '5위', '7위', '9위'],
-    correctIndex: 0,
-    difficulty: 'hard',
-    explanation: '2026시즌 두산 베어스의 팀 평균자책점 리그 순위는 1위입니다.',
+    question: '2026년 정규시즌 두산 베어스 에이스 곽빈이 기록한 평균자책점(ERA)은 몇 점대였는가?',
+    options: const ['1점대', '2점대', '3점대', '4점대'],
+    correctIndex: 1,
+    difficulty: 'medium',
+    explanation: '곽빈은 평균자책점 2.24(2점대)로 리그 1위를 차지했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_14',
     category: '모의고사',
-    question: '2026시즌 두산의 팀 WHIP는?',
-    options: const ['1.15', '1.25', '1.35', '1.45', '1.55'],
+    question: '2026년 시즌을 앞두고 KIA 타이거즈에서 FA로 두산 베어스 유니폼을 입은 국가대표 유격수는?',
+    options: const ['오지환', '박성한', '박찬호', '김주원'],
     correctIndex: 2,
-    difficulty: 'hard',
-    explanation: '2026시즌 두산 베어스의 팀 WHIP는 1.35입니다.',
+    difficulty: 'medium',
+    explanation: '2026시즌을 앞두고 KIA에서 FA로 두산에 합류한 유격수는 박찬호입니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_15',
     category: '모의고사',
-    question: '2026시즌 두산의 정규시즌 최종 승률은?',
-    options: const ['0.485', '0.500', '0.525', '0.545', '0.565'],
-    correctIndex: 2,
+    question: '2026년 두산 베어스의 안방을 지키며 투수진 리드와 중심 타선 역할을 도맡은 베테랑 포수는?',
+    options: const ['강민호', '양의지', '박동원', '최재훈'],
+    correctIndex: 1,
     difficulty: 'medium',
-    explanation: '2026시즌 두산 베어스의 정규시즌 최종 승률은 0.525입니다.',
+    explanation: '베테랑 포수 양의지가 두산의 안방과 중심 타선을 든든하게 지켰습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_16',
     category: '모의고사',
-    question: '2026시즌 두산 베어스의 감독은?',
-    options: const ['이승엽', '김태형', '김원형', '류지현', '염경엽'],
-    correctIndex: 2,
-    difficulty: 'easy',
-    explanation: '2026시즌 두산 베어스 감독은 김원형입니다.',
+    question: '2026년 두산 베어스의 넓은 잠실 외야 중견수를 책임지며 \'잠실 아이돌\'로 불리는 베테랑 외야수는?',
+    options: const ['박해민', '최지훈', '황성빈', '정수빈'],
+    correctIndex: 3,
+    difficulty: 'medium',
+    explanation: '정수빈이 넓은 잠실 외야의 중견수 자리를 지키며 활약했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_17',
     category: '모의고사',
-    question: '2026 KBO 시상식에서 두산 소속으로 투수 부문 평균자책점상과 탈삼진상을 받은 선수는?',
-    options: const ['최민석', '곽빈', '벤자민', '잭로그', '이영하'],
-    correctIndex: 1,
+    question: '2026년 두산 베어스 불펜의 뒷문을 책임지며 강속구를 뿌리는 젊은 마무리 투수는?',
+    options: const ['박영현', '김재윤', '김택연', '조병현'],
+    correctIndex: 2,
     difficulty: 'medium',
-    explanation: '2026 KBO 시상식에서 곽빈 선수가 평균자책점상과 탈삼진상을 수상했습니다.',
+    explanation: '젊은 강속구 투수 김택연이 두산 불펜의 뒷문을 책임졌습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_18',
     category: '모의고사',
-    question: '2026 KBO 페어플레이상을 수상한 두산 선수는?',
-    options: const ['양의지', '허경민', '정수빈', '김재환', '강승호'],
-    correctIndex: 2,
+    question: '2026년 두산 베어스 외야진에서 3할대 타율을 기록하며 팀 내 타자 기여도 2위에 오른 젊은 외야수는?',
+    options: const ['김민석', '조수행', '김인태', '전다민'],
+    correctIndex: 0,
     difficulty: 'medium',
-    explanation: '2026 KBO 페어플레이상은 정수빈 선수가 수상했습니다.',
+    explanation: '김민석은 2026시즌 타율 0.310을 기록하며 양의지에 이어 팀 내 타자 기여도 2위에 올랐습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_19',
     category: '모의고사',
-    question: '2026년 12월, 두산에서 8시즌 동안 활약한 뒤 SSG 랜더스로 이적한 선수는?',
-    options: const ['이병헌', '김명신', '김택연', '최원준', '홍건희'],
-    correctIndex: 1,
-    difficulty: 'hard',
-    explanation: '김명신 선수는 2026년 12월 SSG 랜더스로 이적했습니다.',
+    question: '2026년 8월 23일 롯데 자이언츠전에서 7이닝 1피안타 8탈삼진 무실점의 완벽한 투구로 팀 승리를 이끈 두산 선발 투수는?',
+    options: const ['콜 어빈', '최승용', '곽빈', '김택연'],
+    correctIndex: 2,
+    difficulty: 'medium',
+    explanation: '8월 23일 롯데전에서 곽빈이 7이닝 1피안타 8탈삼진 무실점 호투로 3-1 승리를 이끌었습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_20',
     category: '모의고사',
-    question: '2026년 두산과 6개월 만에 결별한 뒤 방출 소식이 전해진 베테랑 타자는?',
-    options: const ['김현수', '박건우', '손아섭', '민병헌', '박용택'],
-    correctIndex: 2,
-    difficulty: 'hard',
-    explanation: '손아섭 선수는 2026년 두산과 6개월 만에 결별했습니다.',
+    question: '2026년 9월 3일 라이벌 LG 트윈스전에서 두산이 투수전 끝에 0-1로 석패한 주된 이유는?',
+    options: const ['불펜이 9회말 역전 만루 홈런을 허용해서', '선발 곽빈의 7이닝 1실점 역투에도 타선이 무득점에 그쳐서', '내야 수비 실책으로 결승점을 내줘서', '연장 12회 승부치기에서 밀어내기 볼넷을 내줘서'],
+    correctIndex: 1,
+    difficulty: 'medium',
+    explanation: '타선이 무득점에 그치면서 0-1로 아쉽게 패했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_21',
     category: '모의고사',
-    question: '2026년 9월 23일 잠실 KIA전, 두산은 9회 말 극적인 끝내기 안타로 3-2 승리를 거뒀다. 끝내기 안타를 기록한 선수는?',
-    options: const ['박준순', '안재석', '양의지', '김민석', '정수빈'],
-    correctIndex: 1,
+    question: '2026년 두산 베어스 타선에서 3할대 타율과 팀 내 홈런 2위를 기록하며 맹활약한 젊은 내야수는?',
+    options: const ['이유찬', '강승호', '오명진', '박준순'],
+    correctIndex: 3,
     difficulty: 'medium',
-    explanation: '9회말 2사 2루 찬스에서 안재석 선수가 우익수 앞 끝내기 적시타로 3-2 승리를 이끌었습니다.',
+    explanation: '박준순은 2026시즌 타율 0.302, 16홈런(팀 내 2위)으로 맹활약했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_22',
     category: '모의고사',
-    question: '2026년 7월 30일 인천 SSG전, 두산은 불펜의 호투와 타선의 집중력으로 5-3 역전승을 거뒀다. 이날 두산의 최종 안타 개수는?',
-    options: const ['8개', '9개', '10개', '12개', '14개'],
-    correctIndex: 3,
-    difficulty: 'hard',
-    explanation: '2026년 7월 30일 인천 SSG전에서 두산은 총 12안타를 기록하며 5-3으로 역전승했습니다.',
+    question: '2026년 10월 14일 잠실야구장에서 열린 와일드카드 결정전 1차전에서 두산 베어스가 맞붙은 결과는?',
+    options: const ['연장 승부 끝에 승리해 2차전으로 향했다', '1차전에서 패배하며 가을야구를 마감했다', '무승부를 기록하며 탈락했다', '우천 취소로 다음 날로 순연되었다'],
+    correctIndex: 1,
+    difficulty: 'medium',
+    explanation: '10월 14일 와일드카드 1차전에서 LG에 패하며 아쉽게 가을야구를 마감했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_23',
     category: '모의고사',
-    question: '2026년 8월 27일 수원 KT전, 두산은 양의지의 동점 3점 홈런으로 승부를 원점으로 돌렸지만 연장전에서 패했다. 두산의 최종 스코어는?',
-    options: const ['2-3', '3-4', '4-5', '5-6', '6-7'],
+    question: '2026년 와일드카드 결정전 1차전 1회말, 두산 마운드가 선제 결승 투런 홈런을 허용한 LG 외국인 타자는?',
+    options: const ['르윈 디아즈', '빅터 레이예스', '오스틴 딘', '맷 데이비슨'],
     correctIndex: 2,
-    difficulty: 'hard',
-    explanation: '양의지 선수의 8회초 동점 3점 홈런으로 4-4가 되었으나, 연장 11회말 끝내기 홈런을 허용하며 4-5로 패했습니다.',
+    difficulty: 'medium',
+    explanation: '1회말 LG 오스틴 딘에게 선제 결승 투런 홈런을 맞았습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_24',
     category: '모의고사',
-    question: '2026시즌 두산이 정규시즌 동안 가장 높은 승률을 기록한 상대 팀은?',
-    options: const ['롯데', 'KIA', 'NC', '키움', '삼성'],
-    correctIndex: 2,
+    question: '정규시즌 5위로 와일드카드 결정전에 나선 두산이 준플레이오프에 가기 위해서는 몇 경기를 모두 이겨야 했는가?',
+    options: const ['1경기만 이기면 진출', '1·2차전 2경기를 모두 이겨야 진출', '3경기를 이겨야 진출', '4경기를 이겨야 진출'],
+    correctIndex: 1,
     difficulty: 'medium',
-    explanation: '2026시즌 두산은 NC 다이노스를 상대로 12승 4패로 가장 높은 상대 승률을 기록했습니다.',
+    explanation: '5위 팀은 4위 팀에게 1승 어드밴티지가 주어지므로 2경기를 모두 이겨야 합니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_25',
     category: '모의고사',
-    question: '2026 KBO 골든글러브 투수 부문을 수상한 두산 베어스 선수는?',
-    options: const ['최민석', '곽빈', '김택연', '이영하', '잭로그'],
-    correctIndex: 1,
-    difficulty: 'easy',
-    explanation: '2026 KBO 골든글러브 투수 부문의 주인공은 두산 베어스 곽빈 선수입니다.',
+    question: '2026년 정규시즌에서 두산 베어스가 기록한 최종 순위와 포스트시즌 진출 라운드로 바르게 짝지어진 것은?',
+    options: const ['정규 3위 — 플레이오프', '정규 4위 — 준플레이오프', '정규 5위 — 와일드카드 결정전', '정규 6위 — 포스트시즌 탈락'],
+    correctIndex: 2,
+    difficulty: 'hard',
+    explanation: '정규시즌 5위로 와일드카드 결정전에 진출했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_26',
     category: '모의고사',
-    question:
-        '다음 경기 상황을 읽고, (가) 선수와 관련 있는 별명을 고르시오.\n\n[3:7로 뒤처진 두산 베어스는 9회 초 공격에서 반격에 나섰다. 먼저 1점을 만회하며 4:7로 점수 차를 좁혔고, 이어 1사 만루 찬스에서 타석에 들어선 (가)는 삼성 배찬승의 공을 받아쳐 좌중간 담장을 넘기는 역전 만루 홈런을 터뜨렸다. 이 홈런으로 두산은 순식간에 8:7로 경기를 뒤집었고, 이어 정수빈의 솔로 홈런까지 더해 9:7 역전승을 거뒀다.]',
-    options: const ['캉승호옹', '오랑이', '뜨빔', '순이', '워터박'],
-    correctIndex: 0,
+    question: '2026년 시즌 종료 후 두산 베어스 선수 중 투수 골든글러브와 KBO 수비상(투수 부문)을 동시에 거머쥔 선수는?',
+    options: const ['김택연', '곽빈', '최승용', '양의지'],
+    correctIndex: 1,
     difficulty: 'hard',
-    explanation: '9회 초 역전 만루 홈런의 주인공은 강승호 선수로, 별명은 "캉승호옹"입니다.',
+    explanation: '에이스 곽빈이 투수 골든글러브와 KBO 수비상을 동시에 수상했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_27',
     category: '모의고사',
-    question: '2026시즌 두산 베어스에서 팀 내 가장 많은 타석을 소화한 선수를 고르시오.',
-    options: const ['양의지', '정수빈', '김민석', '박찬호', '안재석'],
-    correctIndex: 3,
-    difficulty: 'medium',
-    explanation: '2026시즌 두산 베어스 팀 내 최다 타석 선수는 박찬호입니다.',
+    question: '2026년 8월 11일 한화 이글스전에서 6이닝 동안 두 자릿수 탈삼진을 기록하며 무실점 호투를 펼친 두산 투수의 탈삼진 개수는?',
+    options: const ['8개', '9개', '10개', '12개'],
+    correctIndex: 2,
+    difficulty: 'hard',
+    explanation: '8월 11일 한화전에서 곽빈이 6이닝 10탈삼진 무실점 호투를 펼쳤습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_28',
     category: '모의고사',
-    question: '2026시즌 두산 베어스에서 팀 내 구원투수 WAR 1위를 기록한 선수를 고르시오.',
-    options: const ['이영하', '김정우', '박치국', '김택연', '타카다'],
-    correctIndex: 1,
+    question: '2026년 정규시즌 곽빈이 상대 구단별 승수에서 각각 2승씩을 챙기며 유독 강한 모습을 보인 두 팀은?',
+    options: const ['LG 트윈스 · 한화 이글스', '삼성 라이온즈 · 키움 히어로즈', 'SSG 랜더스 · KIA 타이거즈', 'NC 다이노스 · kt wiz'],
+    correctIndex: 2,
     difficulty: 'hard',
-    explanation: '2026시즌 두산 베어스 구원투수 WAR 1위는 김정우 선수입니다.',
+    explanation: '곽빈은 SSG전과 KIA전에서 각각 2승씩을 거두며 강한 면모를 보였습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_29',
     category: '모의고사',
-    question: '2026시즌 두산 베어스에서 팀 내 희생번트 성공 1위를 기록한 선수와 성공 횟수를 올바르게 연결한 것을 고르시오.',
-    options: const [
-      '조수행 · 10회',
-      '정수빈 · 14회',
-      '박찬호 · 11회',
-      '박지훈 · 12회',
-      '김민석 · 13회',
-    ],
-    correctIndex: 3,
+    question: '2026년 정규시즌 곽빈이 9이닝 이상 상대하며 가장 낮은 평균자책점을 기록해 \'천적\'으로 군림한 구단은?',
+    options: const ['삼성 라이온즈', 'kt wiz', 'KIA 타이거즈', '롯데 자이언츠'],
+    correctIndex: 1,
     difficulty: 'hard',
-    explanation: '2026시즌 두산 베어스 희생번트 성공 1위는 박지훈(12회) 선수입니다.',
+    explanation: '곽빈은 정규시즌 1위 kt wiz를 상대로 12이닝 평균자책점 0.75로 가장 강했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_30',
     category: '모의고사',
-    question: '2026시즌 두산 베어스에서 팀 내 수비 이닝 1위와 2위는 각각 박찬호와 정수빈이 기록했다. 그렇다면 수비 이닝 3위를 기록한 선수는 누구인지 고르시오.',
-    options: const ['양의지', '박준순', '강승호', '안재석', '양석환'],
-    correctIndex: 3,
+    question: '2026년 정규시즌에서 두산 베어스 투수진의 에이스 곽빈이 한 경기 10탈삼진 이상을 기록한 횟수는 총 몇 번인가?',
+    options: const ['2번', '3번', '4번', '6번'],
+    correctIndex: 2,
     difficulty: 'hard',
-    explanation: '2026시즌 두산 베어스 팀 내 수비 이닝 3위는 안재석 선수입니다.',
+    explanation: '곽빈은 2026년 정규시즌 한 경기 10탈삼진 이상을 총 4차례 기록했습니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_31',
     category: '모의고사',
-    question: '2026시즌 두산 베어스에서 두 자릿수 홈런(10홈런 이상)을 기록한 선수 3명을 모두 올바르게 나열한 것을 고르시오.',
-    options: const [
-      '양의지 · 강승호 · 박준순',
-      '안재석 · 카메론 · 양석환',
-      '양의지 · 안재석 · 박준순',
-      '박준순 · 양석환 · 강승호',
-      '양의지 · 카메론 · 양석환',
-    ],
-    correctIndex: 2,
+    question: '2026년 시즌은 두산 베어스라는 구단 명칭으로 KBO 리그에 참가한 몇 번째 시즌이었는가?',
+    options: const ['25번째 시즌', '26번째 시즌', '27번째 시즌', '28번째 시즌'],
+    correctIndex: 3,
     difficulty: 'hard',
-    explanation: '2026시즌 두산 두 자릿수 홈런 3인방은 양의지 · 안재석 · 박준순입니다.',
+    explanation: '2026년은 두산 베어스 28번째(OB 베어스 포함 45번째) 시즌입니다.',
     teamName: '두산베어스',
   ),
   QuizQuestionModel(
     quizId: 'mock_doosan_2026_32',
     category: '모의고사',
-    question: '2026시즌 두산 베어스 곽빈이 기록한 9이닝당 탈삼진(K/9) 수치와 KBO리그 역대 규정이닝 달성 투수 중 순위를 올바르게 연결한 것을 고르시오.',
-    options: const [
-      '10.78개 · 역대 5위',
-      '11.24개 · 역대 3위',
-      '10.93개 · 역대 2위',
-      '11.01개 · 역대 3위',
-      '11.36개 · 역대 4위',
-    ],
-    correctIndex: 3,
+    question: '2026년 두산 베어스 시즌을 한 줄로 가장 알맞게 요약한 것은?',
+    options: const ['정규시즌 4위로 와일드카드 결정전에 진출해 두산을 꺾고 준PO에 올랐다.', '김원형 감독 첫해 곽빈의 3관왕 활약과 주축 선수들의 조화로 5위 가을야구에 진출했으나 와일드카드에서 LG에 패했다.', '후반기 대반등으로 6위로 마감하며 아쉽게 가을야구 진출에 실패했다.', '정규시즌 3위로 플레이오프에 직행했으나 삼성에 아쉽게 패했다.'],
+    correctIndex: 1,
     difficulty: 'hard',
-    explanation: '2026시즌 곽빈의 9이닝당 탈삼진은 11.01개로 KBO 역대 규정이닝 투수 3위 기록입니다.',
+    explanation: '김원형 감독 부임 첫해 곽빈의 맹활약과 5위 가을야구로 시즌을 마쳤습니다.',
     teamName: '두산베어스',
   ),
 ];
 
+/// 모의고사 원점수 만점 (수능 탐구영역 기준 50점 만점, 랭킹 환산 ×2 = 100점)
+const int kMockExamMaxRawScore = 50;
+
+/// 모의고사 문항별 배점 계산 (2 / 3 / 4점)
+/// - 응원가 듣기 문항: 2점
+/// - 필기 난이도 하(easy): 2점 / 중(medium): 3점 / 상(hard): 4점
+int mockExamQuestionPoints(QuizQuestionModel q) {
+  final isCheer = q.audioPath != null && q.audioPath!.isNotEmpty;
+  if (isCheer) return 2;
+  switch (q.difficulty) {
+    case 'easy':
+      return 2;
+    case 'hard':
+      return 4;
+    case 'medium':
+    default:
+      return 3;
+  }
+}
+
+/// 보기 순서를 무작위로 섞은 문항 사본 반환
+QuizQuestionModel _shuffleOptions(QuizQuestionModel q, Random rng) {
+  if (q.options.isEmpty || q.correctIndex < 0 || q.correctIndex >= q.options.length) {
+    return q;
+  }
+  final answerText = q.options[q.correctIndex];
+  final shuffledOptions = List<String>.from(q.options)..shuffle(rng);
+  final newCorrectIndex = shuffledOptions.indexOf(answerText);
+  return QuizQuestionModel(
+    quizId: q.quizId,
+    category: q.category,
+    question: q.question,
+    options: shuffledOptions,
+    correctIndex: newCorrectIndex >= 0 ? newCorrectIndex : q.correctIndex,
+    difficulty: q.difficulty,
+    explanation: q.explanation,
+    teamName: q.teamName,
+    imageUrl: q.imageUrl,
+    audioPath: q.audioPath,
+  );
+}
+
+/// 난이도 비율을 고정(하 7 · 중 6 · 상 3 · 응원가 3 = 19문항 / 50점 만점)하고
+/// 하 → 중 → 상 흐름 중간에 응원가 듣기 문항을 자연스럽게 배치한다.
+List<QuizQuestionModel> _buildBalancedMockExam({
+  required List<QuizQuestionModel> officialPool,
+  required List<QuizQuestionModel> cheerPool,
+  required Random rng,
+}) {
+  final easyPool = officialPool.where((q) => q.difficulty == 'easy').toList()
+    ..shuffle(rng);
+  final medPool = officialPool.where((q) => q.difficulty == 'medium').toList()
+    ..shuffle(rng);
+  final hardPool = officialPool.where((q) => q.difficulty == 'hard').toList()
+    ..shuffle(rng);
+
+  final selectedEasy = easyPool.take(7).map((q) => _shuffleOptions(q, rng)).toList();
+  final selectedMed = medPool.take(6).map((q) => _shuffleOptions(q, rng)).toList();
+  final selectedHard = hardPool.take(3).map((q) => _shuffleOptions(q, rng)).toList();
+
+  final usedIds = <String>{
+    ...selectedEasy.map((q) => q.quizId),
+    ...selectedMed.map((q) => q.quizId),
+    ...selectedHard.map((q) => q.quizId),
+  };
+
+  // 목표 필기 16문항 미달 시(예외 방어) 잔여 풀에서 보충
+  var writtenCount = selectedEasy.length + selectedMed.length + selectedHard.length;
+  if (writtenCount < 16) {
+    final remainder = officialPool
+        .where((q) => !usedIds.contains(q.quizId))
+        .toList()
+      ..shuffle(rng);
+    for (final q in remainder) {
+      if (writtenCount >= 16) break;
+      final copy = _shuffleOptions(q, rng);
+      if (copy.difficulty == 'easy') {
+        selectedEasy.add(copy);
+      } else if (copy.difficulty == 'hard') {
+        selectedHard.add(copy);
+      } else {
+        selectedMed.add(copy);
+      }
+      usedIds.add(copy.quizId);
+      writtenCount++;
+    }
+  }
+
+  final shuffledCheer = List<QuizQuestionModel>.from(cheerPool)..shuffle(rng);
+  final seenCheer = <String>{};
+  final selectedCheer = <QuizQuestionModel>[];
+  for (final q in shuffledCheer) {
+    if (selectedCheer.length >= 3) break;
+    if (seenCheer.add(q.quizId)) {
+      selectedCheer.add(q);
+    }
+  }
+
+  // 배치: 하(5) -> 응원가(1) -> 하(2) -> 중(4) -> 응원가(1) -> 중(2) -> 상(2) -> 응원가(1) -> 상(1)
+  final result = <QuizQuestionModel>[];
+  final e1 = selectedEasy.length > 5 ? 5 : selectedEasy.length;
+  result.addAll(selectedEasy.take(e1));
+  if (selectedCheer.isNotEmpty) result.add(selectedCheer[0]);
+  result.addAll(selectedEasy.skip(e1));
+
+  final m1 = selectedMed.length > 4 ? 4 : selectedMed.length;
+  result.addAll(selectedMed.take(m1));
+  if (selectedCheer.length > 1) result.add(selectedCheer[1]);
+  result.addAll(selectedMed.skip(m1));
+
+  final h1 = selectedHard.length > 2 ? 2 : selectedHard.length;
+  result.addAll(selectedHard.take(h1));
+  if (selectedCheer.length > 2) result.add(selectedCheer[2]);
+  result.addAll(selectedHard.skip(h1));
+
+  return result;
+}
+
 /// 내 응원팀(또는 대한민국 대표팀) 전용 모의고사 생성
-/// - KBO 구단: 공식 문제 풀의 절반(16문항) + 구단 응원가 3문항 = 19문항
-/// - 대한민국 대표팀: 공식 문제 풀의 절반(16문항) + 2026 대표팀 선수 응원가 3문항 = 19문항
+/// - 하(2점) × 7 + 중(3점) × 6 + 상(4점) × 3 + 응원가(2점) × 3 = 19문항 / 50점 만점 (×2 = 100점)
 List<QuizQuestionModel> buildTeamOnlyMockExam(
   String teamName, {
   List<QuizQuestionModel> extraTeamQuestions = const [],
@@ -847,40 +939,13 @@ List<QuizQuestionModel> buildTeamOnlyMockExam(
   if (teamName == '대한민국' &&
       directOfficialPool != null &&
       directOfficialPool.isNotEmpty) {
-    final pool = List<QuizQuestionModel>.from(directOfficialPool)..shuffle(rng);
-    final takeCount = (pool.length ~/ 2).clamp(1, pool.length);
-    final selectedOfficial = pool.take(takeCount).map((q) {
-      final answerText = q.options[q.correctIndex];
-      final shuffledOptions = List<String>.from(q.options)..shuffle(rng);
-      final newCorrectIndex = shuffledOptions.indexOf(answerText);
-      return QuizQuestionModel(
-        quizId: q.quizId,
-        category: q.category,
-        question: q.question,
-        options: shuffledOptions,
-        correctIndex: newCorrectIndex >= 0 ? newCorrectIndex : q.correctIndex,
-        difficulty: q.difficulty,
-        explanation: q.explanation,
-        teamName: q.teamName,
-        imageUrl: q.imageUrl,
-        audioPath: q.audioPath,
-      );
-    }).toList();
-
-    final cheerPool = extraTeamQuestions
-        .where((q) => q.teamName == '대한민국')
-        .toList()
-      ..shuffle(rng);
-    final seenIds = <String>{};
-    final selectedCheer = <QuizQuestionModel>[];
-    for (final q in cheerPool) {
-      if (selectedCheer.length >= 3) break;
-      if (seenIds.add(q.quizId)) {
-        selectedCheer.add(q);
-      }
-    }
-
-    return [...selectedOfficial, ...selectedCheer]..shuffle(rng);
+    final cheerPool =
+        extraTeamQuestions.where((q) => q.teamName == '대한민국').toList();
+    return _buildBalancedMockExam(
+      officialPool: directOfficialPool,
+      cheerPool: cheerPool,
+      rng: rng,
+    );
   }
   final profile = _kProfiles.firstWhere(
     (p) => p.team == teamName,
@@ -890,44 +955,13 @@ List<QuizQuestionModel> buildTeamOnlyMockExam(
       ? kDoosan2026OfficialQuestions
       : kOfficial2026MockExamsByTeam[profile.team];
   if (officialPool != null && officialPool.isNotEmpty) {
-    final pool = List<QuizQuestionModel>.from(officialPool)..shuffle(rng);
-    // 전체 문제 풀의 절반(나누기 2)만큼 랜덤 출제 (현재 32문항 -> 16문항)
-    final takeCount = (pool.length ~/ 2).clamp(1, pool.length);
-    final selectedOfficial = pool.take(takeCount).map((q) {
-      // PDF 원본의 정답 번호 편중(①번 다수)을 방지하기 위해 보기 순서를 섞어 출제
-      final answerText = q.options[q.correctIndex];
-      final shuffledOptions = List<String>.from(q.options)..shuffle(rng);
-      final newCorrectIndex = shuffledOptions.indexOf(answerText);
-      return QuizQuestionModel(
-        quizId: q.quizId,
-        category: q.category,
-        question: q.question,
-        options: shuffledOptions,
-        correctIndex: newCorrectIndex >= 0 ? newCorrectIndex : q.correctIndex,
-        difficulty: q.difficulty,
-        explanation: q.explanation,
-        teamName: q.teamName,
-        imageUrl: q.imageUrl,
-        audioPath: q.audioPath,
-      );
-    }).toList();
-
-    // 해당 구단 응원가 문제 최대 3문항을 중복 없이 랜덤 추출하여 혼합
-    final cheerPool = extraTeamQuestions
-        .where((q) => q.teamName == profile.team)
-        .toList()
-      ..shuffle(rng);
-    final seenIds = <String>{};
-    final selectedCheer = <QuizQuestionModel>[];
-    for (final q in cheerPool) {
-      if (selectedCheer.length >= 3) break;
-      if (seenIds.add(q.quizId)) {
-        selectedCheer.add(q);
-      }
-    }
-
-    final combined = [...selectedOfficial, ...selectedCheer]..shuffle(rng);
-    return combined;
+    final cheerPool =
+        extraTeamQuestions.where((q) => q.teamName == profile.team).toList();
+    return _buildBalancedMockExam(
+      officialPool: officialPool,
+      cheerPool: cheerPool,
+      rng: rng,
+    );
   }
   final others = _kProfiles.where((p) => p.team != profile.team).toList();
 
