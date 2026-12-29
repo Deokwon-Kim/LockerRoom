@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:lockerroom/const/firestore_constants.dart';
 import 'package:lockerroom/model/baseball_memo_book_model.dart';
 import 'package:lockerroom/model/dakku_layer_model.dart';
 import 'package:lockerroom/model/four_cut_studio_models.dart';
@@ -86,6 +87,7 @@ class DevSyncMeta {
   final int attendances;
   final int fourCuts;
   final int quizzes;
+  final int mockExams;
 
   const DevSyncMeta({
     this.lastSyncedAt,
@@ -95,6 +97,7 @@ class DevSyncMeta {
     this.attendances = 0,
     this.fourCuts = 0,
     this.quizzes = 0,
+    this.mockExams = 0,
   });
 
   factory DevSyncMeta.fromMap(Map<String, dynamic> data) {
@@ -106,6 +109,7 @@ class DevSyncMeta {
       attendances: (data['attendances'] as num?)?.toInt() ?? 0,
       fourCuts: (data['fourCuts'] as num?)?.toInt() ?? 0,
       quizzes: (data['quizzes'] as num?)?.toInt() ?? 0,
+      mockExams: (data['mockExams'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -400,6 +404,39 @@ class DevAnalyticsService {
       quizzesCount++;
     }
 
+    // 3-1. 구단별·국가대표 모의고사 기록 (mock_exam_rankings/{season_team}/entries)
+    onProgress?.call('모의고사 기록 집계 중...');
+    var mockExamsCount = 0;
+    try {
+      final mockSnap = await firestore.collectionGroup('entries').get();
+      for (final doc in mockSnap.docs) {
+        final rootColId = doc.reference.parent.parent?.parent.id;
+        if (rootColId != FirestoreConstants.mockExamRankings) continue;
+        final data = doc.data();
+        final dt =
+            _parseAnyDate(data['submittedAt']) ??
+            _parseAnyDate(data['updatedAt']) ??
+            _parseAnyDate(data['createdAt']);
+        if (dt != null && dt.isAfter(cutoffAt)) continue;
+
+        final teamName = (data['teamName'] ?? '').toString().trim();
+        final grade = (data['grade'] ?? '').toString().trim();
+
+        record('quiz_mode', 'mock_exam', '구단별 모의고사', dt);
+        record('quiz_category', '모의고사', '모의고사', dt);
+        if (teamName.isNotEmpty) {
+          record('mock_exam_team', teamName, teamName, dt);
+          record('quiz_team', teamName, teamName, dt);
+        }
+        if (grade.isNotEmpty) {
+          record('mock_exam_grade', grade, grade, dt);
+        }
+        mockExamsCount++;
+      }
+    } catch (e) {
+      debugPrint('[DevAnalyticsService] mock_exam backfill skipped: $e');
+    }
+
     // 4. Firestore 일괄 반영 (400건 단위 WriteBatch)
     onProgress?.call('통계 저장 중...');
     final colRef = firestore.collection(collectionName);
@@ -430,6 +467,7 @@ class DevAnalyticsService {
       'attendances': attendancesCount,
       'fourCuts': fourCutsCount,
       'quizzes': quizzesCount,
+      'mockExams': mockExamsCount,
     }, SetOptions(merge: true));
 
     return DevSyncMeta(
@@ -440,6 +478,7 @@ class DevAnalyticsService {
       attendances: attendancesCount,
       fourCuts: fourCutsCount,
       quizzes: quizzesCount,
+      mockExams: mockExamsCount,
     );
   }
 
