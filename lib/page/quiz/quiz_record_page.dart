@@ -510,6 +510,7 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '퀴즈_상세'),
             builder: (context) => QuizDetailPage(result: result),
           ),
         );

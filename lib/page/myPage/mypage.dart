@@ -564,6 +564,7 @@ class _MypageState extends State<Mypage> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
+                                        settings: const RouteSettings(name: '팔로우_목록'),
                                         builder: (context) => FollowListPage(
                                           userId: widget.userId,
                                           initialIndex: 0,
@@ -595,6 +596,7 @@ class _MypageState extends State<Mypage> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
+                                        settings: const RouteSettings(name: '팔로우_목록'),
                                         builder: (context) => FollowListPage(
                                           userId: widget.userId,
                                           initialIndex: 1,

@@ -47,6 +47,7 @@ class AttendanceFeedCard extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '직관기록_상세'),
                   builder: (_) => IntutionRecordDetailPage(
                     gameId: gameId,
                     ownerUserId: ownerId.isNotEmpty ? ownerId : null,

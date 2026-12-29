@@ -257,6 +257,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
+                                      settings: const RouteSettings(name: '피드_내글'),
                                       builder: (context) => FeedMypage(
                                         post: _currentPost,
                                         targetUserId: _currentPost.userId,
@@ -438,6 +439,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: const RouteSettings(name: '피드_검색'),
                               builder: (_) =>
                                   FeedSearchPage(initialQuery: '#$tag'),
                             ),
@@ -1783,6 +1785,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                     await Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '피드_수정'),
                         builder: (context) => FeedEditPage(post: post),
                       ),
                     );

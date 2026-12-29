@@ -383,6 +383,7 @@ class _AllUsersIntutionRecordPageState
             Navigator.pop(dialogContext);
             navigator.push(
               MaterialPageRoute(
+                settings: const RouteSettings(name: '직관기록_상세'),
                 builder: (_) => IntutionRecordDetailPage(
                   gameId: attendance.gameId,
                   attendanceModel: attendance,
@@ -413,6 +414,7 @@ class _AllUsersIntutionRecordPageState
           Navigator.pop(dialogContext);
           navigator.push(
             MaterialPageRoute(
+              settings: const RouteSettings(name: '직관기록_상세'),
               builder: (_) => IntutionRecordDetailPage(
                 gameId: attendance.gameId,
                 attendanceModel: attendance,

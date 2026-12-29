@@ -137,6 +137,7 @@ class _UserPostPageState extends State<UserPostPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '피드_상세'),
                           builder: (context) => FeedDetailPage(post: p),
                         ),
                       );
@@ -270,6 +271,7 @@ class _UserPostPageState extends State<UserPostPage> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
+                                      settings: const RouteSettings(name: '피드_검색'),
                                       builder: (_) =>
                                           FeedSearchPage(initialQuery: '#$tag'),
                                     ),
@@ -762,6 +764,7 @@ class _UserPostPageState extends State<UserPostPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '피드_수정'),
                         builder: (context) => FeedEditPage(post: post),
                       ),
                     );

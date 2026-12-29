@@ -111,7 +111,7 @@ class _DailyRoutineCardWidgetState extends State<DailyRoutineCardWidget> {
                 teamColor: teamColor,
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const QuizLobyPage()),
+                  MaterialPageRoute(settings: const RouteSettings(name: '퀴즈_로비'), builder: (_) => const QuizLobyPage()),
                 ),
               ),
               const SizedBox(height: 8),
@@ -131,6 +131,7 @@ class _DailyRoutineCardWidgetState extends State<DailyRoutineCardWidget> {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '야구메모북_목록'),
                     builder: (_) => const BaseballMemoBookListPage(),
                   ),
                 ),

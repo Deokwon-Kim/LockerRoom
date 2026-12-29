@@ -56,6 +56,7 @@ class _TickerCameraScanPageState extends State<TickerCameraScanPage> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '티켓스캔_결과'),
         builder: (_) => ChangeNotifierProvider.value(
           value: scanProvider,
           child: const TicketScanResultPage(),

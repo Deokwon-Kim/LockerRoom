@@ -282,6 +282,7 @@ class _MockExamHistoryBodyState extends State<MockExamHistoryBody> {
                                   onPressed: () {
                                     Navigator.of(context).push(
                                       MaterialPageRoute(
+                                        settings: const RouteSettings(name: '구단별_모의고사'),
                                         builder: (_) =>
                                             const TeamMockExamPage(),
                                       ),

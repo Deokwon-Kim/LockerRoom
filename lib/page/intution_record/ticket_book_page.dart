@@ -407,6 +407,7 @@ class _TicketBookPageState extends State<TicketBookPage>
     final result = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '티켓북_카메라'),
         builder: (_) => ChangeNotifierProvider(
           create: (_) => TicketScanProvider(scheduleProvider: scheduleProvider),
           child: const TicketBookCameraPage(),
@@ -1451,6 +1452,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '직관기록_상세'),
                           builder: (_) => IntutionRecordDetailPage(
                             gameId: model.gameId,
                             attendanceModel: model,
@@ -1463,6 +1465,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '직관기록_등록'),
                           builder: (_) => const IntutionRecordUploadPage(),
                         ),
                       );
@@ -1849,6 +1852,7 @@ class _TicketBookPageState extends State<TicketBookPage>
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '직관기록_티켓북_꾸미기'),
                   builder: (_) => TicketBookCustomizePage(
                     ticketCount: tickets.length,
                     stadiumCount: stadiumCount,
@@ -4053,6 +4057,7 @@ class _TicketBookPageState extends State<TicketBookPage>
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
+                                    settings: const RouteSettings(name: '직관기록_상세'),
                                     builder: (_) => IntutionRecordDetailPage(
                                       gameId: model.gameId,
                                       attendanceModel: model,

@@ -72,6 +72,7 @@ class CheerSongCategoryPage extends StatelessWidget {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '퀴즈_플레이'),
                   builder: (context) => QuizPlayPage(category: category),
                 ),
               );

@@ -305,6 +305,7 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '이미지_뷰어'),
         builder: (_) => FullscreenImageViewer(
           imageUrls: widget.post.mediaUrls,
           initialIndex: index,
@@ -316,7 +317,7 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
   void _openVideo(BuildContext context, String url) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => FullscreenVideoPlayer(videoUrl: url)),
+      MaterialPageRoute(settings: const RouteSettings(name: '비디오_플레이어'), builder: (_) => FullscreenVideoPlayer(videoUrl: url)),
     );
   }
 }

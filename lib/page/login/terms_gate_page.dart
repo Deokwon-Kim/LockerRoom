@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/bottom_tab_bar/bottom_tab_bar.dart';
 import 'package:lockerroom/page/team_select_page.dart';
+import 'package:lockerroom/services/analytics_screen_service.dart';
 
 class TermsGatePage extends StatefulWidget {
   const TermsGatePage({super.key});
@@ -17,6 +18,12 @@ class _TermsGatePageState extends State<TermsGatePage> {
   bool agreePolicy = false;
   bool agreeNoTolerance = false;
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppScreenAnalytics.logScreen('약관동의', screenClass: 'TermsGatePage');
+  }
 
   bool get _allChecked => agreeTerms && agreePolicy && agreeNoTolerance;
 
@@ -46,6 +53,7 @@ class _TermsGatePageState extends State<TermsGatePage> {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
+          settings: const RouteSettings(name: '홈_메인'),
           builder: (_) => (team != null && team.isNotEmpty)
               ? const BottomTabBar()
               : const TeamSelectPage(),

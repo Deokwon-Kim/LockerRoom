@@ -1351,6 +1351,7 @@ class _AfterMarketDetailPageState extends State<AfterMarketDetailPage> {
                     await Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '중고거래_수정'),
                         builder: (context) =>
                             AfterMarketEditPage(marketPost: _currentMarketPost),
                       ),

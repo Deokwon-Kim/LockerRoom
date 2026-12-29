@@ -2091,6 +2091,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
                   Navigator.pushReplacement(
                     stateContext,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '퀴즈_플레이'),
                       builder: (context) => QuizPlayPage(
                         category: widget.category,
                         mode: QuizMode.normal,
@@ -2113,6 +2114,7 @@ class _QuizPlayPageState extends State<QuizPlayPage> {
       Navigator.pushReplacement(
         stateContext,
         MaterialPageRoute(
+          settings: const RouteSettings(name: '퀴즈_결과'),
           builder: (context) => QuizResultPage(
             result: result,
             wrongReviewItems: quizProvider.wrongReviewItems,

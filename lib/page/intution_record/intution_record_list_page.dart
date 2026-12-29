@@ -266,6 +266,7 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
                                       Navigator.pop(dialogContext);
                                       navigator.push(
                                         MaterialPageRoute(
+                                          settings: const RouteSettings(name: '직관기록_상세'),
                                           builder: (_) =>
                                               IntutionRecordDetailPage(
                                                 gameId: attendance.gameId,
@@ -331,6 +332,7 @@ class _IntutionRecordListPageState extends State<IntutionRecordListPage> {
                                       Navigator.pop(dialogContext);
                                       navigator.push(
                                         MaterialPageRoute(
+                                          settings: const RouteSettings(name: '직관기록_상세'),
                                           builder: (_) =>
                                               IntutionRecordDetailPage(
                                                 gameId: attendance.gameId,

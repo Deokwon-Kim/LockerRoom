@@ -102,6 +102,7 @@ class MyMarketPostWidget extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '중고거래_상세'),
             builder: (context) => AfterMarketDetailPage(
               marketPost: marketPost,
               postId: marketPost.postId,

@@ -1760,6 +1760,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '퀴즈_기록'),
                       builder: (_) => const QuizRecordPage(initialTabIndex: 1),
                     ),
                   );
@@ -2126,6 +2127,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '퀴즈_랭킹'),
                         builder: (_) => QuizRankingPage(
                           initialTabIndex: 2,
                           initialMockExamTeam: _selectedTeam,
@@ -2222,6 +2224,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '퀴즈_기록'),
                           builder: (_) =>
                               const QuizRecordPage(initialTabIndex: 1),
                         ),
@@ -2546,6 +2549,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '퀴즈_랭킹'),
                         builder: (_) => QuizRankingPage(
                           initialTabIndex: 2,
                           initialMockExamTeam: _selectedTeam,

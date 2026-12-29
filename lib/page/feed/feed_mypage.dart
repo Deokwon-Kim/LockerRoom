@@ -532,6 +532,7 @@ class _FeedMypageState extends State<FeedMypage> {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
+                                            settings: const RouteSettings(name: '팔로우_목록'),
                                             builder: (context) =>
                                                 FollowListPage(
                                                   userId: widget.targetUserId,
@@ -566,6 +567,7 @@ class _FeedMypageState extends State<FeedMypage> {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
+                                            settings: const RouteSettings(name: '팔로우_목록'),
                                             builder: (context) =>
                                                 FollowListPage(
                                                   userId: widget.targetUserId,
@@ -982,6 +984,7 @@ class UserPostsTab extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '피드_상세'),
                     builder: (context) => FeedDetailPage(post: p),
                   ),
                 );
@@ -1118,6 +1121,7 @@ class UserPostsTab extends StatelessWidget {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(name: '피드_검색'),
                                 builder: (_) =>
                                     FeedSearchPage(initialQuery: '#$tag'),
                               ),
@@ -1380,6 +1384,7 @@ class UserPostsTab extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '피드_수정'),
                         builder: (context) => FeedEditPage(post: post),
                       ),
                     );
@@ -1926,6 +1931,7 @@ class UserMarketPostsTab extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '중고거래_상세'),
                     builder: (context) => AfterMarketDetailPage(
                       marketPost: marketPost,
                       postId: marketPost.postId,
@@ -2543,6 +2549,7 @@ class _UserAttendancesTab extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '직관기록_상세'),
                     builder: (_) => IntutionRecordDetailPage(
                       gameId: item.gameId,
                       ownerUserId: targetUserId,

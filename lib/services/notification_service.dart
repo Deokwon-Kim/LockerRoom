@@ -241,6 +241,7 @@ class NotificationService {
 
     navState.push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '팀뉴스_목록'),
         builder: (_) => TeamNewsListPage(
           initialTeam: targetTeam,
           initialCategory: NewsCategory.transfer,
@@ -254,6 +255,7 @@ class NotificationService {
       if (uri != null && uri.scheme == 'https') {
         navState.push(
           MaterialPageRoute(
+            settings: const RouteSettings(name: '팀뉴스_상세'),
             builder: (_) => TeamNewsDetailPage.fromUrl(
               url: articleUrl,
               title: articleTitle,

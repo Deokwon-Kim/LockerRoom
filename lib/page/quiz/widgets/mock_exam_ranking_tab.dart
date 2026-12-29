@@ -519,6 +519,7 @@ class _MockExamRankingTabState extends State<MockExamRankingTab> {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '퀴즈_기록'),
                       builder: (_) => const QuizRecordPage(initialTabIndex: 1),
                     ),
                   );

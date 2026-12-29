@@ -277,6 +277,7 @@ class _MockExamShareSheetState extends State<_MockExamShareSheet> {
     uploadProvider.setInitialCaption(_shareText);
     rootNav.push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '피드_업로드'),
         builder: (_) => FeedUploadPage(
           onUploaded: () {
             tabProvider.setSelectedIndex(1, force: true);

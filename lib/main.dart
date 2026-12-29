@@ -76,6 +76,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toastification/toastification.dart';
 import 'package:lockerroom/services/notification_service.dart';
 import 'package:lockerroom/services/navigation_service.dart';
+import 'package:lockerroom/services/analytics_screen_service.dart';
 import 'package:lockerroom/services/deep_link_service.dart';
 import 'package:lockerroom/services/geofence_service.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -280,32 +281,7 @@ class _MyAppState extends State<MyApp> {
         navigatorObservers: [
           FirebaseAnalyticsObserver(
             analytics: FirebaseAnalytics.instance,
-            nameExtractor: (RouteSettings settings) {
-              final String? name = settings.name;
-              if (name == null) return null;
-
-              // 영어 라우트명을 한글로 매핑하여 Analytics에 보고
-              const routeNames = {
-                'signup': '회원가입',
-                'login': '로그인',
-                'settings': '환경설정',
-                'nickname_change': '닉네임변경',
-                'name_change': '이름변경',
-                'find_password': '비밀번호찾기',
-                'notifications': '알림센터',
-                'customer_center': '고객센터',
-                'notice': '공지사항',
-                'terms': '이용약관',
-                'privacy': '개인정보방침',
-                'change_password': '비밀번호변경',
-                'block_list': '차단목록',
-                'liked_posts': '좋아요글',
-                'quiz_ranking': '퀴즈랭킹',
-                'quiz_lobby': '퀴즈로비',
-                'admin': '어드민',
-              };
-              return routeNames[name] ?? name;
-            },
+            nameExtractor: AppScreenAnalytics.normalizeRouteName,
           ),
         ],
         supportedLocales: const [Locale('ko', 'KR'), Locale('en', 'US')],

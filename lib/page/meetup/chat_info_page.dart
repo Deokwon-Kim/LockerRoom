@@ -485,6 +485,7 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '채팅_미디어'),
                       builder: (_) => ChatMediaPage(images: galleryMessages),
                     ),
                   );
@@ -527,6 +528,7 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
                   if (isLocal) return;
                   Navigator.of(context).push(
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '이미지_뷰어'),
                       builder: (_) => FullscreenImageViewer(
                         imageUrls: allUrls,
                         initialIndex: index,
@@ -636,6 +638,7 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
+            settings: const RouteSettings(name: '유저_프로필'),
             builder: (context) => UserDetailPage(userId: user.uid),
           ),
         );

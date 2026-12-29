@@ -1213,6 +1213,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '채팅_검색'),
                           builder: (context) => ChatSearchPage(
                             messages: [..._serverMessages, ..._pendingMessages],
                             participants: _participantsInfos,
@@ -1243,6 +1244,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '채팅_정보'),
                           builder: (context) =>
                               ChatInfoPage(meetup: widget.meetup),
                         ),
@@ -2096,6 +2098,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
           : () {
               Navigator.of(context).push(
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '이미지_뷰어'),
                   builder: (_) => FullscreenImageViewer(
                     imageUrls: urls,
                     initialIndex: index,
@@ -2472,6 +2475,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
           Navigator.push(
             context,
             MaterialPageRoute(
+              settings: const RouteSettings(name: '투표_상세'),
               builder: (context) => PollDetailPage(
                 meetupId: widget.meetupId,
                 messageId: noticeMessage!.id,
@@ -2629,6 +2633,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '투표_상세'),
             builder: (context) => PollDetailPage(
               meetupId: widget.meetupId,
               messageId: messageId,

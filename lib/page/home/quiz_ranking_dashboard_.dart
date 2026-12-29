@@ -144,6 +144,7 @@ class QuizRankingDashboardState extends State<QuizRankingDashboard> {
                             onTap: () =>
                                 Navigator.of(context, rootNavigator: true).push(
                                   MaterialPageRoute(
+                                    settings: const RouteSettings(name: '퀴즈_로비'),
                                     builder: (context) =>
                                         QuizTabBar(initialIndex: 0),
                                   ),
@@ -298,7 +299,7 @@ class QuizRankingDashboardState extends State<QuizRankingDashboard> {
       onTap: () => Navigator.of(
         context,
         rootNavigator: true,
-      ).push(MaterialPageRoute(builder: (_) => QuizTabBar(initialIndex: 3))),
+      ).push(MaterialPageRoute(settings: const RouteSettings(name: '퀴즈_로비'), builder: (_) => QuizTabBar(initialIndex: 3))),
       child: Container(
         color: Colors.transparent,
         padding: const EdgeInsets.fromLTRB(14, 12, 12, 8),

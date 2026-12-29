@@ -404,7 +404,7 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const QuizRankingPage()),
+              MaterialPageRoute(settings: const RouteSettings(name: '퀴즈_랭킹'), builder: (context) => const QuizRankingPage()),
             );
           },
           child: Container(
@@ -634,7 +634,7 @@ class _QuizRankingWidgetState extends State<QuizRankingWidget> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const QuizRankingPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '퀴즈_랭킹'), builder: (context) => const QuizRankingPage()),
         );
       },
       child: Container(

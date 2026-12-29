@@ -280,6 +280,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
     final result = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '티켓스캔_카메라'),
         builder: (_) => ChangeNotifierProvider(
           create: (ctx) => TicketScanProvider(
             scheduleProvider: ctx.read<ScheduleProvider>(),
@@ -701,6 +702,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
                     final result = await Navigator.push<FourCutStudioResult>(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '직관기록_야구네컷'),
                         builder: (_) => BaseballFourCutStudioPage(
                           initialTeam: tp.findTeamByName(attendance.myTeam),
                           opponentName: attendance.oppTeam,
@@ -2329,6 +2331,7 @@ class _IntutionRecordDetailPageState extends State<IntutionRecordDetailPage> {
                                                     >(
                                                       context,
                                                       MaterialPageRoute(
+                                                        settings: const RouteSettings(name: '직관기록_야구네컷'),
                                                         builder: (_) =>
                                                             BaseballFourCutStudioPage(
                                                               initialTeam:

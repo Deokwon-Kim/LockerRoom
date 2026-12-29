@@ -115,7 +115,7 @@ class _MeetupPageState extends State<MeetupPage> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => ChatListPage()),
+                    MaterialPageRoute(settings: const RouteSettings(name: '채팅_목록'), builder: (context) => ChatListPage()),
                   );
                 },
                 child: Container(
@@ -167,7 +167,7 @@ class _MeetupPageState extends State<MeetupPage> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => MeetupUploadPage()),
+                    MaterialPageRoute(settings: const RouteSettings(name: '모임_등록'), builder: (context) => MeetupUploadPage()),
                   );
                 },
                 child: Container(
@@ -1027,6 +1027,7 @@ class _MeetupPageState extends State<MeetupPage> {
         final updated = await Navigator.push<MateChecklistModel>(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '직관메이트_체크리스트'),
             builder: (_) => MateChecklistPage(initialTab: hasChecklist ? 1 : 0),
           ),
         );

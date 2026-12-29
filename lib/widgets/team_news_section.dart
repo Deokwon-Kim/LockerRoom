@@ -17,7 +17,7 @@ Future<void> openNewsArticle(
   if (article.url.trim().isEmpty) return;
   await Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => TeamNewsDetailPage(article: article)),
+    MaterialPageRoute(settings: const RouteSettings(name: '팀뉴스_상세'), builder: (_) => TeamNewsDetailPage(article: article)),
   );
 }
 
@@ -195,6 +195,7 @@ class _TeamNewsSectionState extends State<TeamNewsSection> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '팀뉴스_목록'),
                           builder: (_) => TeamNewsListPage(initialTeam: team),
                         ),
                       );

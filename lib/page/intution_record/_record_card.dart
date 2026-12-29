@@ -49,6 +49,7 @@ class RecordCard extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '직관기록_상세'),
             builder: (context) =>
                 IntutionRecordDetailPage(gameId: data['gameId']),
           ),

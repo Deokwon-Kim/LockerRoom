@@ -7,6 +7,7 @@ import 'package:lockerroom/page/quiz/my_badge_page.dart';
 import 'package:lockerroom/page/quiz/quiz_loby_page.dart';
 import 'package:lockerroom/page/quiz/quiz_ranking_page.dart';
 import 'package:lockerroom/page/quiz/quiz_record_page.dart';
+import 'package:lockerroom/services/analytics_screen_service.dart';
 import 'package:lockerroom/widgets/liquid_glass_tab_bar.dart';
 import 'package:lockerroom/widgets/svg_icon.dart';
 
@@ -22,10 +23,24 @@ class _QuizTabBarState extends State<QuizTabBar> {
   int _selectedIndex = 0;
   bool _isBottomBarVisible = true;
 
+  static const List<String> _screenNames = [
+    '퀴즈_로비',
+    '퀴즈_기록',
+    '퀴즈_뱃지',
+    '퀴즈_랭킹',
+  ];
+
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppScreenAnalytics.logScreen(
+        _screenNames[_selectedIndex.clamp(0, _screenNames.length - 1)],
+        screenClass: 'QuizTabBar',
+      );
+    });
   }
 
   void _onItemTapped(int index) {
@@ -34,6 +49,10 @@ class _QuizTabBarState extends State<QuizTabBar> {
       _selectedIndex = index;
       _isBottomBarVisible = true;
     });
+    AppScreenAnalytics.logScreen(
+      _screenNames[index.clamp(0, _screenNames.length - 1)],
+      screenClass: 'QuizTabBar',
+    );
   }
 
   @override

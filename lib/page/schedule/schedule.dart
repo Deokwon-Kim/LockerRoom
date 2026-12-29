@@ -1434,6 +1434,7 @@ class _SchedulePageState extends State<SchedulePage> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '직관기록_상세'),
                                   builder: (_) => IntutionRecordDetailPage(
                                     gameId: s.gameId,
                                   ),
@@ -1443,6 +1444,7 @@ class _SchedulePageState extends State<SchedulePage> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '직관기록_등록'),
                                   builder: (_) => IntutionRecordUploadPage(
                                     initialScanData: ScannedTicketData(
                                       matchedGame: s,
@@ -1492,6 +1494,7 @@ class _SchedulePageState extends State<SchedulePage> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(name: '직관기록_야구네컷'),
                                 builder: (_) => BaseballFourCutStudioPage(
                                   initialTeam: myTeamModel,
                                   opponentName: oppName,

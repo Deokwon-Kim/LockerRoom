@@ -341,6 +341,7 @@ class _FeedSearchPageState extends State<FeedSearchPage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '유저_프로필'),
                             builder: (context) => UserDetailPage(userId: u.uid),
                           ),
                         );
@@ -525,6 +526,7 @@ class _PostWidgetState extends State<PostWidget> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '피드_상세'),
             builder: (context) => FeedDetailPage(post: widget.post),
           ),
         );
@@ -556,6 +558,7 @@ class _PostWidgetState extends State<PostWidget> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(name: '피드_내글'),
                                 builder: (context) => FeedMypage(
                                   post: widget.post,
                                   targetUserId: widget.post.userId,
@@ -831,6 +834,7 @@ class _PostWidgetState extends State<PostWidget> {
                                           Navigator.push(
                                             context,
                                             MaterialPageRoute(
+                                              settings: const RouteSettings(name: '비디오_플레이어'),
                                               builder: (context) =>
                                                   FullscreenVideoPlayer(
                                                     videoUrl: url,
@@ -853,6 +857,7 @@ class _PostWidgetState extends State<PostWidget> {
                                           Navigator.push(
                                             context,
                                             MaterialPageRoute(
+                                              settings: const RouteSettings(name: '이미지_뷰어'),
                                               builder: (context) =>
                                                   FullscreenImageViewer(
                                                     imageUrls:
@@ -933,6 +938,7 @@ class _PostWidgetState extends State<PostWidget> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(name: '피드_상세'),
                                 builder: (context) =>
                                     FeedDetailPage(post: widget.post),
                               ),

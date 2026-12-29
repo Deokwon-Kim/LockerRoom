@@ -149,6 +149,7 @@ class CustormerCenterPage extends StatelessWidget {
                       if (context.mounted) {
                         Navigator.of(context).pushAndRemoveUntil(
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '인증_래퍼'),
                             builder: (context) => const AuthWrapper(),
                           ),
                           (route) => false,
@@ -174,6 +175,7 @@ class CustormerCenterPage extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '개발자_통계'),
                       builder: (_) => const DevInsightsPage(),
                     ),
                   ),
@@ -183,6 +185,7 @@ class CustormerCenterPage extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '직관기록_전체보기'),
                       builder: (_) => const AllUsersIntutionRecordPage(),
                     ),
                   ),

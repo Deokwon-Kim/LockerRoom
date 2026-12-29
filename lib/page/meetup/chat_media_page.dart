@@ -55,6 +55,7 @@ class ChatMediaPage extends StatelessWidget {
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '이미지_뷰어'),
                         builder: (_) => FullscreenImageViewer(
                           imageUrls: images.map((m) => m.uri).toList(),
                           initialIndex: index,

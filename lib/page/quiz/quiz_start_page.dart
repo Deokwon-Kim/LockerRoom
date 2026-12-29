@@ -237,6 +237,7 @@ class _QuizStartPageState extends State<QuizStartPage> {
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '홈_메인'),
                       builder: (context) => const BottomTabBar(initialIndex: 0),
                     ),
                     (route) => false,
@@ -286,6 +287,7 @@ class _QuizStartPageState extends State<QuizStartPage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: const RouteSettings(name: '응원가_퀴즈_카테고리'),
                               builder: (context) =>
                                   const CheerSongCategoryPage(),
                             ),
@@ -301,6 +303,7 @@ class _QuizStartPageState extends State<QuizStartPage> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '퀴즈_플레이'),
                                   builder: (context) => QuizPlayPage(
                                     category: category['category'] as String,
                                   ),

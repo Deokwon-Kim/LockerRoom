@@ -114,6 +114,7 @@ class _NoticeListPageState extends State<NoticeListPage> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '공지사항_상세'),
         builder: (context) => NoticePage(
           initialTitle: data['title'],
           initialContent: data['content'],
@@ -220,6 +221,7 @@ class _NoticeListPageState extends State<NoticeListPage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '기능공지_관리'),
                     builder: (_) => const FeatureAnnouncementAdminPage(),
                   ),
                 );
@@ -231,7 +233,7 @@ class _NoticeListPageState extends State<NoticeListPage> {
               onPressed: () async {
                 final result = await Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const NoticePage()),
+                  MaterialPageRoute(settings: const RouteSettings(name: '공지사항_상세'), builder: (context) => const NoticePage()),
                 );
                 if (result != null) {
                   await _firestore.collection('notices').add({

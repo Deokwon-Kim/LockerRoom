@@ -220,6 +220,7 @@ class ChatListItem extends StatelessWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '채팅방'),
                           builder: (context) => ChatRoomPage(
                             meetupId: meetup.id,
                             meetupTitle: meetup.title,

@@ -7,6 +7,7 @@ import 'package:lockerroom/page/intution_record/analysis_page.dart';
 import 'package:lockerroom/page/intution_record/intution_record_list_page.dart';
 import 'package:lockerroom/page/intution_record/win_rate_page.dart';
 import 'package:lockerroom/provider/intution_record_list_provider.dart';
+import 'package:lockerroom/services/analytics_screen_service.dart';
 import 'package:lockerroom/widgets/liquid_glass_tab_bar.dart';
 import 'package:lockerroom/widgets/svg_icon.dart';
 import 'package:provider/provider.dart';
@@ -23,10 +24,23 @@ class _IntutionTabBarState extends State<IntutionTabBar> {
   int _selectedIndex = 0;
   bool _isBottomBarVisible = true;
 
+  static const List<String> _screenNames = [
+    '직관기록_승률',
+    '직관기록_목록',
+    '직관기록_분석',
+  ];
+
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex.clamp(0, 2);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppScreenAnalytics.logScreen(
+        _screenNames[_selectedIndex],
+        screenClass: 'IntutionTabBar',
+      );
+    });
   }
 
   void _onItemTapped(int index) {
@@ -35,6 +49,10 @@ class _IntutionTabBarState extends State<IntutionTabBar> {
       _selectedIndex = index;
       _isBottomBarVisible = true;
     });
+    AppScreenAnalytics.logScreen(
+      _screenNames[index],
+      screenClass: 'IntutionTabBar',
+    );
   }
 
   @override

@@ -137,7 +137,7 @@ class MyPostWidget extends StatelessWidget {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => FeedDetailPage(post: post)),
+          MaterialPageRoute(settings: const RouteSettings(name: '피드_상세'), builder: (context) => FeedDetailPage(post: post)),
         );
       },
       child: Container(
@@ -261,6 +261,7 @@ class MyPostWidget extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '피드_검색'),
                         builder: (_) => FeedSearchPage(initialQuery: '#$tag'),
                       ),
                     );
@@ -503,6 +504,7 @@ class MyPostWidget extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '피드_수정'),
                       builder: (context) => FeedEditPage(post: post),
                     ),
                   );

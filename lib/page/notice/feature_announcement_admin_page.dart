@@ -40,6 +40,7 @@ class _FeatureAnnouncementAdminPageState
     final created = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '기능공지_등록'),
         builder: (_) => const _FeatureAnnouncementCreatePage(),
       ),
     );
@@ -268,6 +269,7 @@ class _FeatureAnnouncementAdminPageState
                             final updated = await Navigator.push<bool>(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(name: '기능공지_등록'),
                                 builder: (_) =>
                                     _FeatureAnnouncementCreatePage(
                                       existing: item,

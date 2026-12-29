@@ -1114,6 +1114,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '모임_등록'),
                         builder: (context) =>
                             MeetupUploadPage(meetupToEdit: latestMeetup),
                       ),
@@ -1438,6 +1439,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '피드_업로드'),
                           builder: (context) => FeedUploadPage(
                             onUploaded: () {
                               Navigator.of(
@@ -2155,6 +2157,7 @@ class _MeetupDetailPageState extends State<MeetupDetailPage> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '모임_참여자'),
                                   builder: (context) =>
                                       MeetupPeoplePage(meetUp: meetup),
                                 ),

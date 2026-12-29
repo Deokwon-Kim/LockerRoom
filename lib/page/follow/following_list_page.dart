@@ -149,6 +149,7 @@ class _FollowingListPageState extends State<FollowingListPage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: const RouteSettings(name: '유저_프로필'),
                               builder: (context) =>
                                   UserDetailPage(userId: u.uid),
                             ),

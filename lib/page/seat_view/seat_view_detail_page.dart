@@ -150,6 +150,7 @@ class _SeatViewDetailPageState extends State<SeatViewDetailPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '이미지_뷰어'),
                           builder: (_) => FullscreenImageViewer(
                             imageUrls: post.imageUrls,
                             initialIndex: i,
