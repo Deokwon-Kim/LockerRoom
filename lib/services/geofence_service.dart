@@ -121,7 +121,7 @@ class StadiumGeofenceManager {
       final isRunning = await FlutterForegroundTask.isRunningService;
       if (!isRunning) {
         final bool result = await FlutterForegroundTask.startService(
-          notificationTitle: 'LockerRoom: 경기장 도착을 기다리고 있습니다⚾️',
+          notificationTitle: 'ilu · 경기장 도착을 기다리고 있어요⚾️',
           notificationText: '직관 기록을 위해 위치를 확인 중입니다.',
           callback: startForegroundGeofenceTask,
         );
