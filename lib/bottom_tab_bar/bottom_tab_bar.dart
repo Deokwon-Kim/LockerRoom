@@ -10,6 +10,7 @@ import 'package:lockerroom/page/home/home_page.dart';
 import 'package:lockerroom/page/meetup/meetup_page.dart';
 import 'package:lockerroom/page/myPage/mypage.dart';
 import 'package:lockerroom/page/feed/feed_upload_page.dart';
+import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/tab_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/model/team_model.dart';
@@ -66,6 +67,10 @@ class _BottomTabBarState extends State<BottomTabBar> {
         screenName: _screenNames[_selectedIndex],
         screenClass: 'BottomTabBar',
       );
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        context.read<ProfileProvider>().subscribeMyProfileImage(uid);
+      }
       VersionCheck.checkVersion(context);
     });
   }
@@ -355,10 +360,10 @@ class _BottomTabBarState extends State<BottomTabBar> {
                                       activeColor: activeIconColor,
                                       inactiveColor: inactiveIconColor,
                                     ),
-                                    _buildThreadsSvgItem(
+                                    _buildProfileTabItem(
                                       index: 4,
-                                      unselectedSvgPath: AppIcons.person,
-                                      selectedSvgPath: AppIcons.personFill,
+                                      teamColor: teamColor,
+                                      isDark: isDark,
                                       activeColor: activeIconColor,
                                       inactiveColor: inactiveIconColor,
                                     ),
@@ -376,6 +381,68 @@ class _BottomTabBarState extends State<BottomTabBar> {
             ),
           ),
         ),
+    );
+  }
+
+  Widget _buildProfileTabItem({
+    required int index,
+    required Color teamColor,
+    required bool isDark,
+    required Color activeColor,
+    required Color inactiveColor,
+  }) {
+    final isSelected = _selectedIndex == index;
+    final profileUrl = context.watch<ProfileProvider>().myProfileImage;
+    final hasPhoto = profileUrl != null && profileUrl.trim().isNotEmpty;
+    final ringColor = isSelected
+        ? (isDark ? WHITE : teamColor)
+        : (isDark ? WHITE.withValues(alpha: 0.45) : const Color(0xFFCBD5E1));
+
+    return Expanded(
+      child: _PressScale(
+        pressedScale: 0.86,
+        onTap: () => _onItemTapped(index),
+        child: Center(
+          child: _TabPopBounce(
+            active: isSelected,
+            child: hasPhoto
+                ? Container(
+                    width: 27,
+                    height: 27,
+                    padding: EdgeInsets.all(isSelected ? 1.8 : 0.8),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: ringColor,
+                        width: isSelected ? 2.0 : 1.4,
+                      ),
+                    ),
+                    child: ClipOval(
+                      child: Image.network(
+                        profileUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => SvgIcon(
+                          assetPath: isSelected
+                              ? AppIcons.personFill
+                              : AppIcons.person,
+                          width: 20,
+                          height: 20,
+                          color: isSelected ? activeColor : inactiveColor,
+                        ),
+                      ),
+                    ),
+                  )
+                : SvgIcon(
+                    assetPath: isSelected
+                        ? AppIcons.personFill
+                        : AppIcons.person,
+                    width: 24,
+                    height: 24,
+                    color: isSelected ? activeColor : inactiveColor,
+                  ),
+          ),
+        ),
+      ),
     );
   }
 
