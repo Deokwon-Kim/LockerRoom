@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
@@ -20,10 +21,8 @@ Future<void> showFeedShareSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _FeedShareSheet(
-      post: post,
-      accentColor: accentColor ?? BUTTON,
-    ),
+    builder: (_) =>
+        _FeedShareSheet(post: post, accentColor: accentColor ?? BUTTON),
   );
 }
 
@@ -31,10 +30,7 @@ class _FeedShareSheet extends StatefulWidget {
   final PostModel post;
   final Color accentColor;
 
-  const _FeedShareSheet({
-    required this.post,
-    required this.accentColor,
-  });
+  const _FeedShareSheet({required this.post, required this.accentColor});
 
   @override
   State<_FeedShareSheet> createState() => _FeedShareSheetState();
@@ -43,6 +39,50 @@ class _FeedShareSheet extends StatefulWidget {
 class _FeedShareSheetState extends State<_FeedShareSheet> {
   final ScreenshotController _screenshotController = ScreenshotController();
   bool _isProcessing = false;
+  double? _imageAspectRatio;
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageListener;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveFirstImageRatio();
+  }
+
+  @override
+  void dispose() {
+    if (_imageStream != null && _imageListener != null) {
+      _imageStream!.removeListener(_imageListener!);
+    }
+    super.dispose();
+  }
+
+  void _resolveFirstImageRatio() {
+    final url = _firstImageUrl;
+    if (url == null || url.isEmpty) return;
+    final stream = CachedNetworkImageProvider(
+      url,
+    ).resolve(ImageConfiguration.empty);
+    _imageStream = stream;
+    _imageListener = ImageStreamListener(
+      (ImageInfo info, bool _) {
+        final w = info.image.width.toDouble();
+        final h = info.image.height.toDouble();
+        if (w > 0 && h > 0 && mounted) {
+          setState(() {
+            _imageAspectRatio = w / h;
+          });
+        }
+        stream.removeListener(_imageListener!);
+      },
+      onError: (_, _) {
+        if (_imageListener != null) {
+          stream.removeListener(_imageListener!);
+        }
+      },
+    );
+    stream.addListener(_imageListener!);
+  }
 
   String? get _firstImageUrl {
     final info = widget.post.mediaInfo;
@@ -172,59 +212,59 @@ class _FeedShareSheetState extends State<_FeedShareSheet> {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDarkMode ? Colors.white24 : GRAYSCALE_LABEL_300,
-                borderRadius: BorderRadius.circular(99),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDarkMode ? Colors.white24 : GRAYSCALE_LABEL_300,
+                  borderRadius: BorderRadius.circular(99),
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            _buildPolaroidShareCard(isForCapture: false),
-            const SizedBox(height: 14),
-            if (_isProcessing)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              )
-            else ...[
-              _buildOptionTile(
-                isDarkMode: isDarkMode,
-                icon: Icons.share_rounded,
-                iconBg: const Color(0xFFFFEDD5),
-                iconColor: const Color(0xFFEA580C),
-                title: '공유 카드로 SNS 공유하기',
-                subtitle: 'Instagram, Threads, 카카오톡 등 외부 앱 공유',
-                onTap: _shareToExternalApps,
-              ),
-              const SizedBox(height: 8),
-              _buildOptionTile(
-                isDarkMode: isDarkMode,
-                icon: Icons.download_rounded,
-                iconBg: const Color(0xFFDCFCE7),
-                iconColor: const Color(0xFF15803D),
-                title: '이미지로 저장하기',
-                subtitle: '피드 공유 카드를 내 폰 앨범에 소장',
-                onTap: _saveCardToGallery,
-              ),
-              const SizedBox(height: 8),
-              _buildOptionTile(
-                isDarkMode: isDarkMode,
-                icon: Icons.copy_rounded,
-                iconBg: isDarkMode
-                    ? Colors.white10
-                    : const Color(0xFFF1F5F9),
-                iconColor: isDarkMode ? WHITE : GRAYSCALE_LABEL_700,
-                title: '본문 텍스트 복사',
-                subtitle: '작성된 글과 해시태그 클립보드 복사',
-                onTap: _copyText,
-              ),
+              const SizedBox(height: 14),
+              _buildPolaroidShareCard(isForCapture: false),
+              const SizedBox(height: 14),
+              if (_isProcessing)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                )
+              else ...[
+                _buildOptionTile(
+                  isDarkMode: isDarkMode,
+                  icon: Icons.share_rounded,
+                  iconBg: const Color(0xFFFFEDD5),
+                  iconColor: const Color(0xFFEA580C),
+                  title: '공유 카드로 SNS 공유하기',
+                  subtitle: 'Instagram, Threads, 카카오톡 등 외부 앱 공유',
+                  onTap: _shareToExternalApps,
+                ),
+                const SizedBox(height: 8),
+                _buildOptionTile(
+                  isDarkMode: isDarkMode,
+                  icon: Icons.download_rounded,
+                  iconBg: const Color(0xFFDCFCE7),
+                  iconColor: const Color(0xFF15803D),
+                  title: '이미지로 저장하기',
+                  subtitle: '피드 공유 카드를 내 폰 앨범에 소장',
+                  onTap: _saveCardToGallery,
+                ),
+                const SizedBox(height: 8),
+                _buildOptionTile(
+                  isDarkMode: isDarkMode,
+                  icon: Icons.copy_rounded,
+                  iconBg: isDarkMode ? Colors.white10 : const Color(0xFFF1F5F9),
+                  iconColor: isDarkMode ? WHITE : GRAYSCALE_LABEL_700,
+                  title: '본문 텍스트 복사',
+                  subtitle: '작성된 글과 해시태그 클립보드 복사',
+                  onTap: _copyText,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -262,7 +302,10 @@ class _FeedShareSheetState extends State<_FeedShareSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: widget.accentColor,
                   borderRadius: BorderRadius.circular(999),
@@ -276,28 +319,60 @@ class _FeedShareSheetState extends State<_FeedShareSheet> {
                   ),
                 ),
               ),
-              const Text(
-                'ILU FEED',
-                style: TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                ),
+              Row(
+                children: [
+                  Text(
+                    'ilu',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      fontStyle: FontStyle.italic,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  SizedBox(width: 5),
+                  const Text(
+                    '라운지',
+                    style: TextStyle(
+                      color: Color(0xFF64748B),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
           if (imageUrl != null) ...[
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.network(
-                imageUrl,
-                height: isForCapture ? 180 : 120,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final maxW = constraints.maxWidth;
+                final maxH = isForCapture ? 460.0 : 280.0;
+                final rawRatio = _imageAspectRatio ?? (4 / 3);
+                final clampedRatio = rawRatio.clamp(0.55, 2.0);
+                double targetW = maxW;
+                double targetH = targetW / clampedRatio;
+                if (targetH > maxH) {
+                  targetH = maxH;
+                  targetW = targetH * clampedRatio;
+                }
+                return Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: CachedNetworkImage(
+                      imageUrl: imageUrl,
+                      width: targetW,
+                      height: targetH,
+                      fit: BoxFit.cover,
+                      fadeInDuration: Duration.zero,
+                      fadeOutDuration: Duration.zero,
+                      errorWidget: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                );
+              },
             ),
           ],
           if (body.isNotEmpty) ...[
