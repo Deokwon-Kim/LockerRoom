@@ -1551,8 +1551,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   @override
   Widget build(BuildContext context) {
     if (widget.isEmbeddedPreview) {
-      final team =
-          _selectedTeam ?? context.read<TeamProvider>().selectedTeam;
+      final team = _selectedTeam ?? context.read<TeamProvider>().selectedTeam;
       return FittedBox(
         fit: BoxFit.contain,
         child: IgnorePointer(
@@ -1589,9 +1588,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
         .toList();
 
     final isDark = context.isDarkMode;
-    final studioBg = isDark
-        ? const Color(0xFF0B1120)
-        : const Color(0xFFF4F6FA);
+    final studioBg = isDark ? const Color(0xFF0B1120) : const Color(0xFFF4F6FA);
     final studioFg = isDark ? Colors.white : const Color(0xFF0D1526);
     final studioSub = isDark ? Colors.white70 : const Color(0xFF64748B);
 
@@ -1718,9 +1715,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               child: Stack(
                 children: [
                   // 클린 솔리드 스튜디오 배경 (라이트/다크 자동 전환)
-                  Positioned.fill(
-                    child: ColoredBox(color: studioBg),
-                  ),
+                  Positioned.fill(child: ColoredBox(color: studioBg)),
                   Center(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(18, 8, 18, 46),
@@ -1841,7 +1836,9 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        settings: const RouteSettings(name: '야구네컷_저장뷰'),
+                                        settings: const RouteSettings(
+                                          name: '야구네컷_저장뷰',
+                                        ),
                                         builder: (_) =>
                                             const FourCutArchivePage(),
                                       ),
@@ -4255,594 +4252,634 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                             ),
                             // 상단 헤더 + STEP 1 그리드 먼저 고르기
                             Container(
-                              padding: const EdgeInsets.fromLTRB(
-                                16,
-                                2,
-                                14,
-                                12,
+                              padding: const EdgeInsets.fromLTRB(16, 2, 14, 12),
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                border: Border(
+                                  bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                                ),
                               ),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            border: Border(
-                              bottom: BorderSide(color: Color(0xFFE2E8F0)),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    '프레임 선택',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFF111827),
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  IconButton(
-                                    onPressed: () => Navigator.pop(sheetCtx),
-                                    icon: const Icon(
-                                      Icons.close_rounded,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: accentColor,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: const Text(
-                                      'STEP 1',
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
+                                  Row(
+                                    children: [
+                                      const Text(
+                                        '프레임 선택',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF111827),
+                                        ),
                                       ),
-                                    ),
+                                      const Spacer(),
+                                      IconButton(
+                                        onPressed: () =>
+                                            Navigator.pop(sheetCtx),
+                                        icon: const Icon(
+                                          Icons.close_rounded,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 6),
-                                  const Text(
-                                    '그리드 먼저 고르기',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFF111827),
-                                    ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: accentColor,
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'STEP 1',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Text(
+                                        '그리드 먼저 고르기',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF111827),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              GridView.builder(
-                                shrinkWrap: true,
-                                clipBehavior: Clip.none,
-                                physics: const NeverScrollableScrollPhysics(),
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 3,
-                                      mainAxisSpacing: 6,
-                                      crossAxisSpacing: 6,
-                                      childAspectRatio: 2.35,
-                                    ),
-                                itemCount: FourCutLayout.values.length,
-                                itemBuilder: (_, idx) {
-                                  final g = FourCutLayout.values[idx];
-                                  final isSel = pendingLayout == g;
-                                  return GestureDetector(
-                                    onTap: () async {
-                                      if (!await _ensureCanUseLayout(
-                                        sheetCtx,
-                                        g,
-                                      )) {
-                                        return;
-                                      }
-                                      if (!sheetCtx.mounted) return;
-                                      setSheetState(() => pendingLayout = g);
-                                    },
-                                    child: Stack(
-                                      fit: StackFit.expand,
-                                      clipBehavior: Clip.none,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isSel
-                                                ? profile.softTint
-                                                : const Color(0xFFF8FAFC),
-                                            borderRadius: BorderRadius.circular(
-                                              11,
-                                            ),
-                                            border: Border.all(
-                                              color: isSel
-                                                  ? accentColor
-                                                  : const Color(0xFFE2E8F0),
-                                              width: isSel ? 1.8 : 1,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              _buildGridMiniIcon(
-                                                g,
+                                  const SizedBox(height: 8),
+                                  GridView.builder(
+                                    shrinkWrap: true,
+                                    clipBehavior: Clip.none,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    gridDelegate:
+                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: 3,
+                                          mainAxisSpacing: 6,
+                                          crossAxisSpacing: 6,
+                                          childAspectRatio: 2.35,
+                                        ),
+                                    itemCount: FourCutLayout.values.length,
+                                    itemBuilder: (_, idx) {
+                                      final g = FourCutLayout.values[idx];
+                                      final isSel = pendingLayout == g;
+                                      return GestureDetector(
+                                        onTap: () async {
+                                          if (!await _ensureCanUseLayout(
+                                            sheetCtx,
+                                            g,
+                                          )) {
+                                            return;
+                                          }
+                                          if (!sheetCtx.mounted) return;
+                                          setSheetState(
+                                            () => pendingLayout = g,
+                                          );
+                                        },
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
                                                 color: isSel
-                                                    ? accentColor
-                                                    : const Color(0xFF94A3B8),
+                                                    ? profile.softTint
+                                                    : const Color(0xFFF8FAFC),
+                                                borderRadius:
+                                                    BorderRadius.circular(11),
+                                                border: Border.all(
+                                                  color: isSel
+                                                      ? accentColor
+                                                      : const Color(0xFFE2E8F0),
+                                                  width: isSel ? 1.8 : 1,
+                                                ),
                                               ),
-                                              const SizedBox(width: 6),
-                                              Flexible(
-                                                child: Text(
-                                                  g.label,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Color(0xFF111827),
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  _buildGridMiniIcon(
+                                                    g,
+                                                    color: isSel
+                                                        ? accentColor
+                                                        : const Color(
+                                                            0xFF94A3B8,
+                                                          ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Flexible(
+                                                    child: Text(
+                                                      g.label,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: Color(
+                                                          0xFF111827,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            if (showProBadges && g.isPro)
+                                              Positioned(
+                                                top: -4,
+                                                right: 4,
+                                                child: _buildTierBadgePill(
+                                                  'PRO',
+                                                  bgColor: const Color(
+                                                    0xFF131D36,
+                                                  ),
+                                                  textColor: const Color(
+                                                    0xFFFCD34D,
                                                   ),
                                                 ),
                                               ),
-                                            ],
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // STEP 2 디자인 선택 (가로 스크롤 없이 4등분 카테고리 + 2열 1:1 실제 프레임 2x2 뷰)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: accentColor,
+                                          borderRadius: BorderRadius.circular(
+                                            999,
                                           ),
                                         ),
-                                        if (showProBadges && g.isPro)
-                                          Positioned(
-                                            top: -4,
-                                            right: 4,
-                                            child: _buildTierBadgePill(
-                                              'PRO',
-                                              bgColor: const Color(0xFF131D36),
-                                              textColor: const Color(
-                                                0xFFFCD34D,
+                                        child: const Text(
+                                          'STEP 2',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        '프레임 디자인 고르기 (${pendingLayout.label} 미리보기)',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF111827),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children: categories.map((cat) {
+                                        final isActive = selectedCat == cat.id;
+                                        return Padding(
+                                          padding: EdgeInsets.only(
+                                            right: cat.id != categories.last.id
+                                                ? 6
+                                                : 0,
+                                          ),
+                                          child: GestureDetector(
+                                            onTap: () => setSheetState(
+                                              () => selectedCat = cat.id,
+                                            ),
+                                            child: Container(
+                                              height: 31,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 13,
+                                                  ),
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: isActive
+                                                    ? accentColor
+                                                    : Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                border: Border.all(
+                                                  color: isActive
+                                                      ? accentColor
+                                                      : const Color(0xFFE2E8F0),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                cat.label,
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isActive
+                                                      ? Colors.white
+                                                      : const Color(0xFF64748B),
+                                                ),
                                               ),
                                             ),
                                           ),
-                                      ],
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            if (pendingDesign ==
+                                    FourCutFrameDesign.splitRival &&
+                                allTeams.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  2,
+                                  14,
+                                  6,
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Text(
+                                      '상대 팀:',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF475569),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Wrap(
+                                        spacing: 5,
+                                        runSpacing: 5,
+                                        children: allTeams.map((ot) {
+                                          final isOpp =
+                                              pendingOpp?.name == ot.name;
+                                          return GestureDetector(
+                                            onTap: () => setSheetState(
+                                              () => pendingOpp = ot,
+                                            ),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 3.5,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: isOpp
+                                                    ? ot.color
+                                                    : Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                border: Border.all(
+                                                  color: isOpp
+                                                      ? ot.color
+                                                      : const Color(0xFFE2E8F0),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                ot.symplename.isNotEmpty
+                                                    ? ot.symplename
+                                                    : ot.name,
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: isOpp
+                                                      ? Colors.white
+                                                      : const Color(0xFF334155),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                            // 2열 실제 프레임 1:1 축소 카드 그리드
+                            Expanded(
+                              child: GridView.builder(
+                                controller: scrollController,
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  4,
+                                  14,
+                                  14,
+                                ),
+                                gridDelegate:
+                                    const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 2,
+                                      mainAxisSpacing: 11,
+                                      crossAxisSpacing: 11,
+                                      childAspectRatio: 0.68,
+                                    ),
+                                itemCount: filtered.length,
+                                itemBuilder: (_, idx) {
+                                  final item = filtered[idx];
+                                  final isSelected = pendingDesign == item;
+                                  Future<void> selectDesignInSheet() async {
+                                    final isPro = context
+                                        .read<TicketBookProvider>()
+                                        .isPro;
+                                    final needsAdUnlock =
+                                        !isPro &&
+                                        item.tier != FourCutTier.free &&
+                                        !_unlockedAdFreeDesigns.contains(item);
+                                    if (!await _ensureCanUseDesign(
+                                      sheetCtx,
+                                      item,
+                                    )) {
+                                      return;
+                                    }
+                                    if (!sheetCtx.mounted) return;
+                                    if (needsAdUnlock) {
+                                      Navigator.pop(sheetCtx, (
+                                        layout: pendingLayout,
+                                        design: item,
+                                        oppTeam: pendingOpp,
+                                      ));
+                                    } else {
+                                      setSheetState(() => pendingDesign = item);
+                                    }
+                                  }
+
+                                  return GestureDetector(
+                                    onTap: selectDesignInSheet,
+                                    onLongPress: () => _showFrameZoomDialog(
+                                      sheetCtx,
+                                      team: team,
+                                      layout: pendingLayout,
+                                      design: item,
+                                      oppTeam: pendingOpp,
+                                      accentColor: accentColor,
+                                      onSelect: selectDesignInSheet,
+                                    ),
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 150,
+                                      ),
+                                      padding: const EdgeInsets.all(9),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? profile.softTint
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? accentColor
+                                              : const Color(0xFFE2E8F0),
+                                          width: isSelected ? 2 : 1,
+                                        ),
+                                      ),
+                                      child: Stack(
+                                        children: [
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Expanded(
+                                                child: Container(
+                                                  width: double.infinity,
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(
+                                                      0xFFE9EEF5,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          11,
+                                                        ),
+                                                  ),
+                                                  padding: const EdgeInsets.all(
+                                                    8,
+                                                  ),
+                                                  child: FittedBox(
+                                                    fit: BoxFit.contain,
+                                                    child: IgnorePointer(
+                                                      child: _buildFourCutFrame(
+                                                        team,
+                                                        overrideLayout:
+                                                            pendingLayout,
+                                                        overrideDesign: item,
+                                                        overrideOppTeam:
+                                                            pendingOpp,
+                                                        isThumbnail: true,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      item.label,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: Color(
+                                                          0xFF111827,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (item.badge.isNotEmpty)
+                                                    Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 6,
+                                                            vertical: 2,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color: profile.softTint,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              999,
+                                                            ),
+                                                      ),
+                                                      child: Text(
+                                                        item.badge,
+                                                        style: TextStyle(
+                                                          fontSize: 9,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: accentColor,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                          Positioned(
+                                            top: 4,
+                                            left: 4,
+                                            child: GestureDetector(
+                                              onTap: () => _showFrameZoomDialog(
+                                                sheetCtx,
+                                                team: team,
+                                                layout: pendingLayout,
+                                                design: item,
+                                                oppTeam: pendingOpp,
+                                                accentColor: accentColor,
+                                                onSelect: selectDesignInSheet,
+                                              ),
+                                              child: Container(
+                                                width: 24,
+                                                height: 24,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.92),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Colors.black
+                                                          .withValues(
+                                                            alpha: 0.14,
+                                                          ),
+                                                      blurRadius: 4,
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: const Icon(
+                                                  Icons.zoom_in_rounded,
+                                                  size: 14,
+                                                  color: Color(0xFF334155),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          if (showProBadges &&
+                                              item.tier != FourCutTier.free)
+                                            Positioned(
+                                              top: 4,
+                                              right: isSelected ? 26 : 4,
+                                              child: _buildTierBadgePill(
+                                                item.tier == FourCutTier.pro
+                                                    ? 'PRO'
+                                                    : 'AD FREE',
+                                                bgColor:
+                                                    item.tier == FourCutTier.pro
+                                                    ? const Color(0xFF131D36)
+                                                    : const Color(0xFFEEF2FF),
+                                                textColor:
+                                                    item.tier == FourCutTier.pro
+                                                    ? const Color(0xFFFCD34D)
+                                                    : const Color(0xFF4338CA),
+                                              ),
+                                            ),
+                                          if (isSelected)
+                                            Positioned(
+                                              top: 2,
+                                              right: 2,
+                                              child: Container(
+                                                width: 20,
+                                                height: 20,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: accentColor,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.check_rounded,
+                                                  size: 13,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
                                     ),
                                   );
                                 },
                               ),
-                            ],
-                          ),
-                        ),
-
-                        // STEP 2 디자인 선택 (가로 스크롤 없이 4등분 카테고리 + 2열 1:1 실제 프레임 2x2 뷰)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: accentColor,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: const Text(
-                                      'STEP 2',
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '프레임 디자인 고르기 (${pendingLayout.label} 미리보기)',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFF111827),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: categories.map((cat) {
-                                    final isActive = selectedCat == cat.id;
-                                    return Padding(
-                                      padding: EdgeInsets.only(
-                                        right: cat.id != categories.last.id
-                                            ? 6
-                                            : 0,
-                                      ),
-                                      child: GestureDetector(
-                                        onTap: () => setSheetState(
-                                          () => selectedCat = cat.id,
-                                        ),
-                                        child: Container(
-                                          height: 31,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 13,
-                                          ),
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: isActive
-                                                ? accentColor
-                                                : Colors.white,
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            border: Border.all(
-                                              color: isActive
-                                                  ? accentColor
-                                                  : const Color(0xFFE2E8F0),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            cat.label,
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: isActive
-                                                  ? Colors.white
-                                                  : const Color(0xFF64748B),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        if (pendingDesign == FourCutFrameDesign.splitRival &&
-                            allTeams.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
-                            child: Row(
-                              children: [
-                                const Text(
-                                  '상대 팀:',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF475569),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Wrap(
-                                    spacing: 5,
-                                    runSpacing: 5,
-                                    children: allTeams.map((ot) {
-                                      final isOpp = pendingOpp?.name == ot.name;
-                                      return GestureDetector(
-                                        onTap: () => setSheetState(
-                                          () => pendingOpp = ot,
-                                        ),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 3.5,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isOpp
-                                                ? ot.color
-                                                : Colors.white,
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            border: Border.all(
-                                              color: isOpp
-                                                  ? ot.color
-                                                  : const Color(0xFFE2E8F0),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            ot.symplename.isNotEmpty
-                                                ? ot.symplename
-                                                : ot.name,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w800,
-                                              color: isOpp
-                                                  ? Colors.white
-                                                  : const Color(0xFF334155),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
-                                  ),
-                                ),
-                              ],
                             ),
-                          ),
 
-                        // 2열 실제 프레임 1:1 축소 카드 그리드
-                        Expanded(
-                          child: GridView.builder(
-                            controller: scrollController,
-                            padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  mainAxisSpacing: 11,
-                                  crossAxisSpacing: 11,
-                                  childAspectRatio: 0.68,
+                            // 하단 고정 CTA
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                14,
+                              ),
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                border: Border(
+                                  top: BorderSide(color: Color(0xFFE2E8F0)),
                                 ),
-                            itemCount: filtered.length,
-                            itemBuilder: (_, idx) {
-                              final item = filtered[idx];
-                              final isSelected = pendingDesign == item;
-                              Future<void> selectDesignInSheet() async {
-                                final isPro = context
-                                    .read<TicketBookProvider>()
-                                    .isPro;
-                                final needsAdUnlock =
-                                    !isPro &&
-                                    item.tier != FourCutTier.free &&
-                                    !_unlockedAdFreeDesigns.contains(item);
-                                if (!await _ensureCanUseDesign(
-                                  sheetCtx,
-                                  item,
-                                )) {
-                                  return;
-                                }
-                                if (!sheetCtx.mounted) return;
-                                if (needsAdUnlock) {
-                                  Navigator.pop(sheetCtx, (
+                              ),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: () => Navigator.pop(sheetCtx, (
                                     layout: pendingLayout,
-                                    design: item,
+                                    design: pendingDesign,
                                     oppTeam: pendingOpp,
-                                  ));
-                                } else {
-                                  setSheetState(() => pendingDesign = item);
-                                }
-                              }
-
-                              return GestureDetector(
-                                onTap: selectDesignInSheet,
-                                onLongPress: () => _showFrameZoomDialog(
-                                  sheetCtx,
-                                  team: team,
-                                  layout: pendingLayout,
-                                  design: item,
-                                  oppTeam: pendingOpp,
-                                  accentColor: accentColor,
-                                  onSelect: selectDesignInSheet,
-                                ),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 150),
-                                  padding: const EdgeInsets.all(9),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? profile.softTint
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? accentColor
-                                          : const Color(0xFFE2E8F0),
-                                      width: isSelected ? 2 : 1,
+                                  )),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: accentColor,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
                                   ),
-                                  child: Stack(
-                                    children: [
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Expanded(
-                                            child: Container(
-                                              width: double.infinity,
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFE9EEF5),
-                                                borderRadius:
-                                                    BorderRadius.circular(11),
-                                              ),
-                                              padding: const EdgeInsets.all(8),
-                                              child: FittedBox(
-                                                fit: BoxFit.contain,
-                                                child: IgnorePointer(
-                                                  child: _buildFourCutFrame(
-                                                    team,
-                                                    overrideLayout:
-                                                        pendingLayout,
-                                                    overrideDesign: item,
-                                                    overrideOppTeam: pendingOpp,
-                                                    isThumbnail: true,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  item.label,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontSize: 12.5,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Color(0xFF111827),
-                                                  ),
-                                                ),
-                                              ),
-                                              if (item.badge.isNotEmpty)
-                                                Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 6,
-                                                        vertical: 2,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: profile.softTint,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          999,
-                                                        ),
-                                                  ),
-                                                  child: Text(
-                                                    item.badge,
-                                                    style: TextStyle(
-                                                      fontSize: 9,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      color: accentColor,
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                      Positioned(
-                                        top: 4,
-                                        left: 4,
-                                        child: GestureDetector(
-                                          onTap: () => _showFrameZoomDialog(
-                                            sheetCtx,
-                                            team: team,
-                                            layout: pendingLayout,
-                                            design: item,
-                                            oppTeam: pendingOpp,
-                                            accentColor: accentColor,
-                                            onSelect: selectDesignInSheet,
-                                          ),
-                                          child: Container(
-                                            width: 24,
-                                            height: 24,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: Colors.white.withValues(
-                                                alpha: 0.92,
-                                              ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.14),
-                                                  blurRadius: 4,
-                                                ),
-                                              ],
-                                            ),
-                                            child: const Icon(
-                                              Icons.zoom_in_rounded,
-                                              size: 14,
-                                              color: Color(0xFF334155),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      if (showProBadges &&
-                                          item.tier != FourCutTier.free)
-                                        Positioned(
-                                          top: 4,
-                                          right: isSelected ? 26 : 4,
-                                          child: _buildTierBadgePill(
-                                            item.tier == FourCutTier.pro
-                                                ? 'PRO'
-                                                : 'AD FREE',
-                                            bgColor:
-                                                item.tier == FourCutTier.pro
-                                                ? const Color(0xFF131D36)
-                                                : const Color(0xFFEEF2FF),
-                                            textColor:
-                                                item.tier == FourCutTier.pro
-                                                ? const Color(0xFFFCD34D)
-                                                : const Color(0xFF4338CA),
-                                          ),
-                                        ),
-                                      if (isSelected)
-                                        Positioned(
-                                          top: 2,
-                                          right: 2,
-                                          child: Container(
-                                            width: 20,
-                                            height: 20,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: accentColor,
-                                            ),
-                                            child: const Icon(
-                                              Icons.check_rounded,
-                                              size: 13,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
+                                  child: Text(
+                                    '${pendingLayout.label} · ${pendingDesign.label} 적용하기',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
-                              );
-                            },
-                          ),
-                        ),
-
-                        // 하단 고정 CTA
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            border: Border(
-                              top: BorderSide(color: Color(0xFFE2E8F0)),
-                            ),
-                          ),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () => Navigator.pop(sheetCtx, (
-                                layout: pendingLayout,
-                                design: pendingDesign,
-                                oppTeam: pendingOpp,
-                              )),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: accentColor,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: Text(
-                                '${pendingLayout.label} · ${pendingDesign.label} 적용하기',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                );
+                      ),
+                    );
                   },
                 );
               },
