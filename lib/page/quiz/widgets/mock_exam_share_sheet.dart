@@ -180,9 +180,9 @@ class _MockExamShareSheetState extends State<_MockExamShareSheet> {
   }
 
   Future<void> _loadEquippedBadge() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null || uid.isEmpty) return;
     try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null || uid.isEmpty) return;
       final state = await MockExamRankingService.fetchMyBadgeState(uid: uid);
       final id = state.equippedId;
       if (id == null || !mounted) return;

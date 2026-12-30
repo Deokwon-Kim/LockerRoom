@@ -121,6 +121,13 @@ const DARK_BORDER_COLOR = Color(0xFF26324A);
 const DARK_TEXT_PRIMARY = Color(0xFFF8FAFC);
 const DARK_TEXT_SECONDARY = Color(0xFF94A3B8);
 
+const Color paperColor = Color(0xFFFCFCFA);
+const Color inkColor = Color(0xFF14161A);
+const Color inkSub = Color(0xFF4B5563);
+const Color ruleColor = Color(0xFF1E2229);
+const Color dividerColor = Color(0xFF9CA3AF);
+const Color redPen = Color(0xFFC81E1E);
+
 extension AppThemeColors on BuildContext {
   bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
   String get appLogoAsset => isDarkMode
@@ -183,10 +190,7 @@ class AppTheme {
         insetPadding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(999),
-          side: BorderSide(
-            color: WHITE.withValues(alpha: 0.82),
-            width: 1.0,
-          ),
+          side: BorderSide(color: WHITE.withValues(alpha: 0.82), width: 1.0),
         ),
       ),
       colorScheme: const ColorScheme.light(
@@ -230,10 +234,7 @@ class AppTheme {
         insetPadding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(999),
-          side: BorderSide(
-            color: WHITE.withValues(alpha: 0.28),
-            width: 1.0,
-          ),
+          side: BorderSide(color: WHITE.withValues(alpha: 0.28), width: 1.0),
         ),
       ),
       colorScheme: const ColorScheme.dark(

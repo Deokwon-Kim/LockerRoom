@@ -189,9 +189,6 @@ class _MockExamHistoryBodyState extends State<MockExamHistoryBody> {
         ? const Color(0xFFE9C46A).withValues(alpha: 0.35)
         : const Color(0xFFEDD69B);
     final rose = isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48);
-    final roseSoft = isDark
-        ? const Color(0xFFF43F5E).withValues(alpha: 0.16)
-        : const Color(0xFFFFF1F2);
     final teamColor =
         context.watch<TeamProvider>().selectedTeam?.color ?? BUTTON;
 
@@ -221,9 +218,9 @@ class _MockExamHistoryBodyState extends State<MockExamHistoryBody> {
       growthDelta = bestAttempt!.score - oldest.score;
     }
 
-    // 그래프는 오래된 순 -> 최신 순 (최대 최근 10회)
-    final chartItems = _attempts.take(10).toList().reversed.toList();
-    final chartStartIndex = max(1, totalCount - chartItems.length + 1);
+    // 그래프는 1회(가장 오래된 순) -> 최신 순 전체 노출 (가로 스크롤, 최신 쪽이 기본 노출)
+    final chartItems = _attempts.reversed.toList();
+    const chartStartIndex = 1;
 
     return _isLoading
         ? Center(
@@ -523,21 +520,21 @@ class _MockExamHistoryBodyState extends State<MockExamHistoryBody> {
                                   ),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
+                                      horizontal: 9,
+                                      vertical: 3.5,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: roseSoft,
+                                      color: rose,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
                                       growthDelta > 0
                                           ? '첫 시험 대비 +$growthDelta점'
                                           : '도전 기록 누적 중',
-                                      style: TextStyle(
+                                      style: const TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
-                                        color: rose,
+                                        color: Colors.white,
                                       ),
                                     ),
                                   ),
@@ -545,69 +542,77 @@ class _MockExamHistoryBodyState extends State<MockExamHistoryBody> {
                               ),
                               const SizedBox(height: 14),
                               SizedBox(
-                                height: 108,
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: List.generate(
-                                    chartItems.length,
-                                    (i) {
-                                      final item = chartItems[i];
-                                      final isBest = item.id == bestAttempt!.id;
-                                      final h = max(
-                                        14.0,
-                                        (item.score / 100.0) * 68.0,
-                                      );
-                                      return Expanded(
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.end,
-                                          children: [
-                                            Text(
-                                              '${item.score}',
-                                              style: TextStyle(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w800,
-                                                color: isBest ? gold : muted,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Container(
-                                              width: 20,
-                                              height: h,
-                                              decoration: BoxDecoration(
-                                                color: isBest
-                                                    ? goldBar
-                                                    : teamColor.withValues(
-                                                        alpha: isDark
-                                                            ? 0.45
-                                                            : 0.14,
-                                                      ),
-                                                borderRadius:
-                                                    const BorderRadius.vertical(
-                                                      top: Radius.circular(6),
-                                                      bottom:
-                                                          Radius.circular(3),
-                                                    ),
-                                                border: Border.all(
-                                                  color: isBest
-                                                      ? goldBar
-                                                      : rule,
+                                height: 112,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  reverse: true,
+                                  physics: const BouncingScrollPhysics(),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: List.generate(
+                                      chartItems.length,
+                                      (i) {
+                                        final item = chartItems[i];
+                                        final isBest =
+                                            item.id == bestAttempt!.id;
+                                        final h = max(
+                                          14.0,
+                                          (item.score / 100.0) * 68.0,
+                                        );
+                                        return SizedBox(
+                                          width: 34,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.end,
+                                            children: [
+                                              Text(
+                                                '${item.score}',
+                                                style: TextStyle(
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: isBest ? gold : muted,
                                                 ),
                                               ),
-                                            ),
-                                            const SizedBox(height: 5),
-                                            Text(
-                                              '${chartStartIndex + i}회',
-                                              style: TextStyle(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: muted,
+                                              const SizedBox(height: 4),
+                                              Container(
+                                                width: 20,
+                                                height: h,
+                                                decoration: BoxDecoration(
+                                                  color: isBest
+                                                      ? goldBar
+                                                      : teamColor.withValues(
+                                                          alpha: isDark
+                                                              ? 0.45
+                                                              : 0.14,
+                                                        ),
+                                                  borderRadius:
+                                                      const BorderRadius.vertical(
+                                                        top: Radius.circular(6),
+                                                        bottom: Radius.circular(
+                                                          3,
+                                                        ),
+                                                      ),
+                                                  border: Border.all(
+                                                    color: isBest
+                                                        ? goldBar
+                                                        : rule,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                    },
+                                              const SizedBox(height: 5),
+                                              Text(
+                                                '${chartStartIndex + i}회',
+                                                style: TextStyle(
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: muted,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),

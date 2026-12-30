@@ -178,17 +178,17 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                         else
                           _buildMissionSection(),
 
-                        // 🛠️ 타격왕/구단 챔피언/뱃지·리본·칭호·트로피 ON/OFF 테스트 스위치 (개발자 계정 전용)
+                        // 🛠️ 타격왕/구단 챔피언/뱃지·리본·칭호·트로피/테스트 모드 ON/OFF 스위치 (개발자 계정 전용)
                         if (QuizRankingProvider.isDevPreviewAccount) ...[
                           const SizedBox(height: 14),
                           _buildRewardsMasterPreviewToggle(isDarkMode),
                           const SizedBox(height: 8),
                           _buildCeremonyPreviewToggle(isDarkMode),
                           _buildTeamChampionPreviewToggle(isDarkMode),
-                        ],
-                        if (kDebugMode) ...[
                           const SizedBox(height: 8),
                           _buildTestCollectionToggle(isDarkMode),
+                        ],
+                        if (kDebugMode) ...[
                           const SizedBox(height: 8),
                           _buildDebugSeasonAndTierCard(isDarkMode),
                         ],

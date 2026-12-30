@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lockerroom/bottom_tab_bar/bottom_tab_bar.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/quiz_result_model.dart';
 import 'package:lockerroom/page/quiz/mock_exam_history_page.dart';
@@ -58,7 +59,20 @@ class _QuizRecordPageState extends State<QuizRecordPage> {
             size: 20,
             color: isDarkMode ? Colors.white : Colors.black87,
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  settings: const RouteSettings(name: '홈_메인'),
+                  builder: (_) => const BottomTabBar(),
+                ),
+                (route) => false,
+              );
+            }
+          },
         ),
         title: Text(
           '나의 타격 기록',

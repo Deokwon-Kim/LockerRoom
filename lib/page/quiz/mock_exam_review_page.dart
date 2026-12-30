@@ -1,6 +1,14 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/data/team_mock_exam_data.dart';
 import 'package:lockerroom/model/quiz_question_model.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// 실제 시험 응시 화면(2열 2×2 수능 시험지)과 1:1 동일한 레이아웃으로
 /// 빨간 볼펜 채점 결과(정답 ○ 동그라미 / 오답 / 빗금)와 해설을 보여주는 전용 뷰.
@@ -34,7 +42,6 @@ class MockExamReviewPage extends StatefulWidget {
 }
 
 class _MockExamReviewPageState extends State<MockExamReviewPage> {
-  static const Color _paperColor = Color(0xFFFCFCFA);
   static const Color _inkColor = Color(0xFF14161A);
   static const Color _inkSub = Color(0xFF4B5563);
   static const Color _ruleColor = Color(0xFF1E2229);
@@ -45,8 +52,55 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
 
   int _currentPage = 0;
   bool _showExplanation = true;
+  bool _isSharing = false;
+  final Map<int, GlobalKey> _pageShareKeys = {};
+
+  GlobalKey _shareKeyForPage(int page) =>
+      _pageShareKeys.putIfAbsent(page, () => GlobalKey());
 
   int get _pageCount => (widget.questions.length / 4).ceil().clamp(1, 99);
+
+  Future<void> _shareCurrentSheet(int displayRaw, int displayMax) async {
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      final boundary =
+          _shareKeyForPage(_currentPage).currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 2.5);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+
+      final dir = await getTemporaryDirectory();
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final file = File('${dir.path}/ilu_exam_review_p${_currentPage + 1}_$ts.png');
+      await file.writeAsBytes(byteData.buffer.asUint8List());
+
+      final gradeText = widget.gradeLabel != null ? ' ${widget.gradeLabel}' : '';
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = (box != null && box.hasSize && !box.size.isEmpty)
+          ? box.localToGlobal(Offset.zero) & box.size
+          : const Rect.fromLTWH(0, 0, 1, 1);
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text:
+            '2026시즌 ilu 야구 모의고사 · ${widget.teamTitle}\n'
+            '$displayRaw/$displayMax점$gradeText 채점 시험지 (${_currentPage + 1}/$_pageCount쪽)\n'
+            '야구팬들의 놀이터, ilu',
+        sharePositionOrigin: origin,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('채점 시험지 공유에 실패했어요: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
+  }
 
   void _goToPage(int page) {
     final target = page.clamp(0, _pageCount - 1);
@@ -73,8 +127,10 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
     final displayRaw = widget.rawScore ?? computedRaw;
     final displayMax = widget.maxRawScore ?? computedMax;
 
-    return Scaffold(
-      backgroundColor: _paperColor,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+      backgroundColor: paperColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -83,7 +139,7 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(12, 8, 16, 12),
               decoration: const BoxDecoration(
-                color: _paperColor,
+                color: paperColor,
                 border: Border(bottom: BorderSide(color: _ruleColor, width: 2)),
               ),
               child: Column(
@@ -150,20 +206,50 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
                       ),
                       Align(
                         alignment: Alignment.centerRight,
-                        child: Text(
-                          '${_currentPage + 1}',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
-                            color: _inkColor,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: _isSharing
+                                  ? null
+                                  : () => _shareCurrentSheet(
+                                      displayRaw,
+                                      displayMax,
+                                    ),
+                              tooltip: '채점 시험지 공유',
+                              icon: Icon(
+                                _isSharing
+                                    ? Icons.hourglass_top_rounded
+                                    : Icons.ios_share_rounded,
+                                size: 20,
+                                color: _inkColor,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${_currentPage + 1}',
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                                color: _inkColor,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 5,
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -183,7 +269,6 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
                       GestureDetector(
                         onTap: () => setState(
                           () => _showExplanation = !_showExplanation,
@@ -210,8 +295,7 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
                           ),
                         ),
                       ),
-                      if (widget.onGoToReport != null) ...[
-                        const SizedBox(width: 6),
+                      if (widget.onGoToReport != null)
                         GestureDetector(
                           onTap: () {
                             Navigator.of(context).pop();
@@ -236,77 +320,181 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
                             ),
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ],
               ),
             ),
 
-            // 2. 실제 시험지와 동일한 2열(좌 2문항 · 우 2문항) 채점 본문
+            // 2. 실제 시험지와 동일한 2열(좌 2문항 · 우 2문항) 채점 본문 (좌우 스와이프 페이지 전환 지원)
             Expanded(
-              child: Container(
-                color: _paperColor,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: SingleChildScrollView(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragEnd: (details) {
+                  final v = details.primaryVelocity ?? 0;
+                  if (v < -260) {
+                    _goToPage(_currentPage + 1);
+                  } else if (v > 260) {
+                    _goToPage(_currentPage - 1);
+                  }
+                },
+                child: Container(
+                  color: paperColor,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: SingleChildScrollView(
                     key: ValueKey<int>(_currentPage),
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_currentPage == 0)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 0, 8, 12),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                if (widget.gradeLabel != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: Text(
-                                      widget.gradeLabel!,
+                    child: RepaintBoundary(
+                      key: _shareKeyForPage(_currentPage),
+                      child: Container(
+                        color: paperColor,
+                        padding: const EdgeInsets.fromLTRB(6, 6, 6, 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // 캡처 이미지 상단 헤더
+                            Container(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              margin: const EdgeInsets.only(bottom: 10),
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: _ruleColor,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text.rich(
+                                        TextSpan(
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: _inkSub,
+                                          ),
+                                          children: [
+                                            TextSpan(text: '2026시즌 '),
+                                            TextSpan(
+                                              text: 'ilu',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w900,
+                                                fontStyle: FontStyle.italic,
+                                              ),
+                                            ),
+                                            TextSpan(text: ' 야구 모의고사 · 채점 시험지'),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Text(
+                                        '${widget.teamTitle} (${_currentPage + 1}/$_pageCount쪽)',
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: _inkColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (_currentPage == 0)
+                                    Transform.rotate(
+                                      angle: -0.05,
+                                      child: Text.rich(
+                                        TextSpan(
+                                          children: [
+                                            if (widget.gradeLabel != null)
+                                              TextSpan(
+                                                text: '${widget.gradeLabel}  ',
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: _redPen,
+                                                ),
+                                              ),
+                                            TextSpan(
+                                              text: '$displayRaw',
+                                              style: const TextStyle(
+                                                fontSize: 32,
+                                                fontWeight: FontWeight.w900,
+                                                letterSpacing: -1.2,
+                                                height: 1.0,
+                                                color: _redPen,
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text: ' / $displayMax점',
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w800,
+                                                color: _redPen,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    Text(
+                                      '$displayRaw / $displayMax점',
                                       style: const TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w900,
                                         color: _redPen,
                                       ),
                                     ),
-                                  ),
-                                Transform.rotate(
-                                  angle: -0.05,
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: '$displayRaw',
-                                          style: const TextStyle(
-                                            fontSize: 34,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: -1.2,
-                                            height: 1.0,
-                                            color: _redPen,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: ' / $displayMax점',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w800,
-                                            color: _redPen,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                ],
+                              ),
+                            ),
+                            _buildTwoColumnSheet(_currentPage),
+                            const SizedBox(height: 12),
+                            // 캡처 이미지 하단 워터마크
+                            Container(
+                              padding: const EdgeInsets.only(top: 6),
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  top: BorderSide(
+                                    color: _dividerColor,
+                                    width: 0.8,
                                   ),
                                 ),
-                              ],
+                              ),
+                              child: const Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    '야구팬들의 놀이터',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: _inkSub,
+                                    ),
+                                  ),
+                                  Text(
+                                    'ilu',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w900,
+                                      fontStyle: FontStyle.italic,
+                                      color: Color(0xFF131230),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        _buildTwoColumnSheet(_currentPage),
-                      ],
+                          ],
+                        ),
+                      ),
+                    ),
                     ),
                   ),
                 ),
@@ -444,6 +632,7 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -512,6 +701,28 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (isSong)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 5),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 5,
+                vertical: 1.5,
+              ),
+              decoration: BoxDecoration(
+                color: _inkColor,
+                borderRadius: BorderRadius.circular(3),
+              ),
+              child: const Text(
+                '🎧 응원가',
+                style: TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
         // 문제 번호 위 빨간 ○ / / 채점 마크 + 문항 텍스트
         Stack(
           clipBehavior: Clip.none,
@@ -531,58 +742,31 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
                 ),
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (isSong)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _inkColor,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                      child: const Text(
-                        '🎧 응원가',
-                        style: TextStyle(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                Text.rich(
-                  TextSpan(
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      height: 1.42,
-                      letterSpacing: -0.25,
-                      color: _inkColor,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: '${qIdx + 1}. ',
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      TextSpan(text: q.question),
-                      TextSpan(
-                        text: ' [$pts점]',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: _inkSub,
-                        ),
-                      ),
-                    ],
-                  ),
+            Text.rich(
+              TextSpan(
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  height: 1.42,
+                  letterSpacing: -0.25,
+                  color: _inkColor,
                 ),
-              ],
+                children: [
+                  TextSpan(
+                    text: '${qIdx + 1}. ',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  TextSpan(text: q.question),
+                  TextSpan(
+                    text: ' [$pts점]',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: _inkSub,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -697,7 +881,7 @@ class _MockExamReviewPageState extends State<MockExamReviewPage> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
             decoration: BoxDecoration(
-              color: _paperColor,
+              color: paperColor,
               border: Border(
                 left: BorderSide(
                   color: isCorrect ? _inkColor : _redPen,

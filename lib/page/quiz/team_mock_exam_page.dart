@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/data/jersey_number_data.dart';
 import 'package:lockerroom/data/mock_exam_badge_data.dart';
 import 'package:lockerroom/data/team_mock_exam_data.dart';
@@ -47,7 +50,6 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     '대한민국',
   ];
 
-  static const Color _paperColor = Color(0xFFFCFCFA);
   static const Color _inkColor = Color(0xFF14161A);
   static const Color _inkSub = Color(0xFF474D59);
   static const Color _ruleColor = Color(0xFF1E2229);
@@ -113,9 +115,57 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     } catch (_) {}
   }
 
+  Offset? _examPointerDown;
+  bool _hasShownSwipeHintDismissed = false;
+  int _stampPlaySeq = 0;
+
+  /// 해당 페이지(4문항 기준)의 모든 문항을 선택했는지 확인
+  bool _isPageComplete(int page) {
+    final start = page * 4;
+    final end = (start + 4).clamp(0, _questions.length);
+    for (var i = start; i < end; i++) {
+      if (!_picks.containsKey(i)) return false;
+    }
+    return end > start;
+  }
+
+  int _pageAnsweredCount(int page) {
+    final start = page * 4;
+    final end = (start + 4).clamp(0, _questions.length);
+    var c = 0;
+    for (var i = start; i < end; i++) {
+      if (_picks.containsKey(i)) c++;
+    }
+    return c;
+  }
+
+  int _pageTotalCount(int page) {
+    final start = page * 4;
+    final end = (start + 4).clamp(0, _questions.length);
+    return (end - start).clamp(0, 4);
+  }
+
   void _goToExamPage(int target) {
     final clamped = target.clamp(0, _pageCount - 1);
     if (clamped == _currentPage) return;
+
+    // 앞으로(다음 쪽 이상) 이동할 때는 현재~이전 페이지 모든 문항을 선택해야 함
+    if (clamped > _currentPage) {
+      for (var p = _currentPage; p < clamped; p++) {
+        if (!_isPageComplete(p)) {
+          final answered = _pageAnsweredCount(p);
+          final total = _pageTotalCount(p);
+          HapticFeedback.lightImpact();
+          LiquidGlassToast.show(
+            context,
+            '${p + 1}쪽의 모든 문항을 먼저 선택해주세요! ($answered/$total)',
+          );
+          return;
+        }
+      }
+      _hasShownSwipeHintDismissed = true;
+    }
+
     if (_playingQuestionIndex != null) {
       _audioPlayer.stop();
       _playingQuestionIndex = null;
@@ -384,29 +434,40 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
       _showGradeOnly = true;
     });
 
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '모의고사_채점시험지'),
-        builder: (_) => MockExamReviewPage(
-          teamTitle: teamTitle,
-          teamColor: teamColor,
-          questions: _questions,
-          picks: _picks,
-          gradeLabel: eval.grade,
-          rawScore: score,
-          maxRawScore: 100,
-          finishLabel: '성적표 보기 →',
-          onGoToReport: () {
-            if (mounted) {
-              setState(() {
-                _showReport = true;
-                _showGradeOnly = true;
-              });
-            }
-          },
-        ),
-      ),
-    );
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '모의고사_채점시험지'),
+            builder: (_) => MockExamReviewPage(
+              teamTitle: teamTitle,
+              teamColor: teamColor,
+              questions: _questions,
+              picks: _picks,
+              gradeLabel: eval.grade,
+              rawScore: score,
+              maxRawScore: 100,
+              finishLabel: '성적표 보기 →',
+              onGoToReport: () {
+                if (mounted) {
+                  setState(() {
+                    _showReport = true;
+                    _showGradeOnly = true;
+                  });
+                }
+              },
+            ),
+          ),
+        )
+        .then((_) {
+          // 채점 시험지를 보고 성적표로 돌아온 순간에 등급 도장 '쿵!' 애니메이션 재생
+          if (mounted) {
+            setState(() {
+              _showReport = true;
+              _showGradeOnly = true;
+              _stampPlaySeq++;
+            });
+          }
+        });
   }
 
   Future<void> _showAllMarkedConfirmDialog(Color teamColor) async {
@@ -416,7 +477,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
       barrierDismissible: true,
       builder: (dialogCtx) {
         return Dialog(
-          backgroundColor: _paperColor,
+          backgroundColor: paperColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: const BorderSide(color: _ruleColor, width: 1.8),
@@ -827,7 +888,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     final teamTitle = _teamDisplayTitle(_selectedTeam);
 
     return Scaffold(
-      backgroundColor: _paperColor,
+      backgroundColor: paperColor,
       body: Stack(
         children: [
           SafeArea(
@@ -875,7 +936,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
               decoration: BoxDecoration(
-                color: _paperColor,
+                color: paperColor,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: ruleColor, width: 2),
                 boxShadow: [
@@ -1230,7 +1291,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(12, 8, 16, 12),
           decoration: BoxDecoration(
-            color: _paperColor,
+            color: paperColor,
             border: Border(bottom: BorderSide(color: ruleColor, width: 2)),
           ),
           child: Column(
@@ -1330,50 +1391,90 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
           ),
         ),
 
-        // 시험지 본문 (2열 2×2 + 수학적 사선 페이지 컬)
+        // 시험지 본문 (2열 2×2 + 수학적 사선 페이지 컬 + 좌우 스와이프 페이지 전환)
         Expanded(
-          child: Container(
-            color: const Color(0xFFE8E7E1),
-            child: AnimatedBuilder(
-              animation: _curlAnim,
-              builder: (context, _) {
-                final isTurning = _turningFromPage != null;
-                final t = isTurning
-                    ? (_turnForward ? _curlAnim.value : (1.0 - _curlAnim.value))
-                    : 0.0;
-                final basePage = isTurning && !_turnForward
-                    ? _turningFromPage!
-                    : _currentPage;
-                final frontPage = isTurning && _turnForward
-                    ? _turningFromPage!
-                    : _currentPage;
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (e) => _examPointerDown = e.position,
+            onPointerCancel: (_) => _examPointerDown = null,
+            onPointerUp: (e) {
+              final start = _examPointerDown;
+              _examPointerDown = null;
+              if (start == null) return;
+              final dx = e.position.dx - start.dx;
+              final dy = e.position.dy - start.dy;
+              if (dx.abs() >= 48 && dx.abs() > dy.abs() * 1.35) {
+                if (dx < 0) {
+                  _goToExamPage(_currentPage + 1);
+                } else {
+                  _goToExamPage(_currentPage - 1);
+                }
+              }
+            },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  color: const Color(0xFFE8E7E1),
+                  child: AnimatedBuilder(
+                    animation: _curlAnim,
+                    builder: (context, _) {
+                      final isTurning = _turningFromPage != null;
+                      final t = isTurning
+                          ? (_turnForward
+                                ? _curlAnim.value
+                                : (1.0 - _curlAnim.value))
+                          : 0.0;
+                      final basePage = isTurning && !_turnForward
+                          ? _turningFromPage!
+                          : _currentPage;
+                      final frontPage = isTurning && _turnForward
+                          ? _turningFromPage!
+                          : _currentPage;
 
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    _buildTwoColumnSheet(
-                      pageIndex: basePage,
-                      teamColor: teamColor,
-                    ),
-                    if (isTurning) ...[
-                      IgnorePointer(
-                        child: ClipPath(
-                          clipper: _PageCurlClipper(progress: t),
-                          child: _buildTwoColumnSheet(
-                            pageIndex: frontPage,
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _buildTwoColumnSheet(
+                            pageIndex: basePage,
                             teamColor: teamColor,
                           ),
-                        ),
+                          if (isTurning) ...[
+                            IgnorePointer(
+                              child: ClipPath(
+                                clipper: _PageCurlClipper(progress: t),
+                                child: _buildTwoColumnSheet(
+                                  pageIndex: frontPage,
+                                  teamColor: teamColor,
+                                ),
+                              ),
+                            ),
+                            IgnorePointer(
+                              child: CustomPaint(
+                                painter: _PageCurlFlapPainter(progress: t),
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                // 첫 페이지(1쪽) 문항 모두 선택 시 왼쪽 슬라이드 유도 힌트
+                if (_currentPage == 0 &&
+                    _isPageComplete(0) &&
+                    !_hasShownSwipeHintDismissed)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 14,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: _SwipeNextHintPill(color: teamColor),
                       ),
-                      IgnorePointer(
-                        child: CustomPaint(
-                          painter: _PageCurlFlapPainter(progress: t),
-                        ),
-                      ),
-                    ],
-                  ],
-                );
-              },
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -1493,7 +1594,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     final right = indices.skip(2).toList();
 
     return Container(
-      color: _paperColor,
+      color: paperColor,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1883,42 +1984,15 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                               ),
                               const SizedBox(height: 12),
                               _GradeStampSlam(
-                                finalAngle: -0.08,
-                                child: Container(
-                                  width: 100,
-                                  height: 100,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: const Color(0xFFC81E1E),
-                                      width: 3,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        eval.grade,
-                                        style: const TextStyle(
-                                          fontSize: 25,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: -0.8,
-                                          color: Color(0xFFC81E1E),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 1),
-                                      const Text(
-                                        '채점 완료',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                          color: Color(0xFFC81E1E),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                key: ValueKey(
+                                  'grade_stamp_simple_$_stampPlaySeq',
+                                ),
+                                finalAngle: -0.10,
+                                child: _RealisticGradeStamp(
+                                  size: 108,
+                                  grade: eval.grade,
+                                  topLabel: 'ilu 모의고사',
+                                  bottomLabel: '채점 완료',
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -2234,7 +2308,9 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                         ),
                       ),
                       child: Text(
-                        correct < _questions.length ? '오답노트 다시 보기' : '시험지 다시 보기',
+                        correct < _questions.length
+                            ? '오답노트 다시 보기'
+                            : '시험지 다시 보기',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
@@ -2254,12 +2330,20 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        '라운지 공유하기',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Icon(CupertinoIcons.share),
+                          SizedBox(width: 5),
+                          const Text(
+                            '공유하기',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -2501,40 +2585,14 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                         right: 0,
                         top: 0,
                         child: _GradeStampSlam(
+                          key: ValueKey('grade_stamp_detail_$_stampPlaySeq'),
                           finalAngle: -0.17,
-                          child: Container(
-                            width: 66,
-                            height: 66,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFFC81E1E),
-                                width: 2.5,
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  eval.grade,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFFC81E1E),
-                                  ),
-                                ),
-                                const Text(
-                                  '채점 완료',
-                                  style: TextStyle(
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFFC81E1E),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          child: _RealisticGradeStamp(
+                            size: 72,
+                            grade: eval.grade,
+                            topLabel: 'ilu',
+                            bottomLabel: '채점 완료',
+                            compact: true,
                           ),
                         ),
                       ),
@@ -2902,6 +2960,76 @@ class _PageCurlFlapPainter extends CustomPainter {
       oldDelegate.progress != progress;
 }
 
+/// 1페이지 모든 문항 선택 완료 시 왼쪽 스와이프(슬라이드)를 유도하는 솔리드 힌트 배지
+class _SwipeNextHintPill extends StatefulWidget {
+  final Color color;
+
+  const _SwipeNextHintPill({required this.color});
+
+  @override
+  State<_SwipeNextHintPill> createState() => _SwipeNextHintPillState();
+}
+
+class _SwipeNextHintPillState extends State<_SwipeNextHintPill>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, child) {
+        final dx = -6.0 * Curves.easeInOut.transform(_ctrl.value);
+        return Transform.translate(offset: Offset(dx, 0), child: child);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: widget.color,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x330F172A),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.swipe_left_rounded, size: 16, color: Colors.white),
+            SizedBox(width: 6),
+            Text(
+              '← 왼쪽으로 밀어 다음 쪽 넘기기',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// 채점하기 누른 직후 1.8초간 띄우는 빨간 펜 채점 중 오버레이 (솔리드 마감)
 class _GradingOverlayDialog extends StatefulWidget {
   const _GradingOverlayDialog();
@@ -3033,12 +3161,174 @@ class _GradingOverlayDialogState extends State<_GradingOverlayDialog>
   }
 }
 
-/// 성적표 등급 도장이 위에서 '쿵!' 하고 찍히는 애니메이션 위젯 (햅틱 포함)
+/// 실제 붉은 고무인/확인도장 질감 위젯 (이중 원형 테두리 + 구분 실선 + 인주 스펙클)
+class _RealisticGradeStamp extends StatelessWidget {
+  final double size;
+  final String grade;
+  final String topLabel;
+  final String bottomLabel;
+  final bool compact;
+
+  static const Color _inkRed = Color(0xFFB91C1C);
+
+  const _RealisticGradeStamp({
+    required this.size,
+    required this.grade,
+    required this.topLabel,
+    required this.bottomLabel,
+    this.compact = false,
+  });
+
+  Widget _buildTopStampLabel() {
+    final baseStyle = TextStyle(
+      fontSize: compact ? 6.5 : 8.5,
+      fontWeight: FontWeight.w800,
+      letterSpacing: compact ? 0.4 : 0.7,
+      color: _inkRed,
+    );
+    if (!topLabel.contains('ilu')) {
+      return Text(topLabel, maxLines: 1, style: baseStyle);
+    }
+    final parts = topLabel.split('ilu');
+    final spans = <InlineSpan>[];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].isNotEmpty) {
+        spans.add(TextSpan(text: parts[i]));
+      }
+      if (i < parts.length - 1) {
+        spans.add(
+          TextSpan(
+            text: 'ilu',
+            style: baseStyle.copyWith(
+              fontWeight: FontWeight.w900,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        );
+      }
+    }
+    return Text.rich(TextSpan(style: baseStyle, children: spans), maxLines: 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // 바깥쪽 굵은 원형 인주 테두리
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDFBFB),
+              shape: BoxShape.circle,
+              border: Border.all(color: _inkRed, width: compact ? 2.6 : 3.4),
+            ),
+          ),
+          // 안쪽 얇은 이중 원형 테두리
+          Container(
+            width: size - (compact ? 8 : 11),
+            height: size - (compact ? 8 : 11),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: _inkRed.withValues(alpha: 0.78),
+                width: compact ? 1.0 : 1.2,
+              ),
+            ),
+          ),
+          // 도장 중앙 텍스트 (상단 라벨 / 실선 / 등급 / 실선 / 하단 라벨)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 13),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildTopStampLabel(),
+                SizedBox(height: compact ? 1.5 : 2.5),
+                Container(
+                  height: compact ? 0.8 : 1.1,
+                  width: size * 0.62,
+                  color: _inkRed.withValues(alpha: 0.85),
+                ),
+                SizedBox(height: compact ? 1.5 : 2.5),
+                Text(
+                  grade,
+                  style: TextStyle(
+                    fontSize: compact ? 15.5 : 25,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.9,
+                    height: 1.05,
+                    color: _inkRed,
+                  ),
+                ),
+                SizedBox(height: compact ? 1.5 : 2.5),
+                Container(
+                  height: compact ? 0.8 : 1.1,
+                  width: size * 0.62,
+                  color: _inkRed.withValues(alpha: 0.85),
+                ),
+                SizedBox(height: compact ? 1.5 : 2.5),
+                Text(
+                  bottomLabel,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: compact ? 7 : 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: _inkRed,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // 미세한 고무 도장 인주 질감(종이 결에 살짝 비어 보이는 흰 점들)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: const _StampTexturePainter()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StampTexturePainter extends CustomPainter {
+  const _StampTexturePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rng = Random(2026);
+    final speck = Paint()
+      ..color = Colors.white.withValues(alpha: 0.34)
+      ..style = PaintingStyle.fill;
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxR = size.width * 0.50;
+
+    for (var i = 0; i < 64; i++) {
+      final angle = rng.nextDouble() * pi * 2;
+      final radius = sqrt(rng.nextDouble()) * maxR;
+      final dx = center.dx + cos(angle) * radius;
+      final dy = center.dy + sin(angle) * radius;
+      final dotR = 0.45 + rng.nextDouble() * 1.15;
+      canvas.drawCircle(Offset(dx, dy), dotR, speck);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StampTexturePainter oldDelegate) => false;
+}
+
+/// 성적표 등급 도장이 멀리서 묵직하게 '쿵!' 찍히는 애니메이션 위젯 (햅틱 + 리코일 포함)
 class _GradeStampSlam extends StatefulWidget {
   final Widget child;
   final double finalAngle;
 
   const _GradeStampSlam({
+    super.key,
     required this.child,
     required this.finalAngle,
   });
@@ -3057,16 +3347,16 @@ class _GradeStampSlamState extends State<_GradeStampSlam>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 920),
     );
     _ctrl.addListener(() {
-      if (!_impacted && _ctrl.value >= 0.56) {
+      if (!_impacted && _ctrl.value >= 0.62) {
         _impacted = true;
         HapticFeedback.heavyImpact();
       }
     });
-    // 화면 전환 직후 살짝 뜸 들인 뒤 도장이 찍히도록 지연
-    Future.delayed(const Duration(milliseconds: 140), () {
+    // 성적표 진입 직후 잠깐 뜸 들인 뒤 멀리서 묵직하게 떨어지도록 지연
+    Future.delayed(const Duration(milliseconds: 220), () {
       if (mounted) _ctrl.forward();
     });
   }
@@ -3086,24 +3376,32 @@ class _GradeStampSlamState extends State<_GradeStampSlam>
         double scale;
         double angle;
         double opacity;
+        double offsetY;
 
-        if (t < 0.56) {
-          final p = Curves.easeInCubic.transform(t / 0.56);
-          scale = 2.35 - (2.35 - 0.90) * p;
-          angle = (widget.finalAngle - 0.36) + 0.36 * p;
-          opacity = (t / 0.25).clamp(0.0, 1.0);
+        if (t < 0.62) {
+          // 멀리(scale 4.0, 위쪽 -24px)에서 묵직하게 가속 낙하
+          final p = Curves.easeInQuart.transform(t / 0.62);
+          scale = 4.0 - (4.0 - 0.86) * p;
+          angle = (widget.finalAngle - 0.52) + 0.52 * p;
+          offsetY = -24.0 * (1.0 - p);
+          opacity = (t / 0.28).clamp(0.0, 1.0);
         } else {
-          final p = Curves.easeOutBack.transform((t - 0.56) / 0.44);
-          scale = 0.90 + (1.0 - 0.90) * p;
+          // '쿵!' 닿은 순간 살짝 눌렸다가 고무 도장처럼 정착
+          final p = Curves.easeOutBack.transform((t - 0.62) / 0.38);
+          scale = 0.86 + (1.0 - 0.86) * p;
           angle = widget.finalAngle;
+          offsetY = 0.0;
           opacity = 1.0;
         }
 
         return Opacity(
           opacity: opacity,
-          child: Transform.rotate(
-            angle: angle,
-            child: Transform.scale(scale: scale, child: child),
+          child: Transform.translate(
+            offset: Offset(0, offsetY),
+            child: Transform.rotate(
+              angle: angle,
+              child: Transform.scale(scale: scale, child: child),
+            ),
           ),
         );
       },
