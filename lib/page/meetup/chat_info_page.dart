@@ -658,7 +658,6 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
                       height: 40,
                       fit: BoxFit.cover,
                       memCacheWidth: 120,
-                      memCacheHeight: 120,
                       fadeInDuration: Duration.zero,
                       fadeOutDuration: Duration.zero,
                       placeholder: (_, _) =>

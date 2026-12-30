@@ -584,7 +584,6 @@ class _PostWidgetState extends State<PostWidget> {
                                   height: 38,
                                   fit: BoxFit.cover,
                                   memCacheWidth: 120,
-                                  memCacheHeight: 120,
                                   fadeInDuration: Duration.zero,
                                   fadeOutDuration: Duration.zero,
                                   useOldImageOnUrlChange: true,

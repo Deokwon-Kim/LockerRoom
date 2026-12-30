@@ -13,8 +13,10 @@ import 'package:lockerroom/page/feed/feed_upload_page.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/tab_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/utils/version_check.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/svg_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -394,6 +396,16 @@ class _BottomTabBarState extends State<BottomTabBar> {
     final isSelected = _selectedIndex == index;
     final profileUrl = context.watch<ProfileProvider>().myProfileImage;
     final hasPhoto = profileUrl != null && profileUrl.trim().isNotEmpty;
+    final userProvider = context.watch<UserProvider>();
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final displayName =
+        userProvider.nickname ?? currentUser?.displayName ?? '';
+    final fallbackAvatar = IluInitialAvatar(
+      name: displayName,
+      size: 24,
+      userId: currentUser?.uid,
+      teamColor: context.read<TeamProvider>().selectedTeam?.color,
+    );
     final ringColor = isSelected
         ? (isDark ? WHITE : teamColor)
         : (isDark ? WHITE.withValues(alpha: 0.45) : const Color(0xFFCBD5E1));
@@ -405,41 +417,27 @@ class _BottomTabBarState extends State<BottomTabBar> {
         child: Center(
           child: _TabPopBounce(
             active: isSelected,
-            child: hasPhoto
-                ? Container(
-                    width: 27,
-                    height: 27,
-                    padding: EdgeInsets.all(isSelected ? 1.8 : 0.8),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: ringColor,
-                        width: isSelected ? 2.0 : 1.4,
-                      ),
-                    ),
-                    child: ClipOval(
-                      child: Image.network(
+            child: Container(
+              width: 27,
+              height: 27,
+              padding: EdgeInsets.all(isSelected ? 1.8 : 0.8),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: ringColor,
+                  width: isSelected ? 2.0 : 1.4,
+                ),
+              ),
+              child: ClipOval(
+                child: hasPhoto
+                    ? Image.network(
                         profileUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => SvgIcon(
-                          assetPath: isSelected
-                              ? AppIcons.personFill
-                              : AppIcons.person,
-                          width: 20,
-                          height: 20,
-                          color: isSelected ? activeColor : inactiveColor,
-                        ),
-                      ),
-                    ),
-                  )
-                : SvgIcon(
-                    assetPath: isSelected
-                        ? AppIcons.personFill
-                        : AppIcons.person,
-                    width: 24,
-                    height: 24,
-                    color: isSelected ? activeColor : inactiveColor,
-                  ),
+                        errorBuilder: (_, _, _) => fallbackAvatar,
+                      )
+                    : fallbackAvatar,
+              ),
+            ),
           ),
         ),
       ),

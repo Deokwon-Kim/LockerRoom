@@ -48,100 +48,483 @@ class _MypageState extends State<Mypage> {
     ProfileProvider profileProvider,
     User? user,
   ) {
+    final rootContext = this.context;
+    final selectedTeam = rootContext.read<TeamProvider>().selectedTeam;
+    final teamColor = selectedTeam?.color ?? const Color(0xFF131230);
+    final userProvider = rootContext.read<UserProvider>();
+    final displayName =
+        (userProvider.nickname ?? userProvider.currentUser?.displayName ?? '사용자')
+            .trim();
+    final safeName = displayName.isEmpty ? '사용자' : displayName;
+
     showModalBottomSheet(
       isScrollControlled: true,
-      backgroundColor: context.cardColor,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0xFF0D1526).withValues(alpha: 0.48),
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (BuildContext context) {
-        // Consumer를 사용하여 실시간으로 profileProvider 상태를 반영
+      builder: (BuildContext sheetContext) {
         return Consumer<ProfileProvider>(
           builder: (context, provider, child) {
+            final isDark = context.isDarkMode;
+            final surface = isDark ? const Color(0xFF162138) : Colors.white;
+            final bg = isDark ? const Color(0xFF0B1120) : const Color(0xFFF4F5F8);
+            final surfaceAlt = isDark
+                ? const Color(0xFF1F2D4A)
+                : const Color(0xFFF1F5F9);
+            final border = isDark
+                ? const Color(0xFF2A3A5C)
+                : const Color(0xFFE2E8F0);
+            final fg = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0D1526);
+            final sub = isDark
+                ? const Color(0xFF94A3B8)
+                : const Color(0xFF64748B);
+            final muted = isDark
+                ? const Color(0xFF64748B)
+                : const Color(0xFF94A3B8);
+            final danger = isDark
+                ? const Color(0xFFF87171)
+                : const Color(0xFFDC2626);
+            final dangerBorder = isDark
+                ? const Color(0xFF7F1D1D)
+                : const Color(0xFFFECACA);
+            final dangerBg = isDark ? const Color(0xFF1A1423) : Colors.white;
+
+            final imageUrl = provider.imageUrl?.trim() ?? '';
+            final hasPhoto = imageUrl.isNotEmpty;
+            final accentOnDark =
+                teamColor.computeLuminance() < 0.08 && isDark
+                    ? const Color(0xFF334155)
+                    : teamColor;
+
             return Container(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '프로필 사진 편집',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: context.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  ListTile(
-                    leading: Icon(
-                      Icons.photo_library,
-                      color: context.readableColor(BUTTON),
-                    ),
-                    title: Text(
-                      '사진 선택',
-                      style: TextStyle(color: context.textPrimary),
-                    ),
-                    onTap: () async {
-                      Navigator.pop(context);
-                      try {
-                        await provider.pickImage();
-                        if (user != null && provider.image != null) {
-                          await provider.uploadImage(user.uid);
-                          LiquidGlassToast.show(context, '프로필 사진을 업로드했습니다', type: LiquidGlassToastType.success, duration: const Duration(seconds: 2));
-                        }
-                      } catch (e) {
-                        LiquidGlassToast.show(context, '업로드 실패: $e', type: LiquidGlassToastType.error, duration: const Duration(seconds: 2));
-                      }
-                    },
-                  ),
-                  // 실시간으로 imageUrl 상태를 확인
-                  if (provider.imageUrl != null &&
-                      provider.imageUrl!.isNotEmpty)
-                    ListTile(
-                      leading: const Icon(Icons.delete, color: Colors.red),
-                      title: Text(
-                        '사진 삭제',
-                        style: TextStyle(color: context.textPrimary),
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                border: Border(top: BorderSide(color: border)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // 상단 드래그 핸들
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: border,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
                       ),
-                      onTap: () async {
-                        Navigator.pop(context);
-                        // 삭제 확인 대화상자
-                        showDialog(
-                          context: context,
-                          builder: (BuildContext dialogContext) {
-                            return ConfirmationDialog(
-                              title: '프로필 사진 삭제',
-                              content: '프로필 사진을 삭제하시겠습니까?',
-                              cancelText: '취소',
-                              confirmText: '삭제',
-                              confirmColor: Colors.red,
-                              onConfirm: () async {
-                                try {
-                                  await provider.deleteProfileImage(user!.uid);
-                                  LiquidGlassToast.show(context, '프로필 사진을 삭제했습니다', type: LiquidGlassToastType.success, duration: const Duration(
-                                      seconds: 2,
-                                    ));
-                                } catch (e) {
-                                  LiquidGlassToast.show(context, '삭제 실패: $e', type: LiquidGlassToastType.error, duration: const Duration(
-                                      seconds: 2,
-                                    ));
-                                }
-                              },
-                            );
+                      const SizedBox(height: 14),
+                      // 헤더
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text.rich(
+                                  TextSpan(
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.2,
+                                      color: muted,
+                                    ),
+                                    children: const [
+                                      TextSpan(
+                                        text: 'ilu',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                      ),
+                                      TextSpan(text: ' PROFILE'),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '프로필 사진 편집',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.4,
+                                    color: fg,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Material(
+                            color: surfaceAlt,
+                            shape: CircleBorder(
+                              side: BorderSide(color: border),
+                            ),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => Navigator.pop(sheetContext),
+                              child: SizedBox(
+                                width: 32,
+                                height: 32,
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: sub,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // 프로필 미리보기 카드
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: bg,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: border),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 64,
+                              height: 64,
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: surface,
+                                border: Border.all(
+                                  color: accentOnDark,
+                                  width: 2,
+                                ),
+                              ),
+                              child: ClipOval(
+                                child: hasPhoto
+                                    ? Image.network(
+                                        imageUrl,
+                                        width: 56,
+                                        height: 56,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => Container(
+                                          color: accentOnDark,
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            IluInitialAvatar.initialFor(
+                                              safeName,
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : Container(
+                                        color: accentOnDark,
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          IluInitialAvatar.initialFor(safeName),
+                                          style: const TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    safeName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: fg,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    hasPhoto
+                                        ? '원형 프레임에 원본 비율 그대로 깔끔하게 담겨요'
+                                        : '나만의 직관·유니폼 사진으로 프로필을 꾸며보세요',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      height: 1.38,
+                                      color: sub,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF334155)
+                                    : const Color(0xFF0D1526),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                '1:1',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      // 메인 액션: 앨범에서 사진 선택
+                      Material(
+                        color: accentOnDark,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () async {
+                            Navigator.pop(sheetContext);
+                            try {
+                              await provider.pickImage();
+                              if (user != null && provider.image != null) {
+                                await provider.uploadImage(user.uid);
+                                if (!mounted) return;
+                                LiquidGlassToast.show(
+                                  this.context,
+                                  '프로필 사진을 업로드했습니다',
+                                  type: LiquidGlassToastType.success,
+                                  duration: const Duration(seconds: 2),
+                                );
+                              }
+                            } catch (e) {
+                              if (!mounted) return;
+                              LiquidGlassToast.show(
+                                this.context,
+                                '업로드 실패: $e',
+                                type: LiquidGlassToastType.error,
+                                duration: const Duration(seconds: 2),
+                              );
+                            }
                           },
-                        );
-                      },
-                    ),
-                  ListTile(
-                    leading: Icon(Icons.cancel, color: context.textMuted),
-                    title: Text(
-                      '취소',
-                      style: TextStyle(color: context.textSecondary),
-                    ),
-                    onTap: () => Navigator.pop(context),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 15,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    Icons.photo_library_outlined,
+                                    size: 20,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 13),
+                                const Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '앨범에서 사진 선택',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.2,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2),
+                                      Text(
+                                        '유니폼·직관 사진으로 프로필 꾸미기',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.white70,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 22,
+                                  color: Colors.white70,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      // 위험 액션: 현재 사진 삭제 (사진이 있을 때만 표시)
+                      if (hasPhoto) ...[
+                        const SizedBox(height: 10),
+                        Material(
+                          color: dangerBg,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: dangerBorder),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () {
+                              Navigator.pop(sheetContext);
+                              if (!mounted) return;
+                              showDialog(
+                                context: rootContext,
+                                builder: (BuildContext dialogContext) {
+                                  return ConfirmationDialog(
+                                    title: '프로필 사진 삭제',
+                                    content: '프로필 사진을 삭제하시겠습니까?',
+                                    cancelText: '취소',
+                                    confirmText: '삭제',
+                                    confirmColor: const Color(0xFFDC2626),
+                                    onConfirm: () async {
+                                      try {
+                                        await provider.deleteProfileImage(
+                                          user!.uid,
+                                        );
+                                        if (!mounted) return;
+                                        LiquidGlassToast.show(
+                                          this.context,
+                                          '프로필 사진을 삭제했습니다',
+                                          type: LiquidGlassToastType.success,
+                                          duration: const Duration(seconds: 2),
+                                        );
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        LiquidGlassToast.show(
+                                          this.context,
+                                          '삭제 실패: $e',
+                                          type: LiquidGlassToastType.error,
+                                          duration: const Duration(seconds: 2),
+                                        );
+                                      }
+                                    },
+                                  );
+                                },
+                              );
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 15,
+                                vertical: 14,
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFDC2626),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 20,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 13),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '현재 사진 삭제',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.2,
+                                            color: danger,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '기본 이니셜 프로필로 돌아가요',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                            color: danger.withValues(
+                                              alpha: 0.82,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 22,
+                                    color: danger.withValues(alpha: 0.82),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      // 닫기 버튼
+                      Material(
+                        color: surfaceAlt,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: border),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => Navigator.pop(sheetContext),
+                          child: SizedBox(
+                            height: 48,
+                            child: Center(
+                              child: Text(
+                                '닫기',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: fg,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
           },
