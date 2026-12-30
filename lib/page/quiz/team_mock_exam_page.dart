@@ -4,6 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lockerroom/data/jersey_number_data.dart';
 import 'package:lockerroom/data/mock_exam_badge_data.dart';
 import 'package:lockerroom/data/team_mock_exam_data.dart';
@@ -12,6 +13,7 @@ import 'package:lockerroom/page/quiz/quiz_data.dart';
 import 'package:lockerroom/page/quiz/quiz_ranking_page.dart';
 import 'package:lockerroom/page/quiz/quiz_record_page.dart';
 import 'package:lockerroom/page/quiz/widgets/mock_exam_share_sheet.dart';
+import 'package:lockerroom/page/quiz/mock_exam_review_page.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/service/mock_exam_ranking_service.dart';
@@ -303,7 +305,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     });
   }
 
-  void _submitAndGrade() {
+  Future<void> _submitAndGrade() async {
     if (_picks.length < _questions.length) {
       LiquidGlassToast.show(
         context,
@@ -315,20 +317,20 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     final correct = _countCorrect();
     final score = _calcScaledScore();
     final eval = _evaluate(score);
+    final teamTitle = _teamDisplayTitle(_selectedTeam);
+    final teamColor = _selectedTeam == '대한민국'
+        ? const Color(0xFF0A2E6E)
+        : (context.read<TeamProvider>().findTeamByName(_selectedTeam)?.color ??
+              const Color(0xFF131230));
+
     setState(() {
       _lastElapsedMs = elapsed < 1000 ? 1000 : elapsed;
-      _showReport = true;
-      _showGradeOnly = true;
     });
+
     FirebaseAnalytics.instance.logEvent(
       name: 'mock_exam_complete',
-      parameters: {
-        'team': _selectedTeam,
-        'grade': eval.grade,
-        'score': score,
-      },
+      parameters: {'team': _selectedTeam, 'grade': eval.grade, 'score': score},
     );
-    final teamLabel = _teamDisplayTitle(_selectedTeam);
     DevAnalyticsService.instance.logUsage(
       category: 'quiz_mode',
       key: 'mock_exam',
@@ -342,23 +344,68 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     DevAnalyticsService.instance.logUsage(
       category: 'quiz_team',
       key: _selectedTeam,
-      label: teamLabel,
+      label: teamTitle,
     );
     DevAnalyticsService.instance.logUsage(
       category: 'mock_exam_team',
       key: _selectedTeam,
-      label: teamLabel,
+      label: teamTitle,
     );
     DevAnalyticsService.instance.logUsage(
       category: 'mock_exam_grade',
       key: eval.grade,
       label: eval.grade,
     );
+    // 랭킹 제출은 채점 오버레이 동안 백그라운드에서 병렬 처리
     _submitRanking(
       score: score,
       correct: correct,
       grade: eval.grade,
       elapsedMs: _lastElapsedMs,
+    );
+
+    // 빨간 펜 채점 중... 오버레이 (1.8초)
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: const Color(0xCC0F172A),
+      builder: (_) =>
+          const PopScope(canPop: false, child: _GradingOverlayDialog()),
+    );
+
+    await Future.delayed(const Duration(milliseconds: 1800));
+    if (!mounted) return;
+
+    // 오버레이 닫고 백그라운드 상태를 성적표로 전환해둔 뒤, 채점 시험지 먼저 오픈
+    Navigator.of(context, rootNavigator: true).pop();
+    setState(() {
+      _showReport = true;
+      _showGradeOnly = true;
+    });
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '모의고사_채점시험지'),
+        builder: (_) => MockExamReviewPage(
+          teamTitle: teamTitle,
+          teamColor: teamColor,
+          questions: _questions,
+          picks: _picks,
+          gradeLabel: eval.grade,
+          rawScore: score,
+          maxRawScore: 100,
+          finishLabel: '성적표 보기 →',
+          onGoToReport: () {
+            if (mounted) {
+              setState(() {
+                _showReport = true;
+                _showGradeOnly = true;
+              });
+            }
+          },
+        ),
+      ),
     );
   }
 
@@ -712,7 +759,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
     return sum;
   }
 
-  /// 50점 만점 원점수를 100점 스케일로 환산 (기존 랭킹 · 등급 컷 호환)
+  /// 100점 만점 기준 점수 반환 (랭킹 · 등급 컷 호환)
   int _calcScaledScore() {
     final maxRaw = _calcMaxRawScore();
     if (maxRaw <= 0) return 0;
@@ -1183,7 +1230,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(12, 8, 16, 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _paperColor,
             border: Border(bottom: BorderSide(color: ruleColor, width: 2)),
           ),
           child: Column(
@@ -1530,7 +1577,9 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
               ),
               children: [
                 TextSpan(
-                  text: _keepAll('${qi + 1}. ${q.question.replaceAll('\n', ' ')} '),
+                  text: _keepAll(
+                    '${qi + 1}. ${q.question.replaceAll('\n', ' ')} ',
+                  ),
                 ),
                 TextSpan(
                   text: '[${mockExamQuestionPoints(q)}점]',
@@ -1833,17 +1882,17 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              Transform.rotate(
-                                angle: -0.08,
+                              _GradeStampSlam(
+                                finalAngle: -0.08,
                                 child: Container(
                                   width: 100,
                                   height: 100,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFF1F2),
+                                    color: Colors.white,
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: const Color(0xFFE11D48),
+                                      color: const Color(0xFFC81E1E),
                                       width: 3,
                                     ),
                                   ),
@@ -1856,7 +1905,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                                           fontSize: 25,
                                           fontWeight: FontWeight.w900,
                                           letterSpacing: -0.8,
-                                          color: Color(0xFFE11D48),
+                                          color: Color(0xFFC81E1E),
                                         ),
                                       ),
                                       const SizedBox(height: 1),
@@ -1865,7 +1914,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w800,
-                                          color: Color(0xFFE11D48),
+                                          color: Color(0xFFC81E1E),
                                         ),
                                       ),
                                     ],
@@ -1883,7 +1932,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '원점수 $rawScore / $maxRawScore점 · $correct/${_questions.length}문항 정답',
+                                '$rawScore / $maxRawScore점 · $correct/${_questions.length}문항 정답',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
@@ -1891,225 +1940,229 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                                 ),
                               ),
                               const SizedBox(height: 10),
-                        if (_isSubmittingRank)
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 12),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                                SizedBox(width: 8),
-                                Text(
-                                  '우리 팀 석차를 집계하고 있어요...',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: inkSub,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (_submitResult != null) ...[
-                          Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(bottom: 14),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFBF6EA),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0xFFEAD59E),
-                              ),
-                            ),
-                            child: Text(
-                              _submitResult!.status ==
-                                      MockExamSubmitStatus.newBest
-                                  ? '🎉 새 최고 기록 달성! 석차가 갱신됐어요'
-                                  : _submitResult!.status ==
-                                        MockExamSubmitStatus.firstRecord
-                                  ? '✨ 첫 기록이 우리 팀 석차에 등록됐어요!'
-                                  : '📝 기존 최고 기록(${_submitResult!.bestEntry.score}점 · ${MockExamRankingService.formatElapsed(_submitResult!.bestEntry.elapsedMs)})이 유지돼요',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF9A6B13),
-                              ),
-                            ),
-                          ),
-                          Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(bottom: 16),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF4F6FA),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: const Color(0xFFE2E8F0),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
+                              if (_isSubmittingRank)
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 12),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      const Text(
-                                        '영역 석차',
+                                      SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        '우리 팀 석차를 집계하고 있어요...',
                                         style: TextStyle(
-                                          fontSize: 10,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           color: inkSub,
                                         ),
                                       ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        _submitResult!.totalCount < 10
-                                            ? (_submitResult!.rank == 1
-                                                  ? '초대 수석!'
-                                                  : '${_submitResult!.rank}위')
-                                            : '${_submitResult!.rank}위 / ${_submitResult!.totalCount}',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w900,
-                                          color: inkColor,
-                                        ),
-                                      ),
                                     ],
+                                  ),
+                                )
+                              else if (_submitResult != null) ...[
+                                Container(
+                                  width: double.infinity,
+                                  margin: const EdgeInsets.only(bottom: 14),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 9,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFBF6EA),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFFEAD59E),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _submitResult!.status ==
+                                            MockExamSubmitStatus.newBest
+                                        ? '🎉 새 최고 기록 달성! 석차가 갱신됐어요'
+                                        : _submitResult!.status ==
+                                              MockExamSubmitStatus.firstRecord
+                                        ? '✨ 첫 기록이 우리 팀 석차에 등록됐어요!'
+                                        : '📝 기존 최고 기록(${_submitResult!.bestEntry.score}점 · ${MockExamRankingService.formatElapsed(_submitResult!.bestEntry.elapsedMs)})이 유지돼요',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF9A6B13),
+                                    ),
                                   ),
                                 ),
                                 Container(
-                                  width: 1,
-                                  height: 28,
-                                  color: const Color(0xFFE2E8F0),
-                                ),
-                                Expanded(
-                                  child: Column(
-                                    children: [
-                                      const Text(
-                                        '백분위',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: inkSub,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        _submitResult!.totalCount == 1
-                                            ? '현재 수석!'
-                                            : '상위 ${_submitResult!.topPercent}%',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w900,
-                                          color: Color(0xFFE11D48),
-                                        ),
-                                      ),
-                                    ],
+                                  width: double.infinity,
+                                  margin: const EdgeInsets.only(bottom: 16),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 12,
                                   ),
-                                ),
-                                Container(
-                                  width: 1,
-                                  height: 28,
-                                  color: const Color(0xFFE2E8F0),
-                                ),
-                                Expanded(
-                                  child: Column(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF4F6FA),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  child: Row(
                                     children: [
-                                      const Text(
-                                        '풀이 시간',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: inkSub,
+                                      Expanded(
+                                        child: Column(
+                                          children: [
+                                            const Text(
+                                              '영역 석차',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                color: inkSub,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              _submitResult!.totalCount < 10
+                                                  ? (_submitResult!.rank == 1
+                                                        ? '초대 수석!'
+                                                        : '${_submitResult!.rank}위')
+                                                  : '${_submitResult!.rank}위 / ${_submitResult!.totalCount}',
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w900,
+                                                color: inkColor,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        MockExamRankingService.formatElapsed(
-                                          _lastElapsedMs,
+                                      Container(
+                                        width: 1,
+                                        height: 28,
+                                        color: const Color(0xFFE2E8F0),
+                                      ),
+                                      Expanded(
+                                        child: Column(
+                                          children: [
+                                            const Text(
+                                              '백분위',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                color: inkSub,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              _submitResult!.totalCount == 1
+                                                  ? '현재 수석!'
+                                                  : '상위 ${_submitResult!.topPercent}%',
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w900,
+                                                color: Color(0xFFE11D48),
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w900,
-                                          color: inkColor,
+                                      ),
+                                      Container(
+                                        width: 1,
+                                        height: 28,
+                                        color: const Color(0xFFE2E8F0),
+                                      ),
+                                      Expanded(
+                                        child: Column(
+                                          children: [
+                                            const Text(
+                                              '풀이 시간',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                color: inkSub,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              MockExamRankingService.formatElapsed(
+                                                _lastElapsedMs,
+                                              ),
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w900,
+                                                color: inkColor,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ],
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 4),
-                        Table(
-                          border: TableBorder.all(color: ruleColor),
-                          children: [
-                            const TableRow(
-                              decoration: BoxDecoration(
-                                color: Color(0xFFF4F6FA),
+                              const SizedBox(height: 4),
+                              Table(
+                                border: TableBorder.all(color: ruleColor),
+                                children: [
+                                  const TableRow(
+                                    decoration: BoxDecoration(
+                                      color: Color(0xFFF4F6FA),
+                                    ),
+                                    children: [
+                                      _Cell(text: '영역', bold: true),
+                                      _Cell(text: '원점수', bold: true),
+                                      _Cell(text: '맞힌 문항', bold: true),
+                                      _Cell(text: '등급', bold: true),
+                                    ],
+                                  ),
+                                  TableRow(
+                                    children: [
+                                      _Cell(text: _teamShort(_selectedTeam)),
+                                      _Cell(text: '$score점', bold: true),
+                                      _Cell(
+                                        text: '$correct / ${_questions.length}',
+                                      ),
+                                      _Cell(
+                                        text: eval.grade,
+                                        bold: true,
+                                        color: const Color(0xFFE11D48),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                              children: [
-                                _Cell(text: '영역', bold: true),
-                                _Cell(text: '원점수', bold: true),
-                                _Cell(text: '맞힌 문항', bold: true),
-                                _Cell(text: '등급', bold: true),
-                              ],
-                            ),
-                            TableRow(
-                              children: [
-                                _Cell(text: _teamShort(_selectedTeam)),
-                                _Cell(text: '$score점', bold: true),
-                                _Cell(text: '$correct / ${_questions.length}'),
-                                _Cell(
-                                  text: eval.grade,
-                                  bold: true,
-                                  color: const Color(0xFFE11D48),
+                              const SizedBox(height: 10),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
                                 ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF7F8FA),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFDFE3EA)),
-                          ),
-                          child: Text(
-                            _keepAll(eval.comment),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              height: 1.45,
-                              fontWeight: FontWeight.w600,
-                              color: inkColor,
-                            ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF7F8FA),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: const Color(0xFFDFE3EA),
+                                  ),
+                                ),
+                                child: Text(
+                                  _keepAll(eval.comment),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    height: 1.45,
+                                    fontWeight: FontWeight.w600,
+                                    color: inkColor,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
+                      ),
                     ),
                   ),
                 ),
@@ -2156,7 +2209,21 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () {
-                        setState(() => _showGradeOnly = false);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            settings: const RouteSettings(name: '모의고사_채점시험지'),
+                            builder: (_) => MockExamReviewPage(
+                              teamTitle: _teamDisplayTitle(_selectedTeam),
+                              teamColor: teamColor,
+                              questions: _questions,
+                              picks: _picks,
+                              gradeLabel: eval.grade,
+                              rawScore: score,
+                              maxRawScore: 100,
+                              finishLabel: '성적표로 돌아가기',
+                            ),
+                          ),
+                        );
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: inkColor,
@@ -2166,9 +2233,9 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        '채점 결과 & 해설',
-                        style: TextStyle(
+                      child: Text(
+                        correct < _questions.length ? '오답노트 다시 보기' : '시험지 다시 보기',
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
                         ),
@@ -2433,17 +2500,17 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                       Positioned(
                         right: 0,
                         top: 0,
-                        child: Transform.rotate(
-                          angle: -0.17,
+                        child: _GradeStampSlam(
+                          finalAngle: -0.17,
                           child: Container(
                             width: 66,
                             height: 66,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF1F2),
+                              color: Colors.white,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: const Color(0xFFE11D48),
+                                color: const Color(0xFFC81E1E),
                                 width: 2.5,
                               ),
                             ),
@@ -2455,7 +2522,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w900,
-                                    color: Color(0xFFE11D48),
+                                    color: Color(0xFFC81E1E),
                                   ),
                                 ),
                                 const Text(
@@ -2463,7 +2530,7 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                                   style: TextStyle(
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFFE11D48),
+                                    color: Color(0xFFC81E1E),
                                   ),
                                 ),
                               ],
@@ -2476,66 +2543,45 @@ class _TeamMockExamPageState extends State<TeamMockExamPage>
                 ),
               ),
               const SizedBox(height: 16),
-              // 오답/정답 한눈에 보기
-              ...List.generate(_questions.length, (i) {
-                final q = _questions[i];
-                final pickedIdx = _picks[i];
-                final ok = pickedIdx == q.correctIndex;
-                final pickedLabel =
-                    (pickedIdx != null &&
-                        pickedIdx >= 0 &&
-                        pickedIdx < q.options.length)
-                    ? q.options[pickedIdx]
-                    : '미선택';
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(
-                      color: ok
-                          ? const Color(0xFFA7F3D0)
-                          : const Color(0xFFFECDD3),
+              // 실제 시험지 디자인의 전용 채점·해설 뷰로 이동
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        settings: const RouteSettings(name: '모의고사_채점시험지'),
+                        builder: (_) => MockExamReviewPage(
+                          teamTitle: _teamDisplayTitle(_selectedTeam),
+                          teamColor: teamColor,
+                          questions: _questions,
+                          picks: _picks,
+                          rawScore: _calcScaledScore(),
+                          maxRawScore: 100,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.edit_note_rounded, size: 22),
+                  label: const Text(
+                    '채점 시험지 · 오답노트 보기',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.2,
                     ),
-                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${i + 1}번 [${mockExamQuestionPoints(q)}점] · ${ok ? "정답 O" : "오답 X"} (정답: ${q.options[q.correctIndex]})',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: ok
-                              ? const Color(0xFF047857)
-                              : const Color(0xFFBE123C),
-                        ),
-                      ),
-                      if (!ok) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          '내가 고른 답: $pickedLabel',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFFE11D48),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 4),
-                      Text(
-                        q.explanation,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          height: 1.45,
-                          color: inkSub,
-                        ),
-                      ),
-                    ],
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF14161A),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                );
-              }),
+                ),
+              ),
             ],
           ),
         ),
@@ -2854,4 +2900,214 @@ class _PageCurlFlapPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PageCurlFlapPainter oldDelegate) =>
       oldDelegate.progress != progress;
+}
+
+/// 채점하기 누른 직후 1.8초간 띄우는 빨간 펜 채점 중 오버레이 (솔리드 마감)
+class _GradingOverlayDialog extends StatefulWidget {
+  const _GradingOverlayDialog();
+
+  @override
+  State<_GradingOverlayDialog> createState() => _GradingOverlayDialogState();
+}
+
+class _GradingOverlayDialogState extends State<_GradingOverlayDialog>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1650),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 44),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF1E2229), width: 2),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedBuilder(
+              animation: _ctrl,
+              builder: (_, _) {
+                final step = (_ctrl.value * 3).floor();
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(3, (i) {
+                    final active = i <= step;
+                    final isCircle = i != 1;
+                    return Container(
+                      width: 36,
+                      height: 36,
+                      margin: const EdgeInsets.symmetric(horizontal: 6),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: active
+                              ? const Color(0xFFC81E1E)
+                              : const Color(0xFFE2E8F0),
+                          width: 2,
+                        ),
+                      ),
+                      child: active
+                          ? Text(
+                              isCircle ? '○' : '/',
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFFC81E1E),
+                                height: 1,
+                              ),
+                            )
+                          : Text(
+                              '${i + 1}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF94A3B8),
+                              ),
+                            ),
+                    );
+                  }),
+                );
+              },
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              '빨간 펜으로 채점 중...',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.3,
+                color: Color(0xFF14161A),
+              ),
+            ),
+            const SizedBox(height: 5),
+            const Text(
+              '정답과 오답을 확인하고 있어요',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF64748B),
+              ),
+            ),
+            const SizedBox(height: 16),
+            AnimatedBuilder(
+              animation: _ctrl,
+              builder: (_, _) => ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: _ctrl.value,
+                  minHeight: 5,
+                  backgroundColor: const Color(0xFFE2E8F0),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    Color(0xFFC81E1E),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 성적표 등급 도장이 위에서 '쿵!' 하고 찍히는 애니메이션 위젯 (햅틱 포함)
+class _GradeStampSlam extends StatefulWidget {
+  final Widget child;
+  final double finalAngle;
+
+  const _GradeStampSlam({
+    required this.child,
+    required this.finalAngle,
+  });
+
+  @override
+  State<_GradeStampSlam> createState() => _GradeStampSlamState();
+}
+
+class _GradeStampSlamState extends State<_GradeStampSlam>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  bool _impacted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    );
+    _ctrl.addListener(() {
+      if (!_impacted && _ctrl.value >= 0.56) {
+        _impacted = true;
+        HapticFeedback.heavyImpact();
+      }
+    });
+    // 화면 전환 직후 살짝 뜸 들인 뒤 도장이 찍히도록 지연
+    Future.delayed(const Duration(milliseconds: 140), () {
+      if (mounted) _ctrl.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, child) {
+        final t = _ctrl.value;
+        double scale;
+        double angle;
+        double opacity;
+
+        if (t < 0.56) {
+          final p = Curves.easeInCubic.transform(t / 0.56);
+          scale = 2.35 - (2.35 - 0.90) * p;
+          angle = (widget.finalAngle - 0.36) + 0.36 * p;
+          opacity = (t / 0.25).clamp(0.0, 1.0);
+        } else {
+          final p = Curves.easeOutBack.transform((t - 0.56) / 0.44);
+          scale = 0.90 + (1.0 - 0.90) * p;
+          angle = widget.finalAngle;
+          opacity = 1.0;
+        }
+
+        return Opacity(
+          opacity: opacity,
+          child: Transform.rotate(
+            angle: angle,
+            child: Transform.scale(scale: scale, child: child),
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
 }

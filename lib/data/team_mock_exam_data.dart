@@ -802,7 +802,7 @@ final List<QuizQuestionModel> kDoosan2026OfficialQuestions = [
     quizId: 'mock_doosan_2026_32',
     category: '모의고사',
     question: '2026년 두산 베어스 시즌을 한 줄로 가장 알맞게 요약한 것은?',
-    options: const ['정규시즌 4위로 와일드카드 결정전에 진출해 두산을 꺾고 준PO에 올랐다.', '김원형 감독 첫해 곽빈의 3관왕 활약과 주축 선수들의 조화로 5위 가을야구에 진출했으나 와일드카드에서 LG에 패했다.', '후반기 대반등으로 6위로 마감하며 아쉽게 가을야구 진출에 실패했다.', '정규시즌 3위로 플레이오프에 직행했으나 삼성에 아쉽게 패했다.'],
+    options: const ['정규시즌 4위로 와일드카드 결정전에 진출해 LG를 꺾고 준PO에 올랐다.', '김원형 감독 첫해 곽빈의 3관왕 활약과 주축 선수들의 조화로 5위 가을야구에 진출했으나 와일드카드에서 LG에 패했다.', '후반기 대반등으로 6위로 마감하며 아쉽게 가을야구 진출에 실패했다.', '정규시즌 3위로 플레이오프에 직행했으나 삼성에 아쉽게 패했다.'],
     correctIndex: 1,
     difficulty: 'hard',
     explanation: '김원형 감독 부임 첫해 곽빈의 맹활약과 5위 가을야구로 시즌을 마쳤습니다.',
@@ -810,23 +810,23 @@ final List<QuizQuestionModel> kDoosan2026OfficialQuestions = [
   ),
 ];
 
-/// 모의고사 원점수 만점 (수능 탐구영역 기준 50점 만점, 랭킹 환산 ×2 = 100점)
-const int kMockExamMaxRawScore = 50;
+/// 모의고사 만점 (100점 만점)
+const int kMockExamMaxRawScore = 100;
 
-/// 모의고사 문항별 배점 계산 (2 / 3 / 4점)
-/// - 응원가 듣기 문항: 2점
-/// - 필기 난이도 하(easy): 2점 / 중(medium): 3점 / 상(hard): 4점
+/// 모의고사 문항별 배점 계산 (4 / 6 / 8점 → 총 19문항 / 100점 만점)
+/// - 응원가 듣기 문항: 4점
+/// - 필기 난이도 하(easy): 4점 / 중(medium): 6점 / 상(hard): 8점
 int mockExamQuestionPoints(QuizQuestionModel q) {
   final isCheer = q.audioPath != null && q.audioPath!.isNotEmpty;
-  if (isCheer) return 2;
+  if (isCheer) return 4;
   switch (q.difficulty) {
     case 'easy':
-      return 2;
-    case 'hard':
       return 4;
+    case 'hard':
+      return 8;
     case 'medium':
     default:
-      return 3;
+      return 6;
   }
 }
 
@@ -852,7 +852,7 @@ QuizQuestionModel _shuffleOptions(QuizQuestionModel q, Random rng) {
   );
 }
 
-/// 난이도 비율을 고정(하 7 · 중 6 · 상 3 · 응원가 3 = 19문항 / 50점 만점)하고
+/// 난이도 비율을 고정(하 7 · 중 6 · 상 3 · 응원가 3 = 19문항 / 100점 만점)하고
 /// 하 → 중 → 상 흐름 중간에 응원가 듣기 문항을 자연스럽게 배치한다.
 List<QuizQuestionModel> _buildBalancedMockExam({
   required List<QuizQuestionModel> officialPool,
@@ -929,7 +929,7 @@ List<QuizQuestionModel> _buildBalancedMockExam({
 }
 
 /// 내 응원팀(또는 대한민국 대표팀) 전용 모의고사 생성
-/// - 하(2점) × 7 + 중(3점) × 6 + 상(4점) × 3 + 응원가(2점) × 3 = 19문항 / 50점 만점 (×2 = 100점)
+/// - 하(4점) × 7 + 중(6점) × 6 + 상(8점) × 3 + 응원가(4점) × 3 = 19문항 / 100점 만점
 List<QuizQuestionModel> buildTeamOnlyMockExam(
   String teamName, {
   List<QuizQuestionModel> extraTeamQuestions = const [],

@@ -119,7 +119,7 @@ void main() {
         expect(
           totalPoints,
           kMockExamMaxRawScore,
-          reason: '$team 시험지 총점은 50점 만점이어야 합니다.',
+          reason: '$team 시험지 총점은 100점 만점이어야 합니다.',
         );
 
         // 보기 셔플 이후에도 정답 텍스트가 원본과 일치하는지 검증

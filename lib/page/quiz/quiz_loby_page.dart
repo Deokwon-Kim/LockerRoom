@@ -265,7 +265,10 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     ),
                     onPressed: () => Navigator.pushAndRemoveUntil(
                       context,
-                      MaterialPageRoute(settings: const RouteSettings(name: '홈_메인'), builder: (context) => BottomTabBar()),
+                      MaterialPageRoute(
+                        settings: const RouteSettings(name: '홈_메인'),
+                        builder: (context) => BottomTabBar(),
+                      ),
                       (route) => false,
                     ),
                   ),
@@ -906,9 +909,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                      decoration: BoxDecoration(
-                        color: teamColor,
-                      ),
+                      decoration: BoxDecoration(color: teamColor),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1057,7 +1058,9 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          settings: const RouteSettings(name: '퀴즈_플레이'),
+                                          settings: const RouteSettings(
+                                            name: '퀴즈_플레이',
+                                          ),
                                           builder: (_) => QuizPlayPage(
                                             category: selectedSubCategory,
                                             mode: mode,
@@ -1672,6 +1675,7 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
           ),
         ];
 
+    int sheetTab = 0; // 0: 퀴즈 모드, 1: 모의고사 (builder 재호출 시 초기화 방지)
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1694,541 +1698,700 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                   child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: isDarkMode
+                                ? Colors.white24
+                                : GRAYSCALE_LABEL_200,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '출전 모드 선택',
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                              fontFamily: 'Pretendard',
+                              color: isDarkMode ? WHITE : BUTTON,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(sheetCtx),
+                            icon: Icon(
+                              Icons.close_rounded,
+                              color: isDarkMode
+                                  ? Colors.white60
+                                  : GRAYSCALE_LABEL_500,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      // A안 · 상단 2탭 분리 (퀴즈 모드 | 모의고사)
+                      Container(
+                        padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: isDarkMode
-                              ? Colors.white24
-                              : GRAYSCALE_LABEL_200,
-                          borderRadius: BorderRadius.circular(999),
+                              ? const Color(0xFF182235)
+                              : const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => setSheetState(() => sheetTab = 0),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: sheetTab == 0
+                                        ? teamColor
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  child: Text(
+                                    '퀴즈 모드',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: sheetTab == 0
+                                          ? WHITE
+                                          : (isDarkMode
+                                                ? Colors.white70
+                                                : const Color(0xFF475569)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => setSheetState(() => sheetTab = 1),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: sheetTab == 1
+                                        ? teamColor
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '모의고사',
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: sheetTab == 1
+                                              ? WHITE
+                                              : (isDarkMode
+                                                    ? Colors.white70
+                                                    : const Color(0xFF475569)),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFC81E1E),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'NEW',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w900,
+                                            color: WHITE,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
+                      const SizedBox(height: 16),
+                      if (sheetTab == 0) ...[
                         Text(
-                          '출전 모드 & 종목 선택',
+                          '1단계 · 경기 모드 선택',
                           style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                            fontFamily: 'Pretendard',
-                            color: isDarkMode ? WHITE : BUTTON,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(sheetCtx),
-                          icon: Icon(
-                            Icons.close_rounded,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
                             color: isDarkMode
                                 ? Colors.white60
-                                : GRAYSCALE_LABEL_500,
+                                : GRAYSCALE_LABEL_600,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '1단계 · 경기 모드 선택',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: isDarkMode
-                            ? Colors.white60
-                            : GRAYSCALE_LABEL_600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildModeOptionCard(
-                            badge: 'PRACTICE',
-                            title: '📋 일반 10문제',
-                            subtitle: '자유 난이도 · 비랭킹',
-                            isSelected: _selectedMode != QuizMode.threeOut,
-                            isDarkMode: isDarkMode,
-                            accentColor: const Color(0xFF0F766E),
-                            onTap: () {
-                              setSheetState(
-                                () => _selectedMode = QuizMode.normal,
-                              );
-                              setState(() {});
-                            },
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildModeOptionCard(
+                                badge: 'PRACTICE',
+                                title: '📋 일반 10문제',
+                                subtitle: '자유 난이도 · 비랭킹',
+                                isSelected: _selectedMode != QuizMode.threeOut,
+                                isDarkMode: isDarkMode,
+                                accentColor: const Color(0xFF0F766E),
+                                onTap: () {
+                                  setSheetState(
+                                    () => _selectedMode = QuizMode.normal,
+                                  );
+                                  setState(() {});
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _buildModeOptionCard(
+                                badge: 'RANKED',
+                                title: '🔥 3아웃 서바이벌',
+                                subtitle: '공식 시즌 랭킹 · 9이닝',
+                                isSelected: _selectedMode == QuizMode.threeOut,
+                                isDarkMode: isDarkMode,
+                                accentColor: ACCENT_CORAL,
+                                onTap: () {
+                                  setSheetState(
+                                    () => _selectedMode = QuizMode.threeOut,
+                                  );
+                                  setState(() {});
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          '2단계 · 퀴즈 종목 선택',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: isDarkMode
+                                ? Colors.white60
+                                : GRAYSCALE_LABEL_600,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildModeOptionCard(
-                            badge: 'RANKED',
-                            title: '🔥 3아웃 서바이벌',
-                            subtitle: '공식 시즌 랭킹 · 9이닝',
-                            isSelected: _selectedMode == QuizMode.threeOut,
-                            isDarkMode: isDarkMode,
-                            accentColor: ACCENT_CORAL,
-                            onTap: () {
-                              setSheetState(
-                                () => _selectedMode = QuizMode.threeOut,
-                              );
-                              setState(() {});
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '2단계 · 퀴즈 종목 선택',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: isDarkMode
-                            ? Colors.white60
-                            : GRAYSCALE_LABEL_600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: categories.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            childAspectRatio: 2.75,
-                          ),
-                      itemBuilder: (context, index) {
-                        final item = categories[index];
-                        final isSelected = selectedCategory == item.value;
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () {
-                            setSheetState(() {
-                              selectedCategory = item.value;
-                              selectedCategoryLabel = item.label;
-                            });
+                        const SizedBox(height: 8),
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: categories.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 8,
+                                childAspectRatio: 2.75,
+                              ),
+                          itemBuilder: (context, index) {
+                            final item = categories[index];
+                            final isSelected = selectedCategory == item.value;
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () {
+                                setSheetState(() {
+                                  selectedCategory = item.value;
+                                  selectedCategoryLabel = item.label;
+                                });
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 150),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? (isDarkMode
+                                            ? const Color(0xFF1E293B)
+                                            : WHITE)
+                                      : (isDarkMode
+                                            ? const Color(0xFF151E32)
+                                            : BACKGROUND_COLOR),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? ACCENT_CORAL
+                                        : (isDarkMode
+                                              ? Colors.white12
+                                              : GRAYSCALE_LABEL_100),
+                                    width: isSelected ? 1.6 : 1.0,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 30,
+                                      height: 30,
+                                      decoration: BoxDecoration(
+                                        color: isDarkMode
+                                            ? Colors.white10
+                                            : item.tint,
+                                        borderRadius: BorderRadius.circular(9),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        item.emoji,
+                                        style: const TextStyle(fontSize: 15),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        item.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          fontFamily: 'Pretendard',
+                                          color: isDarkMode ? WHITE : BUTTON,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
                           },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
+                        ),
+                        const SizedBox(height: 16),
+                        if (_selectedMode == QuizMode.threeOut)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF131230),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: ACCENT_CORAL.withValues(alpha: 0.25),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: ACCENT_CORAL.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    '🏆 공식 시즌 랭킹전 · 공정 룰',
+                                    style: TextStyle(
+                                      color: Color(0xFFFDA4AF),
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  '이닝별 자동 난이도 상승',
+                                  style: TextStyle(
+                                    color: WHITE,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '모든 유저가 동일한 조건으로 포인트 경쟁!\n• 1~3회 선발(15초) → 4~6회 필승조(12초) → 7~9회 마무리(9초)',
+                                  style: TextStyle(
+                                    color: WHITE.withValues(alpha: 0.8),
+                                    fontSize: 12,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else ...[
+                          Text(
+                            '3단계 · 난이도 선택 (연습 전용)',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: isDarkMode
+                                  ? Colors.white60
+                                  : GRAYSCALE_LABEL_600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children:
+                                const [
+                                  ('all', '전체'),
+                                  ('easy', '쉬움'),
+                                  ('medium', '보통'),
+                                  ('hard', '어려움'),
+                                ].map((d) {
+                                  final isSel = _selectedDifficulty == d.$1;
+                                  return Expanded(
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
+                                        right: d.$1 != 'hard' ? 6 : 0,
+                                      ),
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          setSheetState(
+                                            () => _selectedDifficulty = d.$1,
+                                          );
+                                          setState(() {});
+                                        },
+                                        child: AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 160,
+                                          ),
+                                          height: 36,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            color: isSel
+                                                ? teamColor
+                                                : (isDarkMode
+                                                      ? const Color(0xFF1F273B)
+                                                      : const Color(
+                                                          0xFFF1F5F9,
+                                                        )),
+                                            borderRadius: BorderRadius.circular(
+                                              11,
+                                            ),
+                                            border: Border.all(
+                                              color: isSel
+                                                  ? teamColor
+                                                  : (isDarkMode
+                                                        ? Colors.white12
+                                                        : GRAYSCALE_LABEL_200),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            d.$2,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              fontFamily: 'Pretendard',
+                                              color: isSel
+                                                  ? WHITE
+                                                  : (isDarkMode
+                                                        ? Colors.white70
+                                                        : GRAYSCALE_LABEL_700),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(sheetCtx);
+                              _launchQuizCategory(selectedCategory);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: teamColor,
+                              foregroundColor: WHITE,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            child: Text(
+                              _selectedMode == QuizMode.threeOut
+                                  ? '$modeLabel · $selectedCategoryLabel 공식 랭킹전 ⚾'
+                                  : '$modeLabel · $selectedCategoryLabel (${switch (_selectedDifficulty) {
+                                      'easy' => '쉬움',
+                                      'medium' => '보통',
+                                      'hard' => '어려움',
+                                      _ => '전체',
+                                    }}) 시작하기 ⚾',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                fontFamily: 'Pretendard',
+                              ),
+                            ),
+                          ),
+                        ),
+                      ] else ...[
+                        // 모의고사 전용 탭 (1·3단계 숨김 · 혼란 0%)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F172A),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                '19문항 · 100점 만점 · 난이도 고정',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: WHITE,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFC81E1E),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Text(
+                                  '시즌제 미적용',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: WHITE,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if ((selectedTeam?.name ?? '').replaceAll(' ', '') !=
+                            '대한민국') ...[
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pop(sheetCtx);
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  settings: const RouteSettings(
+                                    name: '구단별_모의고사',
+                                  ),
+                                  builder: (_) => const TeamMockExamPage(),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDarkMode
+                                    ? const Color(0xFF182235)
+                                    : paperColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: GRAYSCALE_LABEL_200),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: teamColor,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Text(
+                                      '📝',
+                                      style: TextStyle(fontSize: 18),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          mockExamTitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: -0.3,
+                                            color: isDarkMode
+                                                ? WHITE
+                                                : const Color(0xFF14161A),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '2026시즌 19문항',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: isDarkMode
+                                                ? Colors.white70
+                                                : const Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 22,
+                                    color: isDarkMode
+                                        ? Colors.white
+                                        : const Color(0xFF14161A),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.pop(sheetCtx);
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                settings: const RouteSettings(name: '구단별_모의고사'),
+                                builder: (_) => const TeamMockExamPage(
+                                  initialTeamName: '대한민국',
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            width: double.infinity,
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
+                              horizontal: 14,
+                              vertical: 14,
                             ),
                             decoration: BoxDecoration(
-                              color: isSelected
-                                  ? (isDarkMode
-                                        ? const Color(0xFF1E293B)
-                                        : WHITE)
-                                  : (isDarkMode
-                                        ? const Color(0xFF151E32)
-                                        : BACKGROUND_COLOR),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: isSelected
-                                    ? ACCENT_CORAL
-                                    : (isDarkMode
-                                          ? Colors.white12
-                                          : GRAYSCALE_LABEL_100),
-                                width: isSelected ? 1.6 : 1.0,
-                              ),
+                              color: isDarkMode
+                                  ? const Color(0xFF182235)
+                                  : paperColor,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: GRAYSCALE_LABEL_200),
                             ),
                             child: Row(
                               children: [
                                 Container(
-                                  width: 30,
-                                  height: 30,
-                                  decoration: BoxDecoration(
-                                    color: isDarkMode
-                                        ? Colors.white10
-                                        : item.tint,
-                                    borderRadius: BorderRadius.circular(9),
-                                  ),
+                                  width: 38,
+                                  height: 38,
                                   alignment: Alignment.center,
-                                  child: Text(
-                                    item.emoji,
-                                    style: const TextStyle(fontSize: 15),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0A2E6E),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Text(
+                                    '🇰🇷',
+                                    style: TextStyle(fontSize: 18),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 12),
                                 Expanded(
-                                  child: Text(
-                                    item.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '대한민국 대표팀 영역 모의고사',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: -0.3,
+                                          color: isDarkMode
+                                              ? WHITE
+                                              : const Color(0xFF14161A),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '2026 국제대회 · 19문항',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: isDarkMode
+                                              ? Colors.white70
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFC81E1E),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: const Text(
+                                    'NEW',
                                     style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w800,
-                                      fontFamily: 'Pretendard',
-                                      color: isDarkMode ? WHITE : BUTTON,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                      color: WHITE,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    // 📝 내 응원팀 영역 모의고사 진입 카드 (응원팀이 대한민국이면 중복 숨김)
-                    if ((selectedTeam?.name ?? '').replaceAll(' ', '') !=
-                        '대한민국') ...[
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pop(sheetCtx);
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            settings: const RouteSettings(name: '구단별_모의고사'),
-                            builder: (_) => const TeamMockExamPage(),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
                         ),
-                        decoration: BoxDecoration(
-                          color: isDarkMode
-                              ? const Color(0xFF182235)
-                              : const Color(0xFFFCFCFA),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: GRAYSCALE_LABEL_200),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: isDarkMode
-                                    ? Colors.white10
-                                    : const Color(0xFFF3F4F6),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                '📝',
-                                style: TextStyle(fontSize: 18),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    mockExamTitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: -0.3,
-                                      color: isDarkMode
-                                          ? WHITE
-                                          : const Color(0xFF14161A),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '2026시즌 19문항 풀고 등급 받아보기',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDarkMode
-                                          ? Colors.white70
-                                          : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 20,
+                        const SizedBox(height: 12),
+                        Center(
+                          child: Text(
+                            '원하는 영역 카드를 누르면 바로 시험지가 열려요',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
                               color: isDarkMode
-                                  ? Colors.white54
-                                  : const Color(0xFF94A3B8),
+                                  ? Colors.white60
+                                  : const Color(0xFF64748B),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
+                      ],
                     ],
-                    // 🇰🇷 대한민국 야구 국가대표팀 특별편 모의고사 진입 카드
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pop(sheetCtx);
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            settings: const RouteSettings(name: '구단별_모의고사'),
-                            builder: (_) => const TeamMockExamPage(
-                              initialTeamName: '대한민국',
-                            ),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDarkMode
-                              ? const Color(0xFF182235)
-                              : const Color(0xFFFCFCFA),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: GRAYSCALE_LABEL_200),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: isDarkMode
-                                    ? Colors.white10
-                                    : const Color(0xFFF3F4F6),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                '🇰🇷',
-                                style: TextStyle(fontSize: 18),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '대한민국 대표팀 영역 모의고사',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: -0.3,
-                                      color: isDarkMode
-                                          ? WHITE
-                                          : const Color(0xFF14161A),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '2026 국제대회 · 대표팀 응원가 19문항',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDarkMode
-                                          ? Colors.white70
-                                          : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFF1F2),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: const Color(0xFFFECDD3),
-                                ),
-                              ),
-                              child: const Text(
-                                'NEW',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFFE11D48),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    if (_selectedMode == QuizMode.threeOut)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF131230),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: ACCENT_CORAL.withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: ACCENT_CORAL.withValues(alpha: 0.5),
-                                ),
-                              ),
-                              child: const Text(
-                                '🏆 공식 시즌 랭킹전 · 공정 룰',
-                                style: TextStyle(
-                                  color: Color(0xFFFDA4AF),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              '이닝별 자동 난이도 상승',
-                              style: TextStyle(
-                                color: WHITE,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '모든 유저가 동일한 조건으로 포인트 경쟁!\n• 1~3회 선발(15초) → 4~6회 필승조(12초) → 7~9회 마무리(9초)',
-                              style: TextStyle(
-                                color: WHITE.withValues(alpha: 0.8),
-                                fontSize: 12,
-                                height: 1.45,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else ...[
-                      Text(
-                        '3단계 · 난이도 선택 (연습 전용)',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: isDarkMode
-                              ? Colors.white60
-                              : GRAYSCALE_LABEL_600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children:
-                            const [
-                              ('all', '전체'),
-                              ('easy', '쉬움'),
-                              ('medium', '보통'),
-                              ('hard', '어려움'),
-                            ].map((d) {
-                              final isSel = _selectedDifficulty == d.$1;
-                              return Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    right: d.$1 != 'hard' ? 6 : 0,
-                                  ),
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      setSheetState(
-                                        () => _selectedDifficulty = d.$1,
-                                      );
-                                      setState(() {});
-                                    },
-                                    child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 160,
-                                      ),
-                                      height: 36,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: isSel
-                                            ? teamColor
-                                            : (isDarkMode
-                                                  ? const Color(0xFF1F273B)
-                                                  : const Color(0xFFF1F5F9)),
-                                        borderRadius: BorderRadius.circular(11),
-                                        border: Border.all(
-                                          color: isSel
-                                              ? teamColor
-                                              : (isDarkMode
-                                                    ? Colors.white12
-                                                    : GRAYSCALE_LABEL_200),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        d.$2,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w800,
-                                          fontFamily: 'Pretendard',
-                                          color: isSel
-                                              ? WHITE
-                                              : (isDarkMode
-                                                    ? Colors.white70
-                                                    : GRAYSCALE_LABEL_700),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(sheetCtx);
-                          _launchQuizCategory(selectedCategory);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: teamColor,
-                          foregroundColor: WHITE,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        child: Text(
-                          _selectedMode == QuizMode.threeOut
-                              ? '$modeLabel · $selectedCategoryLabel 공식 랭킹전 ⚾'
-                              : '$modeLabel · $selectedCategoryLabel (${switch (_selectedDifficulty) {
-                                  'easy' => '쉬움',
-                                  'medium' => '보통',
-                                  'hard' => '어려움',
-                                  _ => '전체',
-                                }}) 시작하기 ⚾',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            fontFamily: 'Pretendard',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                   ),
                 ),
               ),
@@ -2255,8 +2418,10 @@ class _QuizLobyPageState extends State<QuizLobyPage> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(
           color: isSelected
-              ? accentColor.withValues(alpha: isDarkMode ? 0.16 : 0.1)
-              : (isDarkMode ? const Color(0xFF151E32) : Colors.grey.shade100),
+              ? (isDarkMode ? const Color(0xFF182235) : WHITE)
+              : (isDarkMode
+                    ? const Color(0xFF151E32)
+                    : const Color(0xFFF8FAFC)),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
