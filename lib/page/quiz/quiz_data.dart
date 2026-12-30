@@ -29,11 +29,23 @@ class QuizData {
 
   // 카테고리별 문제 가져오기
   static List<QuizQuestionModel> getByCategory(String category) {
+    final svc = QuizRemoteService.instance;
     if (category == '응원가(인트로)' || category == '응원가(가사)') {
-      return cheerSongQuestions.where((q) => q.category == category).toList();
+      return svc.mergeWithLocal(
+        category,
+        cheerSongQuestions.where((q) => q.category == category).toList(),
+      );
     }
     if (category == '응원가') {
-      return cheerSongQuestions;
+      final intro = svc.mergeWithLocal(
+        '응원가(인트로)',
+        cheerSongQuestions.where((q) => q.category == '응원가(인트로)').toList(),
+      );
+      final lyrics = svc.mergeWithLocal(
+        '응원가(가사)',
+        cheerSongQuestions.where((q) => q.category == '응원가(가사)').toList(),
+      );
+      return [...intro, ...lyrics];
     }
     return getAllQuestions()[category] ?? [];
   }

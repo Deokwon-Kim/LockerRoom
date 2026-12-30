@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/data/team_mock_exam_data.dart';
+import 'package:lockerroom/data/team_mock_exam_official_data.dart';
 import 'package:lockerroom/model/feature_announcement_model.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/feature_announcement_service.dart';
@@ -276,7 +278,29 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
       return const SizedBox.shrink();
     }
 
-    const paletteMap = <String, ({
+    final selectedTeam = context.read<TeamProvider>().selectedTeam;
+    final rawTeamColor = selectedTeam?.color ?? const Color(0xFF131230);
+    final isTeamLight = rawTeamColor.computeLuminance() > 0.65;
+    final teamPalette = (
+      bg: rawTeamColor,
+      fg: isTeamLight ? const Color(0xFF14161A) : Colors.white,
+      kicker: isTeamLight ? const Color(0xFFE11D48) : const Color(0xFFFDE68A),
+      sub: isTeamLight
+          ? const Color(0xFF334155)
+          : Colors.white.withValues(alpha: 0.84),
+      border: isTeamLight
+          ? const Color(0x1F000000)
+          : const Color(0x22FFFFFF),
+      pillBg: isTeamLight
+          ? const Color(0x1A000000)
+          : const Color(0x2EFFFFFF),
+      pillFg: isTeamLight ? const Color(0xFF14161A) : Colors.white,
+      dotOn: isTeamLight ? const Color(0xFF14161A) : Colors.white,
+      dotOff: isTeamLight
+          ? const Color(0x3814161A)
+          : const Color(0x52FFFFFF),
+    );
+    final paletteMap = <String, ({
       Color bg,
       Color fg,
       Color kicker,
@@ -342,6 +366,7 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
         dotOn: Colors.white,
         dotOff: Color(0x4DFFFFFF),
       ),
+      'team': teamPalette,
     };
     final palettes = [
       paletteMap['green']!,
@@ -440,9 +465,6 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
                           final fallbackBadge = f.parentBadge.trim().isNotEmpty
                               ? f.parentBadge.trim()
                               : widget.announcement.badge.trim();
-                          final fallbackTitle = f.parentTitle.trim().isNotEmpty
-                              ? f.parentTitle.trim()
-                              : widget.announcement.title.trim();
                           final kickerText = (widget.announcement.features.length > 1 &&
                                   f.tabLabel.trim().isNotEmpty)
                               ? f.tabLabel.trim()
@@ -452,7 +474,7 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
                           final subtitle =
                               (frontMedia?.caption.trim().isNotEmpty ?? false)
                               ? frontMedia!.caption.trim()
-                              : fallbackTitle;
+                              : '';
 
                           return GestureDetector(
                             onTap: () => _close(ctaTarget: f.ctaTarget),
@@ -606,6 +628,17 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
                                             ),
                                         ],
                                       ),
+                                    ),
+                                  ] else if (f.ctaTarget == 'mock_exam' ||
+                                      f.ctaTarget == 'mock_exam_korea') ...[
+                                    const SizedBox(width: 10),
+                                    _buildMockExamAnnouncementPaper(
+                                      teamName: f.ctaTarget == 'mock_exam_korea'
+                                          ? '대한민국'
+                                          : (selectedTeam?.name ?? '두산베어스'),
+                                      teamColor: f.ctaTarget == 'mock_exam_korea'
+                                          ? const Color(0xFF0A2E6E)
+                                          : rawTeamColor,
                                     ),
                                   ],
                                 ],
@@ -1207,6 +1240,241 @@ class _FeatureAnnouncementDialogState extends State<FeatureAnnouncementDialog> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  String _formatMockTeamLabel(String raw) {
+    final key = raw.replaceAll(' ', '');
+    switch (key) {
+      case '두산베어스':
+        return '두산 베어스';
+      case 'LG트윈스':
+        return 'LG 트윈스';
+      case '삼성라이온즈':
+        return '삼성 라이온즈';
+      case 'KIA타이거즈':
+        return 'KIA 타이거즈';
+      case '한화이글스':
+        return '한화 이글스';
+      case '롯데자이언츠':
+        return '롯데 자이언츠';
+      case 'SSG랜더스':
+        return 'SSG 랜더스';
+      case 'KT위즈':
+        return 'KT 위즈';
+      case 'NC다이노스':
+        return 'NC 다이노스';
+      case '키움히어로즈':
+        return '키움 히어로즈';
+      case '대한민국':
+        return '대한민국 대표팀';
+      default:
+        return raw.isEmpty ? '두산 베어스' : raw;
+    }
+  }
+
+  Widget _buildMockExamAnnouncementPaper({
+    required String teamName,
+    required Color teamColor,
+  }) {
+    final key = teamName.replaceAll(' ', '');
+    final pool = key == '두산베어스'
+        ? kDoosan2026OfficialQuestions
+        : (kOfficial2026MockExamsByTeam[key] ?? kDoosan2026OfficialQuestions);
+    final sample = pool.first;
+    final displayTeam = _formatMockTeamLabel(teamName);
+    final accent =
+        teamColor.computeLuminance() > 0.7 ? const Color(0xFF131230) : teamColor;
+
+    return SizedBox(
+      width: 128,
+      height: 162,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Transform.translate(
+            offset: const Offset(4, 3),
+            child: Transform.rotate(
+              angle: 0.085,
+              child: Container(
+                width: 118,
+                height: 146,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3EFE4),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.45),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Transform.rotate(
+            angle: -0.055,
+            child: Container(
+              width: 122,
+              height: 150,
+              padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFCFCFA),
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: const Color(0xFF1E2229), width: 1.4),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.22),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Stack(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text.rich(
+                        TextSpan(
+                          style: TextStyle(
+                            fontSize: 5.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF5B6472),
+                          ),
+                          children: [
+                            TextSpan(text: '2026학년도 '),
+                            TextSpan(
+                              text: 'ilu',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                            TextSpan(text: ' 야구능력시험'),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 1),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.only(right: 22, bottom: 4),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: Color(0xFF1E2229),
+                              width: 1.2,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          '$displayTeam 영역',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 9.2,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.3,
+                            color: Color(0xFF14161A),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '1. ${sample.question}',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 6.7,
+                          height: 1.35,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF14161A),
+                        ),
+                      ),
+                      const Spacer(),
+                      for (int oi = 0; oi < 2 && oi < sample.options.length; oi++) ...[
+                        if (oi > 0) const SizedBox(height: 3),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: oi == sample.correctIndex
+                                ? accent
+                                : const Color(0xFFF3F5F9),
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: oi == sample.correctIndex
+                                  ? accent
+                                  : const Color(0xFFE2E8F0),
+                              width: 0.7,
+                            ),
+                          ),
+                          child: Text(
+                            '${oi + 1}. ${sample.options[oi]}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 6.1,
+                              fontWeight: FontWeight.w700,
+                              color: oi == sample.correctIndex
+                                  ? Colors.white
+                                  : const Color(0xFF334155),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 4),
+                      const Text(
+                        '19문항 · 응원가 3곡 포함',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 5.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Transform.rotate(
+                      angle: 0.21,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF1F2),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFE11D48),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: const Text(
+                          'NEW\nOPEN',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 5,
+                            height: 1.05,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFFE11D48),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

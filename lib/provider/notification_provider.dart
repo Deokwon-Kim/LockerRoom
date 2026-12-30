@@ -890,6 +890,7 @@ class NotificationProvider extends ChangeNotifier {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(name: '피드_상세'),
                 builder: (context) => FeedDetailPage(post: post),
               ),
             );
@@ -924,6 +925,7 @@ class NotificationProvider extends ChangeNotifier {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '피드_상세'),
                   builder: (context) => FeedDetailPage(post: post),
                 ),
               );

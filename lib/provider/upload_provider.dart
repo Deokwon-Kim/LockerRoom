@@ -515,10 +515,16 @@ class UploadProvider extends ChangeNotifier {
 
         final uploadedImages = await Future.wait(
           imageFiles.map((file) async {
+            final lowerPath = file.path.toLowerCase();
+            final contentType = lowerPath.endsWith('.png')
+                ? 'image/png'
+                : lowerPath.endsWith('.webp')
+                ? 'image/webp'
+                : 'image/jpeg';
             final url = await _uploadFileWithRetry(
               file,
               'images',
-              contentType: 'image/jpeg',
+              contentType: contentType,
             );
             completedSteps++;
             _uploadProgress = ((completedSteps / totalSteps) * 90)
@@ -540,7 +546,7 @@ class UploadProvider extends ChangeNotifier {
           videoUrl = await payload.videoPreprocessFuture;
         }
         if (videoUrl == null) {
-          _uploadStatusText = '동영상 화질 최적화 중...';
+          _uploadStatusText = '동영상 업로드 중...';
           notifyListeners();
           final compressedVideo = await _compressBeforeUpload(payload.video!);
           _uploadStatusText = '동영상 업로드 중...';

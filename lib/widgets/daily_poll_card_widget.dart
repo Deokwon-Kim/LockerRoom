@@ -271,7 +271,7 @@ class _DailyPollCardWidgetState extends State<DailyPollCardWidget> {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  totalVotes == 0 ? '첫 투표 참여하기' : '$totalVotes명 참여',
+                  totalVotes < 10 ? '방금 열린 투표 · 먼저 한 표!' : '$totalVotes명 참여',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,

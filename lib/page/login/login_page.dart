@@ -99,7 +99,7 @@ class _LoginPageState extends State<LoginPage>
       debugPrint('로그인 성공: ${userCredential.user}');
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const AuthWrapper()),
+          MaterialPageRoute(settings: const RouteSettings(name: '인증_래퍼'), builder: (context) => const AuthWrapper()),
           (route) => false,
         );
       }
@@ -206,10 +206,11 @@ class _LoginPageState extends State<LoginPage>
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        '가입하신 이메일과 비밀번호를 입력해주세요',
+                        '야구팬들의 놀이터, ilu',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: GRAYSCALE_LABEL_600,
                           letterSpacing: -0.2,
                         ),

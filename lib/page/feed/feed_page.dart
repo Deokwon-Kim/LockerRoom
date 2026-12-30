@@ -177,7 +177,7 @@ class _FeedPageState extends State<FeedPage> {
               onTap: () async {
                 await Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => FeedSearchPage()),
+                  MaterialPageRoute(settings: const RouteSettings(name: '피드_검색'), builder: (context) => FeedSearchPage()),
                 );
                 if (!mounted) return;
                 context.read<FeedProvider>().setQuery('');
@@ -394,6 +394,7 @@ class _FeedPageState extends State<FeedPage> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
+                                        settings: const RouteSettings(name: '직관기록_야구네컷'),
                                         builder: (_) =>
                                             BaseballFourCutStudioPage(
                                               initialTeam: selectedTeam,
@@ -526,6 +527,7 @@ class _PostWidgetState extends State<PostWidget> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '피드_상세'),
             builder: (context) => FeedDetailPage(post: widget.post),
           ),
         );
@@ -562,6 +564,7 @@ class _PostWidgetState extends State<PostWidget> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '피드_내글'),
                             builder: (context) => FeedMypage(
                               post: widget.post,
                               targetUserId: widget.post.userId,
@@ -581,7 +584,6 @@ class _PostWidgetState extends State<PostWidget> {
                                   height: 38,
                                   fit: BoxFit.cover,
                                   memCacheWidth: 120,
-                                  memCacheHeight: 120,
                                   fadeInDuration: Duration.zero,
                                   fadeOutDuration: Duration.zero,
                                   useOldImageOnUrlChange: true,
@@ -713,6 +715,7 @@ class _PostWidgetState extends State<PostWidget> {
               IluSharedPollText(
                 rawText: widget.post.text,
                 postId: widget.post.id,
+                stripHashtags: widget.post.hashtags,
               ),
             ],
 
@@ -726,6 +729,7 @@ class _PostWidgetState extends State<PostWidget> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '피드_검색'),
                       builder: (_) => FeedSearchPage(initialQuery: '#$tag'),
                     ),
                   );
@@ -775,6 +779,7 @@ class _PostWidgetState extends State<PostWidget> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '모임_상세'),
                           builder: (context) =>
                               MeetupDetailPage(meetup: meetup),
                         ),
@@ -978,6 +983,7 @@ class _PostWidgetState extends State<PostWidget> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '피드_상세'),
                             builder: (context) =>
                                 FeedDetailPage(post: widget.post),
                           ),
@@ -1134,6 +1140,7 @@ class _PostWidgetState extends State<PostWidget> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '피드_수정'),
                         builder: (context) => FeedEditPage(post: post),
                       ),
                     );

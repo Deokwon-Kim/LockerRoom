@@ -14,6 +14,7 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
+import 'package:lockerroom/widgets/ilu_shared_poll_text.dart';
 import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
@@ -136,7 +137,7 @@ class MyPostWidget extends StatelessWidget {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => FeedDetailPage(post: post)),
+          MaterialPageRoute(settings: const RouteSettings(name: '피드_상세'), builder: (context) => FeedDetailPage(post: post)),
         );
       },
       child: Container(
@@ -241,15 +242,12 @@ class MyPostWidget extends StatelessWidget {
                   ),
                 ],
               ),
-              if (post.text.isNotEmpty) ...[
+              if (post.text.trim().isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text(
-                  post.text,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.45,
-                    color: context.textPrimary,
-                  ),
+                IluSharedPollText(
+                  rawText: post.text,
+                  postId: post.id,
+                  stripHashtags: post.hashtags,
                 ),
               ],
               if (post.hashtags.isNotEmpty) ...[
@@ -263,6 +261,7 @@ class MyPostWidget extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '피드_검색'),
                         builder: (_) => FeedSearchPage(initialQuery: '#$tag'),
                       ),
                     );
@@ -505,6 +504,7 @@ class MyPostWidget extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '피드_수정'),
                       builder: (context) => FeedEditPage(post: post),
                     ),
                   );

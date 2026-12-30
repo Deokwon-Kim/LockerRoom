@@ -45,7 +45,7 @@ class _TeamSelectPageState extends State<TeamSelectPage> {
       } else {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const BottomTabBar()),
+          MaterialPageRoute(settings: const RouteSettings(name: '홈_메인'), builder: (context) => const BottomTabBar()),
         );
       }
     } catch (e) {

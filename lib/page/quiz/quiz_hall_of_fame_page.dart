@@ -83,31 +83,25 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
       ),
       body: Consumer<QuizRankingProvider>(
         builder: (context, qrp, child) {
-          final currentSeason = QuizSeasonUtils.getCurrentSeasonId();
+          final currentSeason =
+              QuizSeasonUtils.getCurrentSeasonId().replaceAll('-', '_');
+          String normSeason(String id) => id.replaceAll('-', '_');
+          bool isCompletedSeason(String id) {
+            final n = normSeason(id);
+            if (n == 'legacy') return true;
+            if (n == '2026_03' || n == '2026_04') return false;
+            return n.compareTo(currentSeason) < 0;
+          }
 
           final regularSeasons =
               qrp.hallOfFameBySeasons.entries
-                  .where(
-                    (e) =>
-                        _isRestricted(e.key) &&
-                        e.key != '2026_03' &&
-                        e.key != '2026_04' &&
-                        e.key != '2026-04' &&
-                        e.key != currentSeason,
-                  )
+                  .where((e) => _isRestricted(e.key) && isCompletedSeason(e.key))
                   .toList()
                 ..sort((a, b) => b.key.compareTo(a.key));
 
           final preSeasons =
               qrp.hallOfFameBySeasons.entries
-                  .where(
-                    (e) =>
-                        !_isRestricted(e.key) &&
-                        e.key != '2026_03' &&
-                        e.key != '2026_04' &&
-                        e.key != '2026-04' &&
-                        e.key != currentSeason,
-                  )
+                  .where((e) => !_isRestricted(e.key) && isCompletedSeason(e.key))
                   .toList()
                 ..sort((a, b) => b.key.compareTo(a.key));
 
@@ -192,11 +186,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF151B2E), Color(0xFF0A0D16)],
-        ),
+        color: const Color(0xFF151B2E),
         border: Border.all(color: _goldMid.withValues(alpha: 0.42)),
         boxShadow: [
           BoxShadow(
@@ -252,7 +242,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                     ),
                     SizedBox(height: 2),
                     Text(
-                      '시즌별 최강 타격왕 영구 헌액관',
+                      '시즌별 최강 퀴즈왕 영구 헌액관',
                       style: TextStyle(color: Colors.white60, fontSize: 11),
                     ),
                   ],
@@ -269,7 +259,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
               border: Border.all(color: _gold.withValues(alpha: 0.45)),
             ),
             child: Text(
-              '👑 타격왕 $kingCount회 · 🏅 TOP 3 $top3Count회',
+              '👑 1위 $kingCount회 · 🏅 TOP 3 $top3Count회',
               style: const TextStyle(
                 color: _goldLight,
                 fontSize: 11.5,
@@ -311,7 +301,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                   fontSize: 12.5,
                 ),
                 indicator: BoxDecoration(
-                  gradient: const LinearGradient(colors: [_gold, _goldMid]),
+                  color: _goldMid,
                   borderRadius: BorderRadius.circular(9),
                 ),
                 indicatorSize: TabBarIndicatorSize.tab,
@@ -535,11 +525,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1A1C2E), Color(0xFF0E111B)],
-        ),
+        color: const Color(0xFF1A1C2E),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: _gold.withValues(alpha: isMe ? 0.78 : 0.52),
@@ -595,7 +581,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 BattingKingTitlePill(
-                                  label: '$kingCode 타격왕',
+                                  label: '$kingCode 1위',
                                   fontSize: 9.5,
                                 ),
                                 if (isMe) _buildMyBadge(),
@@ -829,7 +815,7 @@ class _QuizHallOfFamePageState extends State<QuizHallOfFamePage>
       width: 30,
       height: 30,
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: gradientColors),
+        color: gradientColors.first,
         borderRadius: BorderRadius.circular(9),
       ),
       alignment: Alignment.center,

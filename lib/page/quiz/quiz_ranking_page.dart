@@ -8,11 +8,19 @@ import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/utils/quiz_season_utils.dart';
 import 'package:lockerroom/utils/quiz_tier_utils.dart';
 import 'package:lockerroom/page/quiz/quiz_hall_of_fame_page.dart';
+import 'package:lockerroom/page/quiz/widgets/mock_exam_ranking_tab.dart';
 import 'package:lockerroom/widgets/team_champion_badges.dart';
 import 'package:provider/provider.dart';
 
 class QuizRankingPage extends StatefulWidget {
-  const QuizRankingPage({super.key});
+  final int initialTabIndex;
+  final String? initialMockExamTeam;
+
+  const QuizRankingPage({
+    super.key,
+    this.initialTabIndex = 0,
+    this.initialMockExamTeam,
+  });
 
   @override
   State<QuizRankingPage> createState() => _QuizRankingPageState();
@@ -220,7 +228,8 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
     final teamProvider = context.read<TeamProvider>();
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
+      initialIndex: widget.initialTabIndex.clamp(0, 2),
       child: Scaffold(
         backgroundColor: isDarkMode
             ? const Color(0xFF090D16)
@@ -314,6 +323,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '퀴즈_명예의전당'),
                     builder: (context) => const QuizHallOfFamePage(),
                   ),
                 ).then((_) {
@@ -326,11 +336,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                 height: 36,
                 width: 36,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.amber.shade300, Colors.amber.shade600],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: Colors.amber.shade500,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
@@ -411,6 +417,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                 tabs: const [
                   Tab(text: '개인 순위'),
                   Tab(text: '구단 대항전'),
+                  Tab(text: '모의고사'),
                 ],
               ),
             ),
@@ -466,6 +473,9 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
                     children: [
                       _buildUserRankingView(qrp, currentUserId),
                       _buildTeamRankingView(qrp),
+                      MockExamRankingTab(
+                        initialTeamName: widget.initialMockExamTeam,
+                      ),
                     ],
                   );
                 },
@@ -550,7 +560,6 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
         context.read<TeamProvider>().selectedTeam?.color ??
         const Color(0xFF0D0C28);
     final c1 = Color.lerp(teamColor, const Color(0xFF0B1020), 0.78)!;
-    final c2 = Color.lerp(teamColor, const Color(0xFF141B2D), 0.62)!;
 
     Widget buildSlot(
       BattingKingEntry entry,
@@ -600,11 +609,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [c1, c2],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: c1,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -1226,7 +1231,6 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
         context.read<TeamProvider>().selectedTeam?.color ??
         const Color(0xFF0D0C28);
     final c1 = Color.lerp(teamColor, const Color(0xFF0B1020), 0.78)!;
-    final c2 = Color.lerp(teamColor, const Color(0xFF141B2D), 0.62)!;
 
     Widget buildTeamSlot(
       RankingTeamModel team,
@@ -1260,11 +1264,7 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [c1, c2],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: c1,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(

@@ -471,6 +471,7 @@ class TicketScanProvider extends ChangeNotifier {
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '직관기록_등록'),
         builder: (_) => IntutionRecordUploadPage(initialScanData: scannedData),
       ),
       (route) => removedCount++ >= 2 || route.isFirst,

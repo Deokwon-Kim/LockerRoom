@@ -13,12 +13,14 @@ class IluSharedPollText extends StatefulWidget {
   final String rawText;
   final String? postId;
   final TextStyle? textStyle;
+  final List<String> stripHashtags;
 
   const IluSharedPollText({
     super.key,
     required this.rawText,
     this.postId,
     this.textStyle,
+    this.stripHashtags = const [],
   });
 
   @override
@@ -90,9 +92,45 @@ class _IluSharedPollTextState extends State<IluSharedPollText> {
     }
   }
 
+  String _stripTrailingDuplicateHashtags(
+    String text,
+    List<String> hashtags,
+  ) {
+    if (hashtags.isEmpty || text.trim().isEmpty) return text;
+    final tagSet = hashtags
+        .map((t) => t.trim().replaceFirst(RegExp(r'^#+'), '').toLowerCase())
+        .where((t) => t.isNotEmpty)
+        .toSet();
+    if (tagSet.isEmpty) return text;
+
+    final lines = text.split('\n');
+    while (lines.isNotEmpty) {
+      final last = lines.last.trim();
+      if (last.isEmpty) {
+        lines.removeLast();
+        continue;
+      }
+      final tokens = last.split(RegExp(r'\s+'));
+      final isOnlyDuplicateHashtags = tokens.every((tok) {
+        if (!tok.startsWith('#') || tok.length < 2) return false;
+        final normalized = tok.replaceFirst(RegExp(r'^#+'), '').toLowerCase();
+        return tagSet.contains(normalized);
+      });
+      if (isOnlyDuplicateHashtags) {
+        lines.removeLast();
+      } else {
+        break;
+      }
+    }
+    return lines.join('\n').trimRight();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final rawText = widget.rawText;
+    final rawText = _stripTrailingDuplicateHashtags(
+      widget.rawText,
+      widget.stripHashtags,
+    );
     final defaultStyle =
         widget.textStyle ??
         TextStyle(fontSize: 14, height: 1.48, color: context.textPrimary);
@@ -102,7 +140,9 @@ class _IluSharedPollTextState extends State<IluSharedPollText> {
     final markerIdx = dailyIdx != -1 ? dailyIdx : customIdx;
 
     if (markerIdx == -1) {
-      return Text(rawText, style: defaultStyle);
+      return rawText.isEmpty
+          ? const SizedBox.shrink()
+          : Text(rawText, style: defaultStyle);
     }
 
     final isDaily = dailyIdx != -1;

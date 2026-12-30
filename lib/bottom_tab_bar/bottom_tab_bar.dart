@@ -10,10 +10,13 @@ import 'package:lockerroom/page/home/home_page.dart';
 import 'package:lockerroom/page/meetup/meetup_page.dart';
 import 'package:lockerroom/page/myPage/mypage.dart';
 import 'package:lockerroom/page/feed/feed_upload_page.dart';
+import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/tab_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
+import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/model/team_model.dart';
 import 'package:lockerroom/utils/version_check.dart';
+import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/svg_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -66,6 +69,10 @@ class _BottomTabBarState extends State<BottomTabBar> {
         screenName: _screenNames[_selectedIndex],
         screenClass: 'BottomTabBar',
       );
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        context.read<ProfileProvider>().subscribeMyProfileImage(uid);
+      }
       VersionCheck.checkVersion(context);
     });
   }
@@ -145,7 +152,10 @@ class _BottomTabBarState extends State<BottomTabBar> {
           // 기존 홈으로 되돌리려면 HomePage(...) 로 교체
           teamModel:
               teamProvider.selectedTeam ?? teamProvider.getTeam('team')[0],
-          onTabTab: (i) => setState(() => _selectedIndex = i),
+          onTabTab: (i) {
+            _tabProvider.setSelectedIndex(i);
+            setState(() => _selectedIndex = i);
+          },
           selectedTeam:
               teamProvider.selectedTeam ?? teamProvider.getTeam('team')[0],
         ),
@@ -156,6 +166,7 @@ class _BottomTabBarState extends State<BottomTabBar> {
           // UI 상태 충돌을 방지하기 위해 지연 실행
           Future.delayed(Duration(milliseconds: 100), () {
             if (mounted) {
+              _tabProvider.setSelectedIndex(1);
               setState(() {
                 _selectedIndex = 1; // 업로드 후 Feed 탭으로 이동
               });
@@ -351,10 +362,10 @@ class _BottomTabBarState extends State<BottomTabBar> {
                                       activeColor: activeIconColor,
                                       inactiveColor: inactiveIconColor,
                                     ),
-                                    _buildThreadsSvgItem(
+                                    _buildProfileTabItem(
                                       index: 4,
-                                      unselectedSvgPath: AppIcons.person,
-                                      selectedSvgPath: AppIcons.personFill,
+                                      teamColor: teamColor,
+                                      isDark: isDark,
                                       activeColor: activeIconColor,
                                       inactiveColor: inactiveIconColor,
                                     ),
@@ -372,6 +383,64 @@ class _BottomTabBarState extends State<BottomTabBar> {
             ),
           ),
         ),
+    );
+  }
+
+  Widget _buildProfileTabItem({
+    required int index,
+    required Color teamColor,
+    required bool isDark,
+    required Color activeColor,
+    required Color inactiveColor,
+  }) {
+    final isSelected = _selectedIndex == index;
+    final profileUrl = context.watch<ProfileProvider>().myProfileImage;
+    final hasPhoto = profileUrl != null && profileUrl.trim().isNotEmpty;
+    final userProvider = context.watch<UserProvider>();
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final displayName =
+        userProvider.nickname ?? currentUser?.displayName ?? '';
+    final fallbackAvatar = IluInitialAvatar(
+      name: displayName,
+      size: 24,
+      userId: currentUser?.uid,
+      teamColor: context.read<TeamProvider>().selectedTeam?.color,
+    );
+    final ringColor = isSelected
+        ? (isDark ? WHITE : teamColor)
+        : (isDark ? WHITE.withValues(alpha: 0.45) : const Color(0xFFCBD5E1));
+
+    return Expanded(
+      child: _PressScale(
+        pressedScale: 0.86,
+        onTap: () => _onItemTapped(index),
+        child: Center(
+          child: _TabPopBounce(
+            active: isSelected,
+            child: Container(
+              width: 27,
+              height: 27,
+              padding: EdgeInsets.all(isSelected ? 1.8 : 0.8),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: ringColor,
+                  width: isSelected ? 2.0 : 1.4,
+                ),
+              ),
+              child: ClipOval(
+                child: hasPhoto
+                    ? Image.network(
+                        profileUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => fallbackAvatar,
+                      )
+                    : fallbackAvatar,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

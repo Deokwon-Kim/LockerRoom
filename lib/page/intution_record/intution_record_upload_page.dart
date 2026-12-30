@@ -456,6 +456,7 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                 Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
+                                    settings: const RouteSettings(name: '좌석시야_등록'),
                                     builder: (_) => SeatViewUploadPage(
                                       initialStadium: capturedStadium,
                                     ),
@@ -470,6 +471,7 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                               Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '직관기록_목록'),
                                   builder: (_) =>
                                       const IntutionRecordListPage(),
                                 ),

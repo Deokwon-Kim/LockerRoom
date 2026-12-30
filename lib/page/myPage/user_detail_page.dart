@@ -668,6 +668,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
                                             Navigator.push(
                                               context,
                                               MaterialPageRoute(
+                                                settings: const RouteSettings(name: '팔로우_목록'),
                                                 builder: (context) =>
                                                     FollowListPage(
                                                       userId: widget.userId,
@@ -702,6 +703,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
                                             Navigator.push(
                                               context,
                                               MaterialPageRoute(
+                                                settings: const RouteSettings(name: '팔로우_목록'),
                                                 builder: (context) =>
                                                     FollowListPage(
                                                       userId: widget.userId,

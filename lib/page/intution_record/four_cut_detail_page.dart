@@ -177,6 +177,7 @@ class _FourCutDetailPageState extends State<FourCutDetailPage> {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '직관기록_야구네컷'),
         builder: (_) => BaseballFourCutStudioPage(
           editingFourCutId: item.id,
           initialTeam: item.teamName.isNotEmpty

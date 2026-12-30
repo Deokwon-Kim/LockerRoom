@@ -26,6 +26,8 @@ import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
+import 'package:lockerroom/widgets/feed_share_sheet.dart';
+import 'package:lockerroom/widgets/ilu_shared_poll_text.dart';
 import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
@@ -531,6 +533,7 @@ class _FeedMypageState extends State<FeedMypage> {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
+                                            settings: const RouteSettings(name: '팔로우_목록'),
                                             builder: (context) =>
                                                 FollowListPage(
                                                   userId: widget.targetUserId,
@@ -565,6 +568,7 @@ class _FeedMypageState extends State<FeedMypage> {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
+                                            settings: const RouteSettings(name: '팔로우_목록'),
                                             builder: (context) =>
                                                 FollowListPage(
                                                   userId: widget.targetUserId,
@@ -981,6 +985,7 @@ class UserPostsTab extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '피드_상세'),
                     builder: (context) => FeedDetailPage(post: p),
                   ),
                 );
@@ -1095,15 +1100,12 @@ class UserPostsTab extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (p.text.isNotEmpty) ...[
+                      if (p.text.trim().isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        Text(
-                          p.text,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 1.45,
-                            color: context.textPrimary,
-                          ),
+                        IluSharedPollText(
+                          rawText: p.text,
+                          postId: p.id,
+                          stripHashtags: p.hashtags,
                         ),
                       ],
                       if (p.hashtags.isNotEmpty) ...[
@@ -1120,6 +1122,7 @@ class UserPostsTab extends StatelessWidget {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(name: '피드_검색'),
                                 builder: (_) =>
                                     FeedSearchPage(initialQuery: '#$tag'),
                               ),
@@ -1265,39 +1268,148 @@ class UserPostsTab extends StatelessWidget {
                                 final comments = commentProvider.getComments(
                                   p.id,
                                 );
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 11,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: context.surfaceAltColor,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        CupertinoIcons.chat_bubble,
-                                        size: 15,
-                                        color: context.textSecondary,
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(20),
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        settings: const RouteSettings(
+                                          name: '피드_상세',
+                                        ),
+                                        builder: (_) =>
+                                            FeedDetailPage(post: p),
                                       ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        '${comments.length}',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: context.surfaceAltColor,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          CupertinoIcons.chat_bubble,
+                                          size: 15,
                                           color: context.textSecondary,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          '${comments.length}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: context.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 );
                               },
                             ),
+                            const SizedBox(width: 8),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () {
+                                final accent =
+                                    context
+                                        .read<TeamProvider>()
+                                        .selectedTeam
+                                        ?.color ??
+                                    BUTTON;
+                                showFeedShareSheet(
+                                  context,
+                                  p,
+                                  accentColor: accent,
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: context.surfaceAltColor,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Icon(
+                                  Icons.ios_share_rounded,
+                                  size: 15,
+                                  color: context.textSecondary,
+                                ),
+                              ),
+                            ),
                             const Spacer(),
-                            if (p.mediaUrls.isNotEmpty)
+                            Builder(
+                              builder: (context) {
+                                final isSaved = feedProvider.isSaved(p.id);
+                                final accent =
+                                    context
+                                        .read<TeamProvider>()
+                                        .selectedTeam
+                                        ?.color ??
+                                    BUTTON;
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(20),
+                                  onTap: () async {
+                                    if (currentUserId == null) {
+                                      LiquidGlassToast.show(
+                                        context,
+                                        '로그인 후 게시물을 저장할 수 있습니다.',
+                                      );
+                                      return;
+                                    }
+                                    try {
+                                      final nowSaved = await feedProvider
+                                          .toggleSavePost(
+                                            postId: p.id,
+                                            userId: currentUserId,
+                                          );
+                                      if (!context.mounted) return;
+                                      LiquidGlassToast.show(
+                                        context,
+                                        nowSaved
+                                            ? '저장함에 게시물을 담았어요!'
+                                            : '저장에서 해제되었습니다.',
+                                        duration: const Duration(
+                                          milliseconds: 1400,
+                                        ),
+                                      );
+                                    } catch (e) {
+                                      if (!context.mounted) return;
+                                      LiquidGlassToast.show(
+                                        context,
+                                        '저장 처리 실패: $e',
+                                      );
+                                    }
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 4,
+                                    ),
+                                    child: Icon(
+                                      isSaved
+                                          ? Icons.bookmark_rounded
+                                          : Icons.bookmark_border_rounded,
+                                      size: 20,
+                                      color: isSaved
+                                          ? context.readableColor(accent)
+                                          : context.textSecondary,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            if (p.mediaUrls.isNotEmpty) ...[
+                              const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -1327,6 +1439,7 @@ class UserPostsTab extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                            ],
                           ],
                         ),
                       ),
@@ -1382,6 +1495,7 @@ class UserPostsTab extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '피드_수정'),
                         builder: (context) => FeedEditPage(post: post),
                       ),
                     );
@@ -1928,6 +2042,7 @@ class UserMarketPostsTab extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '중고거래_상세'),
                     builder: (context) => AfterMarketDetailPage(
                       marketPost: marketPost,
                       postId: marketPost.postId,
@@ -2545,6 +2660,7 @@ class _UserAttendancesTab extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '직관기록_상세'),
                     builder: (_) => IntutionRecordDetailPage(
                       gameId: item.gameId,
                       ownerUserId: targetUserId,

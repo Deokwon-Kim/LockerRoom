@@ -79,6 +79,7 @@ class _BaseballMemoBookDetailPageState
     final result = await Navigator.push<BaseballMemoStudioResult>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '야구메모_스튜디오'),
         builder: (_) => BaseballMemoStudioPage(
           initialMemoData: seedData,
           returnResultOnSave: true,
@@ -120,6 +121,7 @@ class _BaseballMemoBookDetailPageState
     final result = await Navigator.push<BaseballMemoStudioResult>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '야구메모_스튜디오'),
         builder: (_) => BaseballMemoStudioPage(
           initialMemoData: page.memoData,
           initialLayers: page.dakkuLayers,
@@ -190,6 +192,7 @@ class _BaseballMemoBookDetailPageState
     final updated = await Navigator.push<BaseballMemoBook>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '야구메모북_생성'),
         fullscreenDialog: true,
         builder: (_) => BaseballMemoBookCreatePage(initialBook: _book),
       ),

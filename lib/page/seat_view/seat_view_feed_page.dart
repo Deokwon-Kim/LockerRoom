@@ -102,6 +102,7 @@ class _SeatViewFeedPageState extends State<SeatViewFeedPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '좌석시야_등록'),
                         builder: (_) => SeatViewUploadPage(
                           initialStadium: _selectedStadium == '전체 구장'
                               ? null
@@ -403,6 +404,7 @@ class _SeatViewFeedPageState extends State<SeatViewFeedPage> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '좌석시야_등록'),
                                   builder: (_) => SeatViewUploadPage(
                                     initialStadium: _selectedStadium == '전체 구장'
                                         ? null
@@ -477,6 +479,7 @@ class _SeatViewFeedPageState extends State<SeatViewFeedPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '좌석시야_등록'),
                   builder: (_) => SeatViewUploadPage(
                     initialStadium: _selectedStadium == '전체 구장'
                         ? null
@@ -660,6 +663,7 @@ class _SeatViewPostCardState extends State<_SeatViewPostCard> {
                         await Navigator.push(
                           context,
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '좌석시야_등록'),
                             builder: (_) =>
                                 SeatViewUploadPage(editingPost: post),
                           ),
@@ -744,6 +748,7 @@ class _SeatViewPostCardState extends State<_SeatViewPostCard> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '좌석시야_상세'),
                     builder: (_) =>
                         SeatViewDetailPage(post: post, initialImageIndex: i),
                   ),

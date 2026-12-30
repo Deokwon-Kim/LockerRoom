@@ -1333,12 +1333,21 @@ class QuizRankingProvider extends ChangeNotifier {
     try {
       const List<String> excludedUserIds = [];
 
-      final snapshot = await _firestore
-          .collectionGroup(FirestoreConstants.quizResultsSub)
-          .orderBy('score', descending: true)
-          .orderBy('completedAt', descending: true)
-          .limit(10000)
-          .get();
+      QuerySnapshot<Map<String, dynamic>> snapshot;
+      try {
+        snapshot = await _firestore
+            .collectionGroup(FirestoreConstants.quizResultsSub)
+            .orderBy('score', descending: true)
+            .orderBy('completedAt', descending: true)
+            .limit(10000)
+            .get();
+      } catch (indexErr) {
+        debugPrint('명예의 전당 정렬 쿼리 실패, 기본 조회로 폴백: $indexErr');
+        snapshot = await _firestore
+            .collectionGroup(FirestoreConstants.quizResultsSub)
+            .limit(10000)
+            .get();
+      }
 
       // Step 1: 시즌별 유저 점수 집계
       // Map<seasonId, Map<userId, {totalScore, completedAt, userNickName, teamName}>>
@@ -1346,27 +1355,49 @@ class QuizRankingProvider extends ChangeNotifier {
 
       for (final doc in snapshot.docs) {
         final data = doc.data();
-        final userId = data['userId'] as String;
+        final rawUserId = data['userId'];
+        if (rawUserId is! String || rawUserId.isEmpty) continue;
+        final userId = rawUserId;
         if (excludedUserIds.contains(userId)) continue;
 
-        final score = data['score'] as int? ?? 0;
+        final rawCompletedAt = data['completedAt'];
+        final Timestamp completedAt;
+        if (rawCompletedAt is Timestamp) {
+          completedAt = rawCompletedAt;
+        } else if (rawCompletedAt is String) {
+          final parsed = DateTime.tryParse(rawCompletedAt);
+          if (parsed == null) continue;
+          completedAt = Timestamp.fromDate(parsed);
+        } else if (rawCompletedAt is int) {
+          completedAt = Timestamp.fromMillisecondsSinceEpoch(rawCompletedAt);
+        } else {
+          completedAt = Timestamp.fromMillisecondsSinceEpoch(0);
+        }
+
+        final score = (data['score'] as num?)?.toInt() ?? 0;
         final boxMap = data['boxScore'] as Map<String, dynamic>?;
         final is3Out = data['isThreeOutMode'] == true;
         final atBats = is3Out
-            ? (boxMap?['atBats'] as int? ?? data['atBats'] as int? ?? 0)
-            : (data['atBats'] as int? ??
-                  boxMap?['atBats'] as int? ??
-                  data['totalQuestions'] as int? ??
+            ? ((boxMap?['atBats'] as num?)?.toInt() ??
+                  (data['atBats'] as num?)?.toInt() ??
+                  0)
+            : ((data['atBats'] as num?)?.toInt() ??
+                  (boxMap?['atBats'] as num?)?.toInt() ??
+                  (data['totalQuestions'] as num?)?.toInt() ??
                   0);
         final hits = is3Out
-            ? (boxMap?['hits'] as int? ?? data['hits'] as int? ?? 0)
-            : (data['hits'] as int? ??
-                  boxMap?['hits'] as int? ??
-                  data['correctCount'] as int? ??
+            ? ((boxMap?['hits'] as num?)?.toInt() ??
+                  (data['hits'] as num?)?.toInt() ??
+                  0)
+            : ((data['hits'] as num?)?.toInt() ??
+                  (boxMap?['hits'] as num?)?.toInt() ??
+                  (data['correctCount'] as num?)?.toInt() ??
                   0);
-        final completedAt = data['completedAt'] as Timestamp;
-        final seasonId = data['seasonId'] as String? ?? 'legacy';
-        String userNickName = data['userNickName'] as String? ?? '';
+        final rawSeasonId = (data['seasonId'] as String?) ?? 'legacy';
+        final seasonId = rawSeasonId == 'legacy'
+            ? 'legacy'
+            : rawSeasonId.replaceAll('-', '_');
+        String userNickName = (data['userNickName'] as String?) ?? '';
         if (userNickName.isEmpty) userNickName = '익명';
         final teamName = data['teamName'] as String?;
 
@@ -1402,8 +1433,8 @@ class QuizRankingProvider extends ChangeNotifier {
       for (final seasonEntry in seasonData.entries) {
         final seasonId = seasonEntry.key;
         final userScores = seasonEntry.value;
-        final bool isBattingSeason =
-            seasonId != 'legacy' && seasonId.compareTo('2026_12') >= 0;
+        // 포인트제 통일: 모든 명예의 전당 시즌을 점수 내림차순으로 집계
+        const bool isBattingSeason = false;
 
         // 2026_12 시즌부터는 규정타석(30타수+) 우선 + 타율 내림차순, 이전 시즌은 점수 내림차순
         final sorted = userScores.entries.toList()

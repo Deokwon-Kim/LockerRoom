@@ -38,7 +38,7 @@ class _AfterMarketState extends State<AfterMarket> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const LoginPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '이메일_로그인'), builder: (context) => const LoginPage()),
         );
       });
     } else {
@@ -213,6 +213,7 @@ class _AfterMarketState extends State<AfterMarket> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '중고거래_등록'),
                             builder: (context) => AfterMarketUploadPage(),
                           ),
                         );
@@ -286,6 +287,7 @@ class _MarketPostsWidgetState extends State<MarketPostWidget> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '중고거래_상세'),
             builder: (context) => AfterMarketDetailPage(
               marketPost: widget.marketPost,
               postId: widget.marketPost.postId,
@@ -425,6 +427,7 @@ class _MarketPostsWidgetState extends State<MarketPostWidget> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '중고거래_수정'),
                         builder: (context) =>
                             AfterMarketEditPage(marketPost: widget.marketPost),
                       ),

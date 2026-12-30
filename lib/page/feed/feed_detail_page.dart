@@ -257,6 +257,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
+                                      settings: const RouteSettings(name: '피드_내글'),
                                       builder: (context) => FeedMypage(
                                         post: _currentPost,
                                         targetUserId: _currentPost.userId,
@@ -278,7 +279,6 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                                                 height: 38,
                                                 fit: BoxFit.cover,
                                                 memCacheWidth: 120,
-                                                memCacheHeight: 120,
                                                 fadeInDuration: Duration.zero,
                                                 fadeOutDuration: Duration.zero,
                                                 useOldImageOnUrlChange: true,
@@ -425,6 +425,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                     IluSharedPollText(
                       rawText: _currentPost.text,
                       postId: _currentPost.id,
+                      stripHashtags: _currentPost.hashtags,
                     ),
                     if (_currentPost.hashtags.isNotEmpty) ...[
                       const SizedBox(height: 10),
@@ -437,6 +438,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: const RouteSettings(name: '피드_검색'),
                               builder: (_) =>
                                   FeedSearchPage(initialQuery: '#$tag'),
                             ),
@@ -1229,7 +1231,6 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                     height: size,
                     fit: BoxFit.cover,
                     memCacheWidth: (size * 3).round(),
-                    memCacheHeight: (size * 3).round(),
                     fadeInDuration: Duration.zero,
                     fadeOutDuration: Duration.zero,
                     useOldImageOnUrlChange: true,
@@ -1782,6 +1783,7 @@ class _FeedDetailPageState extends State<FeedDetailPage> {
                     await Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '피드_수정'),
                         builder: (context) => FeedEditPage(post: post),
                       ),
                     );

@@ -90,6 +90,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
     final updated = await Navigator.push<BaseballMemoBook>(
       context,
       PageRouteBuilder(
+        settings: const RouteSettings(name: '야구메모북_상세'),
         pageBuilder: (_, _, _) => BaseballMemoBookDetailPage(book: book),
         transitionsBuilder: (_, anim, _, child) =>
             FadeTransition(opacity: anim, child: child),
@@ -111,6 +112,7 @@ class _BaseballMemoBookListPageState extends State<BaseballMemoBookListPage>
     final created = await Navigator.push<BaseballMemoBook>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '야구메모북_생성'),
         fullscreenDialog: true,
         builder: (_) => const BaseballMemoBookCreatePage(),
       ),

@@ -9,6 +9,7 @@ import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/meetup_model.dart';
 import 'package:lockerroom/model/post_model.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
+import 'package:lockerroom/page/feed/widgets/upload_media_preview_page.dart';
 import 'package:lockerroom/provider/meetup_provider.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
@@ -171,7 +172,18 @@ class _UploadPageState extends State<FeedUploadPage> {
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context); // 로딩 다이얼로그 닫기
-        LiquidGlassToast.show(context, e.toString().replaceAll('Exception:', ''), type: LiquidGlassToastType.error, duration: const Duration(seconds: 4));
+        final msg = e is VideoDurationExceededException
+            ? e.toString()
+            : (e.toString().contains('CloudPhotoLibraryErrorDomain') ||
+                    e.toString().contains('1006'))
+                ? _friendlyMediaPickError(e)
+                : e.toString().replaceAll('Exception:', '').trim();
+        LiquidGlassToast.show(
+          context,
+          msg,
+          type: LiquidGlassToastType.error,
+          duration: const Duration(seconds: 4),
+        );
       }
     }
   }
@@ -977,6 +989,7 @@ class _UploadPageState extends State<FeedUploadPage> {
                                         uploadProvider.images[index],
                                         isVideo: false,
                                         provider: uploadProvider,
+                                        previewIndex: index,
                                       ),
                                     );
                                   } else if (index <
@@ -993,6 +1006,7 @@ class _UploadPageState extends State<FeedUploadPage> {
                                         provider: uploadProvider,
                                         thumbnail:
                                             uploadProvider.videoThumbnail,
+                                        previewIndex: index,
                                       ),
                                     );
                                   } else {
@@ -1004,6 +1018,7 @@ class _UploadPageState extends State<FeedUploadPage> {
                                         isVideo: false,
                                         provider: uploadProvider,
                                         isCamera: true,
+                                        previewIndex: index,
                                       ),
                                     );
                                   }
@@ -1034,31 +1049,25 @@ class _UploadPageState extends State<FeedUploadPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              uploadProvider
-                                                      .isPreProcessingVideo
-                                                  ? Icons.bolt_rounded
-                                                  : Icons.check_circle_rounded,
-                                              size: 14,
+                                        Expanded(
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                            child: LinearProgressIndicator(
+                                              value:
+                                                  uploadProvider
+                                                      .videoPreprocessProgress /
+                                                  100,
+                                              minHeight: 4,
+                                              backgroundColor:
+                                                  GRAYSCALE_LABEL_200,
                                               color: themeColor,
                                             ),
-                                            const SizedBox(width: 5),
-                                            Text(
-                                              uploadProvider
-                                                  .videoPreprocessLabel,
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                                color: themeColor,
-                                              ),
-                                            ),
-                                          ],
+                                          ),
                                         ),
+                                        const SizedBox(width: 10),
                                         Text(
                                           '${uploadProvider.videoPreprocessProgress}%',
                                           style: const TextStyle(
@@ -1068,19 +1077,6 @@ class _UploadPageState extends State<FeedUploadPage> {
                                           ),
                                         ),
                                       ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(4),
-                                      child: LinearProgressIndicator(
-                                        value:
-                                            uploadProvider
-                                                .videoPreprocessProgress /
-                                            100,
-                                        minHeight: 4,
-                                        backgroundColor: GRAYSCALE_LABEL_200,
-                                        color: themeColor,
-                                      ),
                                     ),
                                   ],
                                 ),
@@ -1159,11 +1155,21 @@ class _UploadPageState extends State<FeedUploadPage> {
                                     themeColor: themeColor,
                                     onTap: () async {
                                       if (uploadProvider.isUploading) return;
-                                      await uploadProvider.pickCamera();
-                                      if (mounted) {
-                                        setState(() {
-                                          _showMediaPickerCard = false;
-                                        });
+                                      try {
+                                        await uploadProvider.pickCamera();
+                                        if (mounted) {
+                                          setState(() {
+                                            _showMediaPickerCard = false;
+                                          });
+                                        }
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        LiquidGlassToast.show(
+                                          this.context,
+                                          _friendlyMediaPickError(e),
+                                          type: LiquidGlassToastType.error,
+                                          duration: const Duration(seconds: 3),
+                                        );
                                       }
                                     },
                                   ),
@@ -1176,11 +1182,21 @@ class _UploadPageState extends State<FeedUploadPage> {
                                     themeColor: themeColor,
                                     onTap: () async {
                                       if (uploadProvider.isUploading) return;
-                                      await uploadProvider.pickImages();
-                                      if (mounted) {
-                                        setState(() {
-                                          _showMediaPickerCard = false;
-                                        });
+                                      try {
+                                        await uploadProvider.pickImages();
+                                        if (mounted) {
+                                          setState(() {
+                                            _showMediaPickerCard = false;
+                                          });
+                                        }
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        LiquidGlassToast.show(
+                                          this.context,
+                                          _friendlyMediaPickError(e),
+                                          type: LiquidGlassToastType.error,
+                                          duration: const Duration(seconds: 3),
+                                        );
                                       }
                                     },
                                   ),
@@ -1540,12 +1556,23 @@ class _UploadPageState extends State<FeedUploadPage> {
     );
   }
 
+  String _friendlyMediaPickError(Object error) {
+    final msg = error.toString();
+    if (msg.contains('CloudPhotoLibraryErrorDomain') ||
+        msg.contains('1006') ||
+        msg.contains('iCloud')) {
+      return 'iCloud 사진을 불러오지 못했어요. 네트워크를 확인하거나 기기에 저장된 사진으로 다시 시도해 주세요.';
+    }
+    return '미디어를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
+
   Widget _buildMediaItem(
     File file, {
     required bool isVideo,
     Uint8List? thumbnail,
     required UploadProvider provider,
     bool isCamera = false,
+    int previewIndex = 0,
   }) {
     Widget mediaContent;
 
@@ -1586,11 +1613,23 @@ class _UploadPageState extends State<FeedUploadPage> {
 
     return Stack(
       children: [
-        ClipRRect(borderRadius: BorderRadius.circular(16), child: mediaContent),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => UploadMediaPreviewPage.open(
+            context,
+            provider: provider,
+            initialIndex: previewIndex,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: mediaContent,
+          ),
+        ),
         Positioned(
           bottom: 6,
           left: 6,
-          child: Container(
+          child: IgnorePointer(
+            child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
               color: Colors.black.withValues(alpha: 0.6),
@@ -1612,6 +1651,7 @@ class _UploadPageState extends State<FeedUploadPage> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         ),

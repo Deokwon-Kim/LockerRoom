@@ -149,6 +149,7 @@ class CustormerCenterPage extends StatelessWidget {
                       if (context.mounted) {
                         Navigator.of(context).pushAndRemoveUntil(
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '인증_래퍼'),
                             builder: (context) => const AuthWrapper(),
                           ),
                           (route) => false,
@@ -174,6 +175,7 @@ class CustormerCenterPage extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '개발자_통계'),
                       builder: (_) => const DevInsightsPage(),
                     ),
                   ),
@@ -183,6 +185,7 @@ class CustormerCenterPage extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '직관기록_전체보기'),
                       builder: (_) => const AllUsersIntutionRecordPage(),
                     ),
                   ),
@@ -209,57 +212,343 @@ class CustormerCenterPage extends StatelessWidget {
 }
 
 Future<String?> _showPasswordDialog(BuildContext context) async {
-  final controller = TextEditingController();
   return showDialog<String>(
     context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: context.cardColor,
-      title: Text(
-        '비밀번호 확인',
-        style: TextStyle(fontSize: 15, color: context.textPrimary),
-      ),
-      content: TextField(
-        autofocus: true,
-        controller: controller,
-        obscureText: true,
-        style: TextStyle(color: context.textPrimary),
-        decoration: InputDecoration(
-          labelText: '비밀번호를 입력하세요',
-          labelStyle: TextStyle(color: context.readableColor(BUTTON)),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-              color: context.readableColor(BUTTON),
-              width: 1.5,
-            ),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-              color: context.readableColor(BUTTON),
-              width: 1.5,
-            ),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text('취소', style: TextStyle(color: context.textSecondary)),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: BUTTON,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-          child: const Text('확인', style: TextStyle(color: WHITE)),
-        ),
-      ],
-    ),
+    barrierColor: const Color(0xFF0D1526).withValues(alpha: 0.52),
+    builder: (context) => const _WithdrawPasswordDialog(),
   );
+}
+
+class _WithdrawPasswordDialog extends StatefulWidget {
+  const _WithdrawPasswordDialog();
+
+  @override
+  State<_WithdrawPasswordDialog> createState() =>
+      _WithdrawPasswordDialogState();
+}
+
+class _WithdrawPasswordDialogState extends State<_WithdrawPasswordDialog> {
+  final TextEditingController _controller = TextEditingController();
+  bool _obscureText = true;
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = _controller.text.trim();
+    if (value.isEmpty) {
+      setState(() {
+        _errorText = '비밀번호를 입력해 주세요.';
+      });
+      return;
+    }
+    Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final surface = isDark ? const Color(0xFF162138) : Colors.white;
+    final bg = isDark ? const Color(0xFF0B1120) : const Color(0xFFF4F5F8);
+    final surfaceAlt = isDark ? const Color(0xFF1F2D4A) : const Color(0xFFF1F5F9);
+    final border = isDark ? const Color(0xFF2A3A5C) : const Color(0xFFE2E8F0);
+    final ink = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0D1526);
+    final sub = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final muted = isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+    const danger = Color(0xFFDC2626);
+    final disabledBg = isDark
+        ? const Color(0xFF334155)
+        : const Color(0xFFCBD5E1);
+    final hasValue = _controller.text.trim().isNotEmpty;
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: border),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 헤더
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: danger,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 20,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.2,
+                              color: muted,
+                            ),
+                            children: const [
+                              TextSpan(
+                                text: 'ilu',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                              TextSpan(text: ' ACCOUNT'),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '비밀번호 확인',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                            color: ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Material(
+                    color: surfaceAlt,
+                    shape: CircleBorder(side: BorderSide(color: border)),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.of(context).pop(),
+                      child: SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 16,
+                          color: sub,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                '안전한 회원탈퇴를 위해 현재 계정의 비밀번호를 입력해 주세요.',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.55,
+                  color: sub,
+                ),
+              ),
+              const SizedBox(height: 12),
+              // 주의 안내 박스 (균일 Border + 좌측 4px 바)
+              Container(
+                width: double.infinity,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: border),
+                ),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(width: 4, color: danger),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            '탈퇴 시 직관 기록, 게시물, 퀴즈 기록 등 계정 데이터가 삭제되며 복구할 수 없습니다.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              height: 1.48,
+                              color: ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '현재 비밀번호',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: ink,
+                ),
+              ),
+              const SizedBox(height: 7),
+              TextField(
+                autofocus: true,
+                controller: _controller,
+                obscureText: _obscureText,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) {
+                  setState(() {
+                    if (_errorText != null) _errorText = null;
+                  });
+                },
+                onSubmitted: (_) => _submit(),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: ink,
+                ),
+                decoration: InputDecoration(
+                  hintText: '비밀번호를 입력하세요',
+                  hintStyle: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w500,
+                    color: muted,
+                  ),
+                  filled: true,
+                  fillColor: bg,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureText
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
+                      color: sub,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscureText = !_obscureText;
+                      });
+                    },
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: _errorText != null ? danger : border,
+                      width: 1.5,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: _errorText != null ? danger : ink,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 22,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _errorText != null
+                      ? Text(
+                          _errorText!,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: danger,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 8),
+              // 하단 2열 버튼
+              Row(
+                children: [
+                  Expanded(
+                    flex: 10,
+                    child: Material(
+                      color: surfaceAlt,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: border),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => Navigator.of(context).pop(),
+                        child: SizedBox(
+                          height: 48,
+                          child: Center(
+                            child: Text(
+                              '취소',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    flex: 13,
+                    child: Material(
+                      color: hasValue ? danger : disabledBg,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: hasValue ? _submit : null,
+                        child: const SizedBox(
+                          height: 48,
+                          child: Center(
+                            child: Text(
+                              '확인',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Widget _buildSettingItem({required String text, required VoidCallback onTap}) {

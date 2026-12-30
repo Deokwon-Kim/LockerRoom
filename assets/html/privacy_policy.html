@@ -1,225 +1,455 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>개인정보 처리방침</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background-color: #f9fafc;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 30px 20px;
-            background-color: white;
-        }
-        h1 {
-            font-size: 28px;
-            margin-bottom: 10px;
-            color: #000;
-        }
-        .last-updated {
-            font-size: 14px;
-            color: #888;
-            margin-bottom: 30px;
-        }
-        h2 {
-            font-size: 20px;
-            margin-top: 30px;
-            margin-bottom: 15px;
-            color: #222;
-            border-bottom: 2px solid #e0e0e0;
-            padding-bottom: 10px;
-        }
-        h3 {
-            font-size: 16px;
-            margin-top: 20px;
-            margin-bottom: 10px;
-            color: #333;
-        }
-        p {
-            margin-bottom: 12px;
-            text-align: justify;
-        }
-        ul, ol {
-            margin-left: 20px;
-            margin-bottom: 12px;
-        }
-        li {
-            margin-bottom: 8px;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 15px 0;
-            background-color: #fafafa;
-        }
-        th, td {
-            border: 1px solid #ddd;
-            padding: 12px;
-            text-align: left;
-        }
-        th {
-            background-color: #f0f0f0;
-            font-weight: bold;
-        }
-        .highlight {
-            background-color: #fff8e1;
-            padding: 15px;
-            border-left: 4px solid #ffc107;
-            margin: 15px 0;
-        }
-        .contact-info {
-            background-color: #e8f5e9;
-            padding: 15px;
-            border-radius: 5px;
-            margin: 15px 0;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>개인정보 처리방침 | ilu</title>
+  <style>
+    :root {
+      --bg: #F9FAFC;
+      --surface: #FFFFFF;
+      --surface-alt: #F1F5F9;
+      --border: #E2E8F0;
+      --ink: #0D1526;
+      --body: #334155;
+      --muted: #64748B;
+      --accent: #0D1526;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--body);
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ilu {
+      font-style: italic;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .brand .ilu {
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .nav-tab {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--body);
+      background: var(--surface);
+    }
+
+    .nav-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    .doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 36px;
+    }
+
+    .doc-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .doc-title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .doc-meta {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .toc {
+      margin-top: 28px;
+      padding: 18px 20px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .toc-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .toc-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 6px 16px;
+      list-style: none;
+    }
+
+    .toc-list a {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--body);
+      text-decoration: none;
+    }
+
+    .toc-list a:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    section {
+      padding-top: 32px;
+      margin-top: 32px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 76px;
+    }
+
+    section:first-of-type {
+      margin-top: 28px;
+    }
+
+    h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+      margin-bottom: 12px;
+    }
+
+    p {
+      font-size: 15px;
+      color: var(--body);
+      word-break: keep-all;
+    }
+
+    ul.clean-list {
+      margin-top: 12px;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    ul.clean-list li {
+      font-size: 15px;
+      color: var(--body);
+      word-break: keep-all;
+    }
+
+    ul.clean-list li strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .callout {
+      margin-top: 12px;
+      padding: 18px 20px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ink);
+      border-radius: 8px;
+    }
+
+    .callout ul.clean-list {
+      margin-top: 0;
+    }
+
+    .contact-box {
+      margin-top: 12px;
+      padding: 18px 20px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14.5px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .contact-box a {
+      color: var(--ink);
+      font-weight: 800;
+      text-decoration: underline;
+    }
+
+    .doc-footer {
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .doc-footer strong {
+      color: var(--ink);
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 16px 14px 48px;
+      }
+
+      .doc-card {
+        padding: 26px 20px;
+        border-radius: 12px;
+      }
+
+      .doc-title {
+        font-size: 24px;
+      }
+
+      .toc-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF;
+      }
+
+      .site-header,
+      .toc {
+        display: none;
+      }
+
+      .container {
+        max-width: 100%;
+        padding: 0;
+      }
+
+      .doc-card {
+        border: none;
+        padding: 0;
+      }
+    }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <h1>🔒 개인정보 처리방침</h1>
-        <p class="last-updated">마지막 업데이트: 2025년 1월</p>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="privacy_policy.html">
+        <span class="ilu">ilu</span>
+        <span class="brand-sub">LEGAL</span>
+      </a>
+      <nav class="nav-tabs" aria-label="정책 문서 이동">
+        <a class="nav-tab active" href="privacy_policy.html">개인정보 처리방침</a>
+        <a class="nav-tab" href="terms_of_service.html">이용약관</a>
+      </nav>
+    </div>
+  </header>
 
+  <main class="container">
+    <article class="doc-card">
+      <div class="doc-kicker"><span class="ilu">ilu</span> PRIVACY POLICY</div>
+      <h1 class="doc-title">개인정보 처리방침</h1>
+      <div class="doc-meta">
+        <span>시행일: 2026년 12월 25일</span>
+        <span>최종 업데이트: 2026년 12월 25일</span>
+      </div>
+
+      <nav class="toc" aria-label="목차">
+        <div class="toc-title">목차</div>
+        <ul class="toc-list">
+          <li><a href="#sec1">1. 개요</a></li>
+          <li><a href="#sec2">2. 수집하는 개인정보 항목 및 방법</a></li>
+          <li><a href="#sec3">3. 기기 권한 이용 안내</a></li>
+          <li><a href="#sec4">4. 개인정보의 이용 목적</a></li>
+          <li><a href="#sec5">5. 제3자 제공 및 처리 위탁</a></li>
+          <li><a href="#sec6">6. 개인정보 보호 조치</a></li>
+          <li><a href="#sec7">7. 보유 및 이용 기간</a></li>
+          <li><a href="#sec8">8. 이용자의 권리 및 행사 방법</a></li>
+          <li><a href="#sec9">9. 문의처</a></li>
+        </ul>
+      </nav>
+
+      <section id="sec1">
         <h2>1. 개요</h2>
         <p>
-            LockerRoom(이하 "회사")은 이용자의 개인정보를 보호하고 개인정보와 관련한 이용자의 고충을 원활하게 처리하기 위하여 다음과 같은 개인정보 처리방침을 수립·공개합니다.
+          <span class="ilu">ilu</span>(이하 "회사")는 이용자의 개인정보를 소중히 여기며,
+          「개인정보 보호법」 등 관련 법령을 준수하고 개인정보와 관련한 고충을 원활하게 처리하기 위하여
+          다음과 같은 개인정보 처리방침을 수립·공개합니다.
         </p>
+      </section>
 
+      <section id="sec2">
         <h2>2. 수집하는 개인정보의 항목 및 수집 방법</h2>
-        <h3>2.1 수집하는 개인정보 항목</h3>
-        <table>
-            <tr>
-                <th>수집 항목</th>
-                <th>수집 목적</th>
-                <th>보유 기간</th>
-            </tr>
-            <tr>
-                <td>• 이메일<br>• 비밀번호(암호화)<br>• 닉네임</td>
-                <td>서비스 가입, 로그인</td>
-                <td>회원 탈퇴 시까지</td>
-            </tr>
-            <tr>
-                <td>• 응원 팀 정보<br>• 프로필 사진<br>• 자기소개</td>
-                <td>사용자 프로필 관리</td>
-                <td>회원 탈퇴 시까지</td>
-            </tr>
-            <tr>
-                <td>• 게시물(텍스트, 이미지, 영상)<br>• 댓글 내용</td>
-                <td>커뮤니티 서비스 제공</td>
-                <td>삭제 요청 시까지</td>
-            </tr>
-            <tr>
-                <td>• 팔로우/팔로워 정보<br>• 좋아요 목록</td>
-                <td>소셜 네트워킹 서비스 제공</td>
-                <td>회원 탈퇴 시까지</td>
-            </tr>
-            <tr>
-                <td>• FCM 토큰<br>• 기기 정보</td>
-                <td>푸시 알림 발송</td>
-                <td>토큰 갱신 시까지</td>
-            </tr>
-            <tr>
-                <td>• 접속 기록<br>• IP 주소</td>
-                <td>부정 행위 방지, 서비스 개선</td>
-                <td>1년</td>
-            </tr>
-        </table>
-
-        <h3>2.2 수집 방법</h3>
-        <ul>
-            <li>회원가입 및 로그인 시: 이메일, 비밀번호, 닉네임</li>
-            <li>프로필 설정 시: 팀 정보, 프로필 사진, 자기소개</li>
-            <li>서비스 이용 시: 게시물, 댓글, 사진, 영상</li>
-            <li>기기 정보 수집: OS 버전, 기기 모델, FCM 토큰 등 (자동)</li>
+        <p>회사는 서비스 제공을 위해 필요한 최소한의 개인정보를 수집합니다.</p>
+        <ul class="clean-list">
+          <li><strong>회원가입·계정:</strong> 이메일, 비밀번호(암호화), 닉네임, 이름(또는 소셜 로그인 식별자)</li>
+          <li><strong>프로필·테마:</strong> 응원 팀 정보, 프로필 사진, 자기소개</li>
+          <li><strong>직관 기록·티켓북:</strong> 경기 정보, 좌석, 티켓 금액, 지출 내역, 한줄평, 업로드 사진</li>
+          <li><strong>야구 네컷(inning film):</strong> 사용자가 선택한 사진 및 생성·보관한 이미지, 프레임 설정</li>
+          <li><strong>커뮤니티·모임:</strong> 게시물(텍스트·이미지·영상), 댓글, 투표 참여 기록, 직관모임 개설·참여 정보, 채팅 메시지 및 공유 미디어</li>
+          <li><strong>퀴즈·알림:</strong> 퀴즈 점수·티어·랭킹 기록, 주요뉴스 관심 키워드, 푸시 알림 수신 설정</li>
+          <li><strong>기기·기술 정보:</strong> FCM 푸시 토큰, 앱 버전, OS 버전, 서비스 이용 로그 및 오류 로그</li>
+          <li><strong>광고 관련 정보(동의 시):</strong> 광고 식별자(IDFA/AAID), 광고 노출·클릭 기록</li>
         </ul>
+      </section>
 
-        <h2>3. 개인정보의 이용 목적</h2>
-        <ul>
-            <li>서비스 제공 및 유지보수</li>
-            <li>사용자 인증 및 서비스 접근 관리</li>
-            <li>푸시 알림, 뉴스레터 등의 공지사항 발송</li>
-            <li>부정 행위 적발 및 예방</li>
-            <li>통계 분석 및 서비스 개선</li>
-            <li>이용자 피드백 수렴 및 불만 처리</li>
+      <section id="sec3">
+        <h2>3. 기기 권한 이용 안내</h2>
+        <p>서비스 이용 과정에서 아래의 선택적 권한을 요청할 수 있으며, 허용하지 않아도 해당 기능을 제외한 서비스 이용이 가능합니다.</p>
+        <ul class="clean-list">
+          <li><strong>카메라:</strong> 지류 티켓 자동 스캔(OCR) 및 직관 사진 촬영</li>
+          <li><strong>사진첩(갤러리):</strong> 야구 네컷 제작, 직관 기록·게시물 사진 첨부 및 결과물 저장</li>
+          <li><strong>알림:</strong> 경기/구단 주요뉴스 키워드 속보, 댓글, 직관모임 채팅·공지 푸시 발송</li>
+          <li><strong>앱 추적 투명성(iOS ATT):</strong> 맞춤형 광고 제공 및 광고 성과 측정(허용하지 않을 경우 비맞춤형 광고 제공)</li>
         </ul>
+      </section>
 
-        <h2>4. 개인정보의 제3자 제공</h2>
+      <section id="sec4">
+        <h2>4. 개인정보의 이용 목적</h2>
+        <p>회사는 수집한 개인정보를 다음의 목적으로만 이용합니다.</p>
+        <ul class="clean-list">
+          <li>회원 식별, 계정 인증 및 부정 이용 방지</li>
+          <li>직관 기록, 티켓북, 야구 네컷, 퀴즈·랭킹, 라운지, 직관모임 등 서비스 제공</li>
+          <li>주요뉴스 키워드 속보 및 서비스 공지·알림 발송</li>
+          <li>서비스 품질 개선, 오류 분석 및 이용 통계 산출</li>
+          <li>광고 제공 및 리워드 광고 혜택 지급</li>
+          <li>고객 문의 응대 및 분쟁 처리</li>
+        </ul>
+      </section>
+
+      <section id="sec5">
+        <h2>5. 개인정보의 제3자 제공 및 처리 위탁</h2>
         <p>
-            회사는 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만, 다음의 경우에는 예외입니다:
+          회사는 이용자의 개인정보를 원칙적으로 외부에 제공하지 않습니다. 다만, 법령에 근거가 있거나 이용자의 사전 동의가 있는 경우,
+          그리고 안정적인 서비스 운영을 위해 아래 외부 서비스를 활용하는 경우는 예외로 합니다.
         </p>
-        <ul>
-            <li>이용자가 사전에 동의한 경우</li>
-            <li>법령에 따라 필요한 경우 (사법기관의 정식 요청)</li>
-            <li>서비스 제공을 위해 필요한 경우 (클라우드 서비스 제공업체 등)</li>
+        <ul class="clean-list">
+          <li><strong>Google Firebase (Authentication, Cloud Firestore, Cloud Storage, Cloud Functions, Cloud Messaging, Analytics):</strong> 계정 인증, 데이터 저장, 푸시 알림 및 통계 분석</li>
+          <li><strong>Google AdMob:</strong> 앱 내 배너·리워드 광고 제공 및 광고 성과 측정</li>
+          <li><strong>소셜 로그인 제공자(Apple, Kakao, Google 등):</strong> 간편 로그인 인증 처리</li>
         </ul>
+      </section>
 
-        <h2>5. 개인정보 보호 조치</h2>
-        <ul>
-            <li><strong>암호화:</strong> 비밀번호는 암호화되어 저장되며, 통신 구간은 HTTPS로 보호됩니다.</li>
-            <li><strong>접근 제어:</strong> 개인정보에 접근 가능한 인원을 제한합니다.</li>
-            <li><strong>정기 점검:</strong> 보안 취약점을 정기적으로 점검합니다.</li>
-            <li><strong>Firebase 보안:</strong> Google Firebase의 보안 정책을 준수합니다.</li>
-        </ul>
-
-        <div class="highlight">
-            <strong>⚠️ 보안 주의:</strong> 회사는 이용자의 비밀번호를 안전하게 보호하기 위해 암호화 기술을 사용하지만, 인터넷 전송 과정에서 완벽한 보안을 보장할 수 없습니다.
+      <section id="sec6">
+        <h2>6. 개인정보 보호 조치</h2>
+        <div class="callout">
+          <ul class="clean-list">
+            <li><strong>암호화:</strong> 비밀번호는 암호화되어 저장되며, 모든 통신 구간은 HTTPS(TLS)로 보호됩니다.</li>
+            <li><strong>접근 제어:</strong> 개인정보 접근 권한을 최소한의 운영 인원으로 제한합니다.</li>
+            <li><strong>정기 점검:</strong> 보안 취약점과 접근 규칙(Security Rules)을 정기적으로 점검합니다.</li>
+            <li><strong>Firebase 보안:</strong> Google Firebase의 보안 정책 및 암호화 인프라를 준수합니다.</li>
+          </ul>
         </div>
+      </section>
 
-        <h2>6. 개인정보 보유 및 이용 기간</h2>
-        <p>
-            원칙적으로 개인정보 수집 및 이용목적이 달성된 후에는 해당 정보를 지체 없이 파기합니다.
-        </p>
-        <ul>
-            <li><strong>회원정보:</strong> 회원 탈퇴 시 즉시 삭제</li>
-            <li><strong>게시물/댓글:</strong> 사용자 요청 시 또는 삭제 후 30일 내 완전 삭제</li>
-            <li><strong>접속 기록:</strong> 1년 보관 후 삭제</li>
+      <section id="sec7">
+        <h2>7. 개인정보 보유 및 이용 기간</h2>
+        <ul class="clean-list">
+          <li><strong>회원정보:</strong> 회원 탈퇴 시 즉시 삭제(단, 관련 법령에 따라 보관이 필요한 경우 해당 기간 보관 후 파기)</li>
+          <li><strong>게시물·댓글·직관 기록·네컷 보관함:</strong> 이용자가 직접 삭제하거나 회원 탈퇴 시 지체 없이 파기(백업 데이터는 최대 30일 내 완전 삭제)</li>
+          <li><strong>부정 이용 방지 및 신고 기록:</strong> 서비스 악용 방지를 위해 필요한 최소 기간 보관 후 파기</li>
         </ul>
+      </section>
 
-        <h2>7. 개인정보 주체의 권리</h2>
-        <p>
-            이용자는 언제든지 다음의 권리를 행사할 수 있습니다:
-        </p>
-        <ul>
-            <li>개인정보 열람 및 수정 요청</li>
-            <li>개인정보 삭제 요청</li>
-            <li>개인정보 처리 정지 요청</li>
-            <li>개인정보 이동권 행사</li>
+      <section id="sec8">
+        <h2>8. 개인정보 주체의 권리 및 행사 방법</h2>
+        <p>이용자는 언제든지 아래의 권리를 행사할 수 있습니다.</p>
+        <ul class="clean-list">
+          <li>개인정보 열람 및 수정 요청 (앱 내 프로필·설정 메뉴)</li>
+          <li>개인정보 삭제 및 회원 탈퇴 요청 (앱 내 설정 &gt; 계정 탈퇴)</li>
+          <li>개인정보 처리 정지 및 동의 철회 요청 (알림·ATT 권한은 기기 설정에서 언제든 변경 가능)</li>
         </ul>
+      </section>
 
-        <h2>8. 쿠키 및 추적 기술</h2>
-        <p>
-            LockerRoom은 쿠키를 사용하지 않습니다. 다만 Firebase 분석 서비스에서 익명의 사용 데이터를 수집할 수 있습니다.
-        </p>
-
-        <h2>9. 개인정보 처리 관련 문의</h2>
-        <p>
-            개인정보 처리에 관한 문의사항이 있으시면 아래 연락처로 문의하시기 바랍니다:
-        </p>
-        <div class="contact-info">
-            <p><strong>개인정보 보호책임자</strong></p>
-            <p>이메일: privacy@lockerroom.app</p>
-            <p>또는 앱 내 '고객센터'에서 문의하실 수 있습니다.</p>
+      <section id="sec9">
+        <h2>9. 문의처</h2>
+        <p>개인정보 처리에 관한 문의, 열람·삭제 요청 및 불편 신고는 아래 연락처로 접수하실 수 있습니다.</p>
+        <div class="contact-box">
+          <div>이메일: <a href="mailto:khjs7878@naver.com">khjs7878@naver.com</a></div>
+          <div>앱 내 경로: 설정 &gt; 고객센터 / 문의하기</div>
         </div>
+      </section>
 
-        <h2>10. 개인정보 처리방침 변경</h2>
-        <p>
-            이 개인정보 처리방침은 법령의 변경이나 회사의 정책 변경에 따라 수정될 수 있습니다. 변경 시 서비스 공지사항을 통해 사전 공지합니다.
-        </p>
-
-        <p style="margin-top: 50px; padding-top: 20px; border-top: 1px solid #eee; font-size: 13px; color: #999;">
-            본 개인정보 처리방침은 2025년 1월부터 적용됩니다.
-        </p>
-    </div>
+      <footer class="doc-footer">
+        <p>본 개인정보 처리방침은 <strong>2026년 12월 25일</strong>부터 적용됩니다.</p>
+      </footer>
+    </article>
+  </main>
 </body>
 </html>

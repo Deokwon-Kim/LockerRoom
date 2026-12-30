@@ -28,6 +28,7 @@ class FourCutArchivePage extends StatefulWidget {
       return Navigator.push<void>(
         context,
         MaterialPageRoute(
+          settings: const RouteSettings(name: '직관기록_야구네컷'),
           builder: (_) =>
               BaseballFourCutStudioPage(initialDesign: initialDesign),
         ),
@@ -35,7 +36,7 @@ class FourCutArchivePage extends StatefulWidget {
     }
     return Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => const FourCutArchivePage()),
+      MaterialPageRoute(settings: const RouteSettings(name: '야구네컷_저장뷰'), builder: (_) => const FourCutArchivePage()),
     );
   }
 
@@ -76,6 +77,7 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
     final savedId = await Navigator.push<String>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '직관기록_야구네컷'),
         builder: (_) => const BaseballFourCutStudioPage(popWithSavedId: true),
       ),
     );
@@ -90,7 +92,7 @@ class _FourCutArchivePageState extends State<FourCutArchivePage> {
   void _openDetail(FourCutItem item) {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => FourCutDetailPage(itemId: item.id)),
+      MaterialPageRoute(settings: const RouteSettings(name: '야구네컷_상세뷰'), builder: (_) => FourCutDetailPage(itemId: item.id)),
     );
   }
 

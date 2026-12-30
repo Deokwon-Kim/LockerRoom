@@ -76,6 +76,7 @@ class _WinRatePageState extends State<WinRatePage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '직관기록_리캡'),
                   builder: (context) => IntuitionRecapPage(
                     records: records,
                     selectedYear: selectedYear,
@@ -757,6 +758,7 @@ class _WinRatePageState extends State<WinRatePage> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '직관기록_리캡'),
             builder: (context) => IntuitionRecapPage(
               records: records,
               selectedYear: selectedYear,
@@ -1457,6 +1459,7 @@ class _WinRatePageState extends State<WinRatePage> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '직관기록_상세'),
                       builder: (_) => IntutionRecordDetailPage(gameId: gameId),
                     ),
                   );
@@ -2026,7 +2029,7 @@ class _WinRatePageState extends State<WinRatePage> {
       // AuthWrapper를 통해 이동하여 사용자 정보 로드 및 초기화 보장
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => AuthWrapper(initialIndex: 2)),
+        MaterialPageRoute(settings: const RouteSettings(name: '인증_래퍼'), builder: (context) => AuthWrapper(initialIndex: 2)),
         (route) => false, // 모든 이전 라우트 제거
       );
     }

@@ -17,7 +17,7 @@ Future<void> openNewsArticle(
   if (article.url.trim().isEmpty) return;
   await Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => TeamNewsDetailPage(article: article)),
+    MaterialPageRoute(settings: const RouteSettings(name: '팀뉴스_상세'), builder: (_) => TeamNewsDetailPage(article: article)),
   );
 }
 
@@ -195,6 +195,7 @@ class _TeamNewsSectionState extends State<TeamNewsSection> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '팀뉴스_목록'),
                           builder: (_) => TeamNewsListPage(initialTeam: team),
                         ),
                       );
@@ -305,14 +306,28 @@ class _RollingNewsCard extends StatefulWidget {
   State<_RollingNewsCard> createState() => _RollingNewsCardState();
 }
 
-class _RollingNewsCardState extends State<_RollingNewsCard> {
+class _RollingNewsCardState extends State<_RollingNewsCard>
+    with WidgetsBindingObserver {
   Timer? _timer;
   int _currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _startTimer();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_timer == null || !_timer!.isActive) {
+        _startTimer();
+      }
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
   }
 
   @override
@@ -337,6 +352,7 @@ class _RollingNewsCardState extends State<_RollingNewsCard> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
   }

@@ -66,6 +66,12 @@ enum FourCutFrameDesign {
   mukbang('먹방·굿즈'),
   bias('최애 앓이'),
   diehard('찐팬 어록'),
+  chatMeme('야구톡 밈'),
+  againStadium('또 야구장?'),
+  openingMeme('개막 팩폭'),
+  noWalkMeme('볼넷 금지'),
+  viewerHardMeme('보는 내가 고생'),
+  unfairBaseball('야구는 불공평해'),
   stadiumGlass('구장 글래스'),
   stadiumCrisp('구장 폴라'),
   stadiumHybrid('구장 실밥'),
@@ -145,7 +151,13 @@ enum FourCutFrameDesign {
       this == seungyo ||
       this == mukbang ||
       this == bias ||
-      this == diehard;
+      this == diehard ||
+      this == chatMeme ||
+      this == againStadium ||
+      this == openingMeme ||
+      this == noWalkMeme ||
+      this == viewerHardMeme ||
+      this == unfairBaseball;
 
   bool get isStadium =>
       this == stadiumGlass || this == stadiumCrisp || this == stadiumHybrid;
@@ -425,6 +437,18 @@ enum FourCutFrameDesign {
         return '소프트 팀 틴트 + 최애 응원';
       case FourCutFrameDesign.diehard:
         return '팀 컬러 배지 + 찐팬 선언';
+      case FourCutFrameDesign.chatMeme:
+        return '야구톡 말풍선 · 입력창 밈';
+      case FourCutFrameDesign.againStadium:
+        return '님 또 야구장 가셨어요? 넹ㅎ';
+      case FourCutFrameDesign.openingMeme:
+        return '개막 하라 했지 개 막하라 안했는데';
+      case FourCutFrameDesign.noWalkMeme:
+        return '마음 · 인감도장 · 볼넷 금지';
+      case FourCutFrameDesign.viewerHardMeme:
+        return '보는 내가 더 고생이네';
+      case FourCutFrameDesign.unfairBaseball:
+        return '딥 블랙 Y2K 타이포 · 삼진 당한건 넌데';
       case FourCutFrameDesign.stadiumGlass:
         return '소프트 블러 + 화이트 글래스';
       case FourCutFrameDesign.stadiumCrisp:
@@ -555,6 +579,15 @@ enum FourCutFrameDesign {
         return '덕질용';
       case FourCutFrameDesign.diehard:
         return '구단특화';
+      case FourCutFrameDesign.chatMeme:
+        return 'NEW 밈';
+      case FourCutFrameDesign.againStadium:
+        return 'NEW 밈';
+      case FourCutFrameDesign.openingMeme:
+      case FourCutFrameDesign.noWalkMeme:
+      case FourCutFrameDesign.viewerHardMeme:
+      case FourCutFrameDesign.unfairBaseball:
+        return 'NEW 밈';
       case FourCutFrameDesign.stadiumGlass:
         return '감성';
       case FourCutFrameDesign.stadiumCrisp:
@@ -1612,7 +1645,7 @@ TeamMemeProfile resolveTeamMemeProfile(TeamModel? team) {
       '오늘 잠실 승요는 나야 나',
       '허슬두에 오늘도 반함 ✨',
     ],
-    mukbang: ['먹산 출근 완료 🍗', '먹으러 잠실 온 거 맞음', '야구장 직관 먹방 풀코스', '허슬두 유니폼 또 샀어?'],
+    mukbang: ['먹산 출근 완료 🍗', '먹으러 잠실 온 거 맞음', '야구장 직관 먹방 풀코스', '유니폼 또 샀어?'],
     bias: [
       '미라클 두산 에이스 등판 ✨',
       '오늘 최애 홈런 치는 날',

@@ -21,6 +21,7 @@ import 'package:lockerroom/utils/media_utils.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/network_video_player.dart';
 import 'package:provider/provider.dart';
+import 'package:lockerroom/widgets/ilu_shared_poll_text.dart';
 import 'package:lockerroom/widgets/ilu_user_avatar.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -340,6 +341,7 @@ class _FeedSearchPageState extends State<FeedSearchPage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
+                            settings: const RouteSettings(name: '유저_프로필'),
                             builder: (context) => UserDetailPage(userId: u.uid),
                           ),
                         );
@@ -524,6 +526,7 @@ class _PostWidgetState extends State<PostWidget> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '피드_상세'),
             builder: (context) => FeedDetailPage(post: widget.post),
           ),
         );
@@ -555,6 +558,7 @@ class _PostWidgetState extends State<PostWidget> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(name: '피드_내글'),
                                 builder: (context) => FeedMypage(
                                   post: widget.post,
                                   targetUserId: widget.post.userId,
@@ -721,10 +725,12 @@ class _PostWidgetState extends State<PostWidget> {
                 ),
                 const SizedBox(height: 8),
                 // 본문
-                Text(
-                  widget.post.text,
-                  style: TextStyle(color: context.textPrimary),
-                ),
+                if (widget.post.text.trim().isNotEmpty)
+                  IluSharedPollText(
+                    rawText: widget.post.text,
+                    postId: widget.post.id,
+                    stripHashtags: widget.post.hashtags,
+                  ),
                 if (widget.post.hashtags.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   FeedHashtagChips(
@@ -828,6 +834,7 @@ class _PostWidgetState extends State<PostWidget> {
                                           Navigator.push(
                                             context,
                                             MaterialPageRoute(
+                                              settings: const RouteSettings(name: '비디오_플레이어'),
                                               builder: (context) =>
                                                   FullscreenVideoPlayer(
                                                     videoUrl: url,
@@ -850,6 +857,7 @@ class _PostWidgetState extends State<PostWidget> {
                                           Navigator.push(
                                             context,
                                             MaterialPageRoute(
+                                              settings: const RouteSettings(name: '이미지_뷰어'),
                                               builder: (context) =>
                                                   FullscreenImageViewer(
                                                     imageUrls:
@@ -930,6 +938,7 @@ class _PostWidgetState extends State<PostWidget> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(name: '피드_상세'),
                                 builder: (context) =>
                                     FeedDetailPage(post: widget.post),
                               ),

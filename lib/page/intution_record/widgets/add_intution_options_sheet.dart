@@ -85,6 +85,7 @@ void showAddIntutionOptionsSheet(BuildContext context) {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '티켓스캔_카메라'),
                       builder: (_) => ChangeNotifierProvider(
                         create: (ctx) => TicketScanProvider(
                           scheduleProvider: ctx.read<ScheduleProvider>(),
@@ -134,6 +135,7 @@ void showAddIntutionOptionsSheet(BuildContext context) {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '직관기록_등록'),
                       builder: (_) => const IntutionRecordUploadPage(),
                     ),
                   );

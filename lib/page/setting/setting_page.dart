@@ -197,6 +197,7 @@ class SettingPage extends StatelessWidget {
                           final changed = await Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: const RouteSettings(name: '팀선택'),
                               builder: (context) =>
                                   TeamSelectPage(isChanging: true),
                             ),
@@ -226,6 +227,7 @@ class SettingPage extends StatelessWidget {
                                 final changed = await Navigator.push(
                                   context,
                                   MaterialPageRoute(
+                                    settings: const RouteSettings(name: '팀선택'),
                                     builder: (context) =>
                                         TeamSelectPage(isChanging: true),
                                   ),
@@ -394,6 +396,7 @@ class SettingPage extends StatelessWidget {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(name: '직관기록_목록'),
                                 builder: (context) => IntutionRecordListPage(),
                               ),
                             );
@@ -413,6 +416,7 @@ class SettingPage extends StatelessWidget {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
+                                      settings: const RouteSettings(name: '직관기록_목록'),
                                       builder: (context) =>
                                           IntutionRecordListPage(),
                                     ),
@@ -610,6 +614,7 @@ class SettingPage extends StatelessWidget {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '온보딩'),
                                   builder: (context) => OnboardingPage(
                                     onComplete: () => Navigator.pop(context),
                                   ),
@@ -639,6 +644,7 @@ class SettingPage extends StatelessWidget {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(name: '어드민_경기관리'),
                                   builder: (context) => const AdminGamePage(),
                                 ),
                               );

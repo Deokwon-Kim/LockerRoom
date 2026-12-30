@@ -43,7 +43,10 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         : !design.supportsBaseTone
         ? true
         : isMemeDesign
-        ? _theme != FourCutTheme.dark
+        ? ((design == FourCutFrameDesign.diehard ||
+                  design == FourCutFrameDesign.unfairBaseball)
+              ? false
+              : _theme != FourCutTheme.dark)
         : isStadiumDesign
         ? (design == FourCutFrameDesign.stadiumGlass &&
               _theme != FourCutTheme.dark)
@@ -99,35 +102,222 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         boxShadow: shadowList,
       );
     } else if (isMemeDesign) {
-      final isTinted =
-          design == FourCutFrameDesign.bias ||
-          design == FourCutFrameDesign.diehard;
-      final Color memeBg = _theme == FourCutTheme.dark
-          ? const Color(0xFF111827)
-          : _theme == FourCutTheme.cream
-          ? const Color(0xFFF6F1E7)
-          : (_theme == FourCutTheme.pastel ||
-                (isTinted && _theme == FourCutTheme.team))
-          ? profile.softTint
-          : Colors.white;
-      frameDecoration = BoxDecoration(
-        color: memeBg,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isTinted
-              ? teamColor.withValues(alpha: 0.22)
-              : const Color(0xFFE5E7EB),
-        ),
-        boxShadow: isThumbnail
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.22),
-                  blurRadius: 24,
-                  offset: const Offset(0, 12),
-                ),
-              ],
-      );
+      final isDarkMode = _theme == FourCutTheme.dark;
+      switch (design) {
+        case FourCutFrameDesign.yaalmot:
+          frameDecoration = BoxDecoration(
+            color: isDarkMode ? const Color(0xFF18181B) : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isDarkMode ? Colors.white : const Color(0xFF111827),
+              width: 2.5,
+            ),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: isDarkMode
+                          ? Colors.white.withValues(alpha: 0.25)
+                          : const Color(0xFF111827),
+                      blurRadius: 0,
+                      offset: const Offset(4, 4),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.seungyo:
+          frameDecoration = BoxDecoration(
+            color: isDarkMode ? const Color(0xFF2B2412) : const Color(0xFFFFFBEA),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE5C158), width: 2.0),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: const Color(0xFFB48200).withValues(alpha: 0.14),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.mukbang:
+          frameDecoration = BoxDecoration(
+            color: isDarkMode ? const Color(0xFF2A2118) : const Color(0xFFFDF8F0),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFD3B48E), width: 1.8),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: const Color(0xFF785028).withValues(alpha: 0.12),
+                      blurRadius: 18,
+                      offset: const Offset(0, 9),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.bias:
+          frameDecoration = BoxDecoration(
+            color: isDarkMode ? const Color(0xFF2D1921) : const Color(0xFFFFF5F7),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFF2B5C7), width: 2.2),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: const Color(0xFFD94862).withValues(alpha: 0.14),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.diehard:
+          frameDecoration = BoxDecoration(
+            color: const Color(0xFF151B28),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: teamColor.withValues(alpha: 0.6),
+              width: 1.5,
+            ),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.28),
+                      blurRadius: 24,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.chatMeme:
+          frameDecoration = BoxDecoration(
+            color: isDarkMode ? const Color(0xFF111827) : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isDarkMode
+                  ? const Color(0xFF334155)
+                  : const Color(0xFFDCE2EC),
+              width: 1.5,
+            ),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.againStadium:
+          frameDecoration = BoxDecoration(
+            color: isDarkMode ? const Color(0xFF1A1E26) : const Color(0xFFFCFCFA),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isDarkMode
+                  ? const Color(0xFF334155)
+                  : const Color(0xFFE2E6EE),
+              width: 1.5,
+            ),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.openingMeme:
+          frameDecoration = BoxDecoration(
+            color: isDarkMode ? const Color(0xFF1C1917) : const Color(0xFFFDFBF7),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDarkMode ? Colors.white70 : const Color(0xFF27272A),
+              width: 1.8,
+            ),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.noWalkMeme:
+          frameDecoration = BoxDecoration(
+            color: isDarkMode ? const Color(0xFF111827) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDarkMode
+                  ? const Color(0xFF475569)
+                  : const Color(0xFF94A3B8),
+              width: 1.8,
+            ),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.viewerHardMeme:
+          frameDecoration = BoxDecoration(
+            color: isDarkMode ? const Color(0xFF141C29) : const Color(0xFFF3F6FA),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDarkMode
+                  ? const Color(0xFF334155)
+                  : const Color(0xFFCBD5E1),
+              width: 1.8,
+            ),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+          );
+          break;
+        case FourCutFrameDesign.unfairBaseball:
+          frameDecoration = BoxDecoration(
+            color: const Color(0xFF0E0E10),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFF27272A), width: 1.8),
+            boxShadow: isThumbnail
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      blurRadius: 24,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+          );
+          break;
+        default:
+          frameDecoration = BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE5E7EB)),
+          );
+      }
     } else if (isStadiumDesign) {
       frameDecoration = BoxDecoration(
         color: const Color(0xFF111827),
@@ -528,7 +718,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     final watermarkPath =
         team?.logoPath ?? 'assets/images/korean_logo/lions.png';
     final showPhotoismStitches =
-        isMemeDesign || design == FourCutFrameDesign.stadiumHybrid;
+        design == FourCutFrameDesign.diehard ||
+        design == FourCutFrameDesign.stadiumHybrid;
     final showLogoFreeHeader =
         isMemeDesign || isStadiumDesign || isSpecialDesign;
 
@@ -883,6 +1074,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                   teamColor: teamColor,
                   isStrip: isStrip,
                   design: design,
+                  layout: layout,
                 ),
 
                 if (design == FourCutFrameDesign.receipt) ...[
@@ -1237,19 +1429,21 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                                           CrossAxisAlignment.start,
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(
-                                          'inning film',
-                                          style: TextStyle(
-                                            fontSize: isStrip ? 10.5 : 12,
-                                            fontWeight: FontWeight.w800,
-                                            fontStyle: FontStyle.italic,
-                                            letterSpacing: -0.2,
-                                            color: fgColor.withValues(
-                                              alpha: 0.90,
+                                        if (!design.isMeme) ...[
+                                          Text(
+                                            'inning film',
+                                            style: TextStyle(
+                                              fontSize: isStrip ? 10.5 : 12,
+                                              fontWeight: FontWeight.w800,
+                                              fontStyle: FontStyle.italic,
+                                              letterSpacing: -0.2,
+                                              color: fgColor.withValues(
+                                                alpha: 0.90,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        const SizedBox(height: 1.5),
+                                          const SizedBox(height: 1.5),
+                                        ],
                                         _buildTakeAInningFilmWatermark(
                                           fgColor,
                                           alignment: Alignment.centerLeft,
@@ -4130,6 +4324,8 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       default:
         leftLabel = design.isStadium
             ? '📍 ${profile.stadiumName}'
+            : design.isMeme
+            ? 'inning film'
             : 'ilu × $primaryNick';
     }
     if (leftLabel.isEmpty) {
@@ -4165,6 +4361,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
               style: TextStyle(
                 fontSize: isStrip ? 8 : 9,
                 fontWeight: FontWeight.w900,
+                fontStyle: design.isMeme ? FontStyle.italic : FontStyle.normal,
                 color: design.isStadium
                     ? const Color(0xFF111827)
                     : Colors.white,
@@ -4182,7 +4379,11 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     required Color teamColor,
     required bool isStrip,
     required FourCutFrameDesign design,
+    required FourCutLayout layout,
   }) {
+    final isStrip1x3 = layout == FourCutLayout.strip1x3;
+    final bubbleAlign =
+        isStrip1x3 ? const Alignment(0, 0.34) : Alignment.center;
     if (!design.isMeme &&
         design != FourCutFrameDesign.stadiumHybrid &&
         design != FourCutFrameDesign.splitRival &&
@@ -4223,6 +4424,59 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         midText = profile.diehard[2];
         bottomText = profile.diehard[3];
         break;
+      case FourCutFrameDesign.chatMeme:
+        return _buildChatMemeOverlay(
+          child,
+          teamColor: teamColor,
+          isStrip: isStrip,
+        );
+      case FourCutFrameDesign.againStadium:
+        return _buildAgainStadiumOverlay(
+          child,
+          teamColor: teamColor,
+          isStrip: isStrip,
+          alignment: bubbleAlign,
+        );
+      case FourCutFrameDesign.openingMeme:
+        return _buildCenterMemeBubbleOverlay(
+          child,
+          text: '개막 하라 했지\n개 막하라 안했는데',
+          bgColor: Colors.white,
+          borderColor: const Color(0xFF111827),
+          textColor: const Color(0xFF111827),
+          isStrip: isStrip,
+          alignment: bubbleAlign,
+        );
+      case FourCutFrameDesign.noWalkMeme:
+        return _buildCenterMemeBubbleOverlay(
+          child,
+          text: '마음 · 인감도장 · 볼넷 ✕',
+          bgColor: Colors.white,
+          borderColor: const Color(0xFFDC2626),
+          textColor: const Color(0xFFDC2626),
+          isStrip: isStrip,
+          alignment: bubbleAlign,
+        );
+      case FourCutFrameDesign.viewerHardMeme:
+        return _buildCenterMemeBubbleOverlay(
+          child,
+          text: '보는 내가\n더 고생이네',
+          bgColor: Colors.white,
+          borderColor: const Color(0xFF111827),
+          textColor: const Color(0xFF111827),
+          isStrip: isStrip,
+          alignment: bubbleAlign,
+        );
+      case FourCutFrameDesign.unfairBaseball:
+        return _buildCenterMemeBubbleOverlay(
+          child,
+          text: '삼진 당한건 넌데\n힘든건 난지..',
+          bgColor: const Color(0xFF0E0E10),
+          borderColor: const Color(0xFFEF4444),
+          textColor: Colors.white,
+          isStrip: isStrip,
+          alignment: bubbleAlign,
+        );
       case FourCutFrameDesign.stadiumHybrid:
         topText = profile.stadiumMeme;
         midText = profile.stadiumSubMeme;
@@ -4260,7 +4514,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         Positioned.fill(
           child: IgnorePointer(
             child: Align(
-              alignment: Alignment.center,
+              alignment: bubbleAlign,
               child: _buildSpeechBubble(
                 midText,
                 borderColor: design == FourCutFrameDesign.stadiumHybrid
@@ -4328,6 +4582,385 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           height: 1.15,
         ),
       ),
+    );
+  }
+
+  /// A안: "혹시 야구선수예요?" 야구톡 메신저 말풍선 밈 프레임 (모든 레이아웃 대응)
+  Widget _buildChatMemeOverlay(
+    Widget child, {
+    required Color teamColor,
+    required bool isStrip,
+  }) {
+    final bubbleFg = teamColor.computeLuminance() < 0.45
+        ? Colors.white
+        : const Color(0xFF0F172A);
+    final grayBg = const Color(0xFFECEEF2);
+    final fs = isStrip ? 6.8 : 7.8;
+
+    Widget chatBubble(String text, {required bool isMine}) {
+      return Container(
+        constraints: BoxConstraints(maxWidth: isStrip ? 116 : 165),
+        padding: EdgeInsets.symmetric(
+          horizontal: isStrip ? 6 : 8,
+          vertical: isStrip ? 2.5 : 3.5,
+        ),
+        decoration: BoxDecoration(
+          color: isMine ? teamColor : grayBg,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(10),
+            topRight: const Radius.circular(10),
+            bottomLeft: Radius.circular(isMine ? 10 : 3),
+            bottomRight: Radius.circular(isMine ? 3 : 10),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 5,
+              offset: const Offset(0, 1.5),
+            ),
+          ],
+        ),
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: fs,
+            fontWeight: FontWeight.w800,
+            color: isMine ? bubbleFg : const Color(0xFF1F2937),
+            height: 1.15,
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          top: -8,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: const Color(0xFFDCE2EC)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1.5),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  '야구에 진심인 사람들',
+                  style: TextStyle(
+                    fontSize: isStrip ? 6.5 : 7.2,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF141923),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: isStrip ? 14 : 12,
+          left: isStrip ? 4 : 6,
+          child: IgnorePointer(
+            child: chatBubble('어디가요?', isMine: false),
+          ),
+        ),
+        Positioned(
+          top: isStrip ? 30 : 30,
+          right: isStrip ? 4 : 6,
+          child: IgnorePointer(
+            child: chatBubble('야구 보러,,', isMine: true),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Align(
+              alignment: Alignment.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(left: isStrip ? 4 : 6),
+                      child: chatBubble('내일은 뭐해요?', isMine: false),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: EdgeInsets.only(right: isStrip ? 4 : 6),
+                      child: chatBubble('야구,,봐,,,', isMine: true),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: isStrip ? 26 : 28,
+          left: isStrip ? 4 : 6,
+          child: IgnorePointer(
+            child: chatBubble('혹시 야구선수예요?', isMine: false),
+          ),
+        ),
+        Positioned(
+          bottom: -8,
+          left: isStrip ? 4 : 8,
+          right: isStrip ? 4 : 8,
+          child: IgnorePointer(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(9, 3, 3, 3),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: const Color(0xFFD5DCE6), width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 5,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '너도 야구,,,,할래,,,,?',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: isStrip ? 6.8 : 7.8,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1F2937),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    width: isStrip ? 14 : 16,
+                    height: isStrip ? 14 : 16,
+                    decoration: BoxDecoration(
+                      color: teamColor,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.arrow_upward_rounded,
+                      size: isStrip ? 9 : 10.5,
+                      color: bubbleFg,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// B안: "님 또 야구장 가셨어요? 넹ㅎ" 스티커 말풍선 밈 프레임 (모든 레이아웃 대응)
+  Widget _buildAgainStadiumOverlay(
+    Widget child, {
+    required Color teamColor,
+    required bool isStrip,
+    Alignment alignment = Alignment.center,
+  }) {
+    final replyFg = teamColor.computeLuminance() < 0.45
+        ? Colors.white
+        : const Color(0xFF0F172A);
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          top: -8,
+          left: isStrip ? 2 : 6,
+          child: IgnorePointer(
+            child: Transform.rotate(
+              angle: -0.04,
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isStrip ? 7 : 10,
+                  vertical: isStrip ? 2.5 : 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: const Color(0xFF1E293B),
+                    width: 1.3,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.14),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  '님 또 야구장 가셨어요?',
+                  style: TextStyle(
+                    fontSize: isStrip ? 7.0 : 8.2,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF141923),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -8,
+          right: isStrip ? 2 : 6,
+          child: IgnorePointer(
+            child: Transform.rotate(
+              angle: 0.06,
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isStrip ? 8 : 11,
+                  vertical: isStrip ? 2.5 : 4,
+                ),
+                decoration: BoxDecoration(
+                  color: teamColor,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: Colors.white, width: 1.4),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.16),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  '넹ㅎ',
+                  style: TextStyle(
+                    fontSize: isStrip ? 7.5 : 8.8,
+                    fontWeight: FontWeight.w900,
+                    color: replyFg,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Align(
+              alignment: alignment,
+              child: Transform.rotate(
+                angle: -0.1,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isStrip ? 9 : 12,
+                    vertical: isStrip ? 3 : 4.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: const Color(0xFF1F9D55),
+                      width: 2.0,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.16),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    '짜잔',
+                    style: TextStyle(
+                      fontSize: isStrip ? 8.5 : 10.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                      color: const Color(0xFF1D4ED8),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 방향 B: 캐릭터 없이 중앙에 딱 하나의 큰 말풍선을 얹는 밈 오버레이 (전 레이아웃 대응)
+  Widget _buildCenterMemeBubbleOverlay(
+    Widget child, {
+    required String text,
+    required Color bgColor,
+    required Color borderColor,
+    required Color textColor,
+    required bool isStrip,
+    Alignment alignment = Alignment.center,
+  }) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Align(
+              alignment: alignment,
+              child: Transform.rotate(
+                angle: -0.045,
+                child: Container(
+                  constraints: BoxConstraints(maxWidth: isStrip ? 168 : 228),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isStrip ? 11 : 14,
+                    vertical: isStrip ? 6 : 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: borderColor, width: 2.0),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.18),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    text,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: isStrip ? 9.2 : 10.8,
+                      fontWeight: FontWeight.w900,
+                      color: textColor,
+                      height: 1.28,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

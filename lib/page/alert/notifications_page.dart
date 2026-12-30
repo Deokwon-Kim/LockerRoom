@@ -227,6 +227,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       Navigator.push(
         context,
         MaterialPageRoute(
+          settings: const RouteSettings(name: '팀뉴스_상세'),
           builder: (context) => TeamNewsDetailPage.fromUrl(
             url: n.articleUrl!,
             title: n.articleTitle ?? n.preview ?? n.userNickName,
@@ -251,6 +252,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(name: '피드_상세'),
                 builder: (context) => FeedDetailPage(post: post),
               ),
             );
@@ -275,7 +277,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       } else if (isSeatViewComment) {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const SeatViewFeedPage()),
+          MaterialPageRoute(settings: const RouteSettings(name: '좌석시야_피드'), builder: (_) => const SeatViewFeedPage()),
         );
       } else if (isAttendanceComment) {
         final parts = n.postId!.split('_');
@@ -285,6 +287,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           Navigator.push(
             context,
             MaterialPageRoute(
+              settings: const RouteSettings(name: '직관기록_상세'),
               builder: (_) => IntutionRecordDetailPage(
                 gameId: gameId,
                 ownerUserId: ownerUid,
@@ -304,6 +307,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(name: '중고거래_상세'),
                 builder: (context) => AfterMarketDetailPage(
                   marketPost: marketPost,
                   postId: n.postId!,
@@ -351,6 +355,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '피드_상세'),
                   builder: (context) => FeedDetailPage(post: post),
                 ),
               );
@@ -419,6 +424,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       Navigator.push(
         context,
         MaterialPageRoute(
+          settings: const RouteSettings(name: '유저_프로필'),
           builder: (context) => UserDetailPage(userId: n.fromUserId),
         ),
       );
@@ -716,6 +722,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         ? () => Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: const RouteSettings(name: '유저_프로필'),
                               builder: (_) =>
                                   UserDetailPage(userId: n.fromUserId),
                             ),

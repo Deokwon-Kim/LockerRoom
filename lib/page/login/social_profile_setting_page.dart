@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/page/login/terms_gate_page.dart';
 import 'package:lockerroom/provider/user_provider.dart';
+import 'package:lockerroom/services/analytics_screen_service.dart';
 import 'package:provider/provider.dart';
 
 class SocialProfileSettingPage extends StatefulWidget {
@@ -31,6 +32,7 @@ class _SocialProfileSettingPageState extends State<SocialProfileSettingPage> {
   @override
   void initState() {
     super.initState();
+    AppScreenAnalytics.logScreen('소셜프로필설정', screenClass: 'SocialProfileSettingPage');
     _checkLoginProvider();
     _nickNameController.addListener(_onFormChanged);
     _nameController.addListener(_onFormChanged);
@@ -126,7 +128,7 @@ class _SocialProfileSettingPageState extends State<SocialProfileSettingPage> {
       if (!mounted) return;
 
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const TermsGatePage()),
+        MaterialPageRoute(settings: const RouteSettings(name: '약관동의'), builder: (context) => const TermsGatePage()),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

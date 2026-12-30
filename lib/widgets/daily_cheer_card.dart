@@ -120,6 +120,7 @@ class _DailyCheerCardState extends State<DailyCheerCard> {
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '오늘의_응원보드'),
                           builder: (_) => DailyCheerBoardPage(
                             teamName: widget.teamName,
                             teamColor: widget.teamColor,

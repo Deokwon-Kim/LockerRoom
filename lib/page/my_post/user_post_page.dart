@@ -10,12 +10,16 @@ import 'package:lockerroom/page/feed/feed_detail_page.dart';
 import 'package:lockerroom/page/feed/feed_edit_page.dart';
 import 'package:lockerroom/page/feed/feed_search_page.dart';
 import 'package:lockerroom/provider/block_provider.dart';
+import 'package:lockerroom/provider/comment_provider.dart';
 import 'package:lockerroom/provider/feed_provider.dart';
 import 'package:lockerroom/provider/profile_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/widgets/feed_hashtag_editor.dart';
 import 'package:lockerroom/widgets/feed_media_gallery.dart';
+import 'package:lockerroom/widgets/feed_share_sheet.dart';
+import 'package:lockerroom/widgets/ilu_shared_poll_text.dart';
 import 'package:lockerroom/widgets/ilu_user_avatar.dart';
+import 'package:lockerroom/widgets/sparkle_like_button.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 
@@ -136,6 +140,7 @@ class _UserPostPageState extends State<UserPostPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: '피드_상세'),
                           builder: (context) => FeedDetailPage(post: p),
                         ),
                       );
@@ -247,15 +252,12 @@ class _UserPostPageState extends State<UserPostPage> {
                                 ),
                               ],
                             ),
-                            if (p.text.isNotEmpty) ...[
+                            if (p.text.trim().isNotEmpty) ...[
                               const SizedBox(height: 10),
-                              Text(
-                                p.text,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  height: 1.45,
-                                  color: context.textPrimary,
-                                ),
+                              IluSharedPollText(
+                                rawText: p.text,
+                                postId: p.id,
+                                stripHashtags: p.hashtags,
                               ),
                             ],
                             if (p.hashtags.isNotEmpty) ...[
@@ -272,6 +274,7 @@ class _UserPostPageState extends State<UserPostPage> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
+                                      settings: const RouteSettings(name: '피드_검색'),
                                       builder: (_) =>
                                           FeedSearchPage(initialQuery: '#$tag'),
                                     ),
@@ -350,6 +353,177 @@ class _UserPostPageState extends State<UserPostPage> {
                                 maxSingleHeight: 400,
                                 multiItemHeight: 230,
                               ),
+                            // 좋아요, 댓글, 공유, 저장 액션 바
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.only(top: 10),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  top: BorderSide(
+                                    color: context.dividerColor,
+                                    width: 1,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  SparkleLikeButton(
+                                    isLiked:
+                                        currentUserId != null &&
+                                        p.likedBy.contains(currentUserId),
+                                    count: p.likesCount,
+                                    onTap: currentUserId == null
+                                        ? null
+                                        : () => feedProvider.toggleLikeAndNotify(
+                                            postId: p.id,
+                                            post: p,
+                                            currentUserId: currentUserId,
+                                            postOwnerId: p.userId,
+                                          ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          settings: const RouteSettings(
+                                            name: '피드_상세',
+                                          ),
+                                          builder: (_) =>
+                                              FeedDetailPage(post: p),
+                                        ),
+                                      );
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 2,
+                                        vertical: 4,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            CupertinoIcons.chat_bubble,
+                                            size: 18,
+                                            color: context.textSecondary,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Consumer<CommentProvider>(
+                                            builder: (context, cp, _) {
+                                              final count = cp
+                                                  .getComments(p.id)
+                                                  .length;
+                                              return Text(
+                                                '$count',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: context.textSecondary,
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      final accent =
+                                          context
+                                              .read<TeamProvider>()
+                                              .selectedTeam
+                                              ?.color ??
+                                          BUTTON;
+                                      showFeedShareSheet(
+                                        context,
+                                        p,
+                                        accentColor: accent,
+                                      );
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 2,
+                                        vertical: 4,
+                                      ),
+                                      child: Icon(
+                                        Icons.ios_share_rounded,
+                                        size: 19,
+                                        color: context.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Builder(
+                                    builder: (context) {
+                                      final isSaved = feedProvider.isSaved(
+                                        p.id,
+                                      );
+                                      final accent =
+                                          context
+                                              .read<TeamProvider>()
+                                              .selectedTeam
+                                              ?.color ??
+                                          BUTTON;
+                                      return GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () async {
+                                          if (currentUserId == null) {
+                                            LiquidGlassToast.show(
+                                              context,
+                                              '로그인 후 게시물을 저장할 수 있습니다.',
+                                            );
+                                            return;
+                                          }
+                                          try {
+                                            final nowSaved = await feedProvider
+                                                .toggleSavePost(
+                                                  postId: p.id,
+                                                  userId: currentUserId,
+                                                );
+                                            if (!context.mounted) return;
+                                            LiquidGlassToast.show(
+                                              context,
+                                              nowSaved
+                                                  ? '저장함에 게시물을 담았어요!'
+                                                  : '저장에서 해제되었습니다.',
+                                              duration: const Duration(
+                                                milliseconds: 1400,
+                                              ),
+                                            );
+                                          } catch (e) {
+                                            if (!context.mounted) return;
+                                            LiquidGlassToast.show(
+                                              context,
+                                              '저장 처리 실패: $e',
+                                            );
+                                          }
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 2,
+                                            vertical: 4,
+                                          ),
+                                          child: Icon(
+                                            isSaved
+                                                ? Icons.bookmark_rounded
+                                                : Icons.bookmark_border_rounded,
+                                            size: 20,
+                                            color: isSaved
+                                                ? context.readableColor(accent)
+                                                : context.textSecondary,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -764,6 +938,7 @@ class _UserPostPageState extends State<UserPostPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '피드_수정'),
                         builder: (context) => FeedEditPage(post: post),
                       ),
                     );

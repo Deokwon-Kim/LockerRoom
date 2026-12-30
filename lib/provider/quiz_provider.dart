@@ -73,6 +73,8 @@ class QuizProvider extends ChangeNotifier {
 
   // 타이머 & 찬스 카드 (게임당 각 1회)
   Timer? _questionTimer;
+  bool _waitingForAudio = false;
+  bool get isWaitingForAudio => _waitingForAudio;
   int _remainingSeconds = defaultQuestionSeconds;
   int _extraTimeSeconds = 0;
   bool _isTimedOut = false;
@@ -285,10 +287,31 @@ class QuizProvider extends ChangeNotifier {
 
   void _startQuestionTimer() {
     _stopQuestionTimer();
-    if (_mode != QuizMode.threeOut) return;
+    if (_mode != QuizMode.threeOut) {
+      _waitingForAudio = false;
+      return;
+    }
     _remainingSeconds = currentQuestionSeconds;
     _extraTimeSeconds = 0;
     _isTimedOut = false;
+
+    // 응원가(오디오) 문제는 최초 자동 재생이 끝난 뒤에 카운트다운 시작
+    final hasAudio =
+        currentQuestion?.audioPath != null &&
+        currentQuestion!.audioPath!.isNotEmpty;
+    if (hasAudio) {
+      _waitingForAudio = true;
+      notifyListeners();
+      return;
+    }
+
+    _waitingForAudio = false;
+    _beginCountdownTick();
+  }
+
+  void _beginCountdownTick() {
+    _stopQuestionTimer();
+    if (_mode != QuizMode.threeOut || _showExplanation || isGameOver) return;
     _questionTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_showExplanation || isGameOver) {
         timer.cancel();
@@ -303,6 +326,21 @@ class QuizProvider extends ChangeNotifier {
         _handleTimeout();
       }
     });
+  }
+
+  /// 최초 응원가 자동 재생 완료(또는 재생 실패) 시 카운트다운 시작.
+  /// 이미 시작된 이후 수동으로 다시 듣기를 눌러도 카운트는 멈추거나 초기화되지 않는다.
+  void startTimerAfterAutoAudio() {
+    if (!_waitingForAudio) return;
+    _waitingForAudio = false;
+    if (_mode != QuizMode.threeOut || _showExplanation || isGameOver) {
+      notifyListeners();
+      return;
+    }
+    _remainingSeconds = currentQuestionSeconds;
+    _questionStartTime = DateTime.now();
+    _beginCountdownTick();
+    notifyListeners();
   }
 
   void _stopQuestionTimer() {
@@ -366,6 +404,34 @@ class QuizProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  final Random _optionRng = Random();
+
+  /// 보기 순서(①②③④)를 무작위로 섞고 정답 인덱스도 함께 갱신한다.
+  /// - 'O/X', '모두 정답', 번호를 직접 참조하는 보기('1번과 2번' 등)는 섞지 않음.
+  QuizQuestionModel _shuffleQuestionOptions(QuizQuestionModel q) {
+    if (q.options.length < 2 ||
+        q.correctIndex < 0 ||
+        q.correctIndex >= q.options.length) {
+      return q;
+    }
+    final normalized = q.options.map((e) => e.trim()).toList();
+    if (normalized.length == 2 &&
+        ((normalized.contains('O') && normalized.contains('X')) ||
+            (normalized.contains('○') && normalized.contains('×')))) {
+      return q;
+    }
+    final hasPositionalRef = q.options.any(
+      (opt) => RegExp(r'(모두\s*정답|위\s*모두|없다|없음|[1-4]번|[①②③④])').hasMatch(opt),
+    );
+    if (hasPositionalRef) return q;
+
+    final answerText = q.options[q.correctIndex];
+    final shuffled = List<String>.from(q.options)..shuffle(_optionRng);
+    final newCorrectIdx = shuffled.indexOf(answerText);
+    if (newCorrectIdx < 0) return q;
+    return q.copyWith(options: shuffled, correctIndex: newCorrectIdx);
+  }
+
   List<QuizQuestionModel> _pickInitialQuestions({
     required List<QuizQuestionModel> candidates,
     required List<QuizQuestionModel> allPool,
@@ -382,32 +448,40 @@ class QuizProvider extends ChangeNotifier {
 
     if (mode != QuizMode.threeOut) {
       if (shuffledCandidates.length >= targetCount) {
-        return shuffledCandidates.take(targetCount).toList();
+        return shuffledCandidates
+            .take(targetCount)
+            .map(_shuffleQuestionOptions)
+            .toList();
       }
       final result = [...shuffledCandidates];
       final needed = targetCount - result.length;
       result.addAll(excluded.take(needed));
-      return result;
+      return result.map(_shuffleQuestionOptions).toList();
     }
 
-    // 3아웃 서바이벌 1~3회 선발 구간: easy -> medium -> hard 순으로 아껴서 출제
-    List<QuizQuestionModel> orderByInitialPhase(List<QuizQuestionModel> src) {
-      return [
-        ...src.where((q) => q.difficulty == 'easy'),
-        ...src.where((q) => q.difficulty == 'medium'),
-        ...src.where((q) => q.difficulty == 'hard'),
-      ];
+    // 3아웃 서바이벌 1~3회 선발 구간(초반 6문항):
+    // 선발 = easy 우선 (미출제 easy 부족 시 이미 푼 easy에서 보충),
+    // 전체 풀에 easy가 모자랄 때만 medium -> hard 순으로 채운다.
+    // (4~6회 필승조 = medium, 7~9회 마무리 = hard는 _replenishQuestionsIfNeeded에서 처리)
+    List<QuizQuestionModel> pickAllByDifficulty(String diff, int need) {
+      if (need <= 0) return const [];
+      final fromCand = shuffledCandidates
+          .where((q) => q.difficulty == diff)
+          .toList();
+      if (fromCand.length >= need) {
+        return fromCand.take(need).toList();
+      }
+      final fromExcl = excluded.where((q) => q.difficulty == diff).toList();
+      return [...fromCand, ...fromExcl.take(need - fromCand.length)];
     }
 
-    final orderedCandidates = orderByInitialPhase(shuffledCandidates);
-    if (orderedCandidates.length >= targetCount) {
-      return orderedCandidates.take(targetCount).toList();
+    final result = <QuizQuestionModel>[];
+    for (final diff in const ['easy', 'medium', 'hard']) {
+      if (result.length >= targetCount) break;
+      result.addAll(pickAllByDifficulty(diff, targetCount - result.length));
     }
 
-    final result = [...orderedCandidates];
-    final needed = targetCount - result.length;
-    result.addAll(orderByInitialPhase(excluded).take(needed));
-    return result;
+    return result.take(targetCount).map(_shuffleQuestionOptions).toList();
   }
 
   // ====== 퀴즈 시작 ======
@@ -418,7 +492,8 @@ class QuizProvider extends ChangeNotifier {
     String difficulty = 'all',
     bool? isDefendingBattingKing,
   }) async {
-    _selectedDifficulty = difficulty;
+    final effectiveDifficulty = mode == QuizMode.threeOut ? 'all' : difficulty;
+    _selectedDifficulty = effectiveDifficulty;
     if (isDefendingBattingKing != null) {
       _isDefendingBattingKing = isDefendingBattingKing;
     }
@@ -426,7 +501,7 @@ class QuizProvider extends ChangeNotifier {
       await startRandomQuiz(
         questionCount: mode == QuizMode.threeOut ? 6 : questionCount,
         mode: mode,
-        difficulty: difficulty,
+        difficulty: effectiveDifficulty,
         isDefendingBattingKing: _isDefendingBattingKing,
       );
       return;
@@ -442,7 +517,7 @@ class QuizProvider extends ChangeNotifier {
       // 로컬 데이터에서 문제 가져오기 (난이도 필터 적용 + quizId 중복 제거)
       final rawQuestions = QuizData.getByCategoryAndDifficulty(
         category,
-        difficulty: difficulty,
+        difficulty: effectiveDifficulty,
         minCount: targetCount,
       );
       final seenIds = <String>{};
@@ -501,7 +576,8 @@ class QuizProvider extends ChangeNotifier {
     String difficulty = 'all',
     bool? isDefendingBattingKing,
   }) async {
-    _selectedDifficulty = difficulty;
+    final effectiveDifficulty = mode == QuizMode.threeOut ? 'all' : difficulty;
+    _selectedDifficulty = effectiveDifficulty;
     if (isDefendingBattingKing != null) {
       _isDefendingBattingKing = isDefendingBattingKing;
     }
@@ -536,7 +612,7 @@ class QuizProvider extends ChangeNotifier {
       // 모든 카테고리에서 가져오기 (난이도 필터 적용 + quizId 중복 제거)
       final rawQuestions = QuizData.getByCategoryAndDifficulty(
         '랜덤',
-        difficulty: difficulty,
+        difficulty: effectiveDifficulty,
         minCount: targetCount,
       );
       final seenIds = <String>{};
@@ -926,7 +1002,7 @@ class QuizProvider extends ChangeNotifier {
         pool = List<QuizQuestionModel>.from(_allQuestions);
       }
       pool.shuffle();
-      final batch = pool.take(10).toList();
+      final batch = pool.take(10).map(_shuffleQuestionOptions).toList();
       _currentQuestions.addAll(batch);
       _sessionQuestionIds.addAll(batch.map((q) => q.quizId));
     } finally {

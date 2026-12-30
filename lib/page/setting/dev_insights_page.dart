@@ -77,7 +77,7 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
       if (!mounted) return;
       await _load();
       if (!mounted) return;
-      LiquidGlassToast.show(context, '기존 데이터 동기화 완료 (다이어리 ${meta.diaryBooks}권 · 속지 ${meta.diarySheets}장 · 직관 ${meta.attendances}건 · 네컷 ${meta.fourCuts}건 · 퀴즈 ${meta.quizzes}건)');
+      LiquidGlassToast.show(context, '기존 데이터 동기화 완료 (다이어리 ${meta.diaryBooks}권 · 속지 ${meta.diarySheets}장 · 직관 ${meta.attendances}건 · 네컷 ${meta.fourCuts}건 · 퀴즈 ${meta.quizzes}건 · 모의고사 ${meta.mockExams}건)');
     } catch (e) {
       if (!mounted) return;
       LiquidGlassToast.show(context, '동기화 실패: $e');
@@ -248,7 +248,7 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
         ? '아직 기존 Firestore 데이터가 동기화되지 않았어요.'
         : '마지막 동기화: ${syncedAt.year}.${syncedAt.month.toString().padLeft(2, '0')}.${syncedAt.day.toString().padLeft(2, '0')} '
             '${syncedAt.hour.toString().padLeft(2, '0')}:${syncedAt.minute.toString().padLeft(2, '0')} · '
-            '다이어리 ${meta!.diaryBooks}권 / 속지 ${meta.diarySheets}장 / 직관 ${meta.attendances}건 / 네컷 ${meta.fourCuts}건 / 퀴즈 ${meta.quizzes}건';
+            '다이어리 ${meta!.diaryBooks}권 / 속지 ${meta.diarySheets}장 / 직관 ${meta.attendances}건 / 네컷 ${meta.fourCuts}건 / 퀴즈 ${meta.quizzes}건 / 모의고사 ${meta.mockExams}건';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -386,6 +386,7 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
     final totalIntuition =
         sourceTotal >= stadiumTotal ? sourceTotal : stadiumTotal;
     final totalQuiz = _sumCategory('quiz_mode');
+    final totalMockExam = _sumCategory('mock_exam_team');
     final totalDiary = _sumCategory('diary_cover');
     final totalCreative = _sumCategory('four_cut') + _sumCategory('photobook');
     final topCover = _byCategory('diary_cover').firstOrNull;
@@ -407,9 +408,9 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
             const SizedBox(width: 8),
             Expanded(
               child: _kpiCard(
-                '퀴즈 완료',
+                '퀴즈 · 모의고사',
                 '$totalQuiz회',
-                '일반+서바이벌+복습',
+                '모의고사 $totalMockExam회 포함',
                 const Color(0xFF7C3AED),
               ),
             ),
@@ -439,7 +440,8 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
         ),
         const SizedBox(height: 12),
         _barPanel('전체 기능별 사용 비중', [
-          ('퀴즈 플레이', totalQuiz, const Color(0xFF7C3AED)),
+          ('퀴즈 플레이', (totalQuiz - totalMockExam).clamp(0, totalQuiz), const Color(0xFF7C3AED)),
+          ('구단별 모의고사', totalMockExam, const Color(0xFF0F766E)),
           ('직관 기록 등록', totalIntuition, const Color(0xFF2563EB)),
           ('다이어리 · 네컷 · 포토북', totalDiary + totalCreative, const Color(0xFFE11D48)),
         ]),
@@ -1134,10 +1136,20 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
     final modes = _byCategory('quiz_mode');
     final cats = _byCategory('quiz_category');
     final teams = _byCategory('quiz_team');
+    final mockTeams = _byCategory('mock_exam_team');
+    final mockGrades = _byCategory('mock_exam_grade')
+      ..sort((a, b) => a.key.compareTo(b.key));
+    final mockShares = _byCategory('mock_exam_share');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _statListPanel('모드별 플레이 수', modes, const Color(0xFF7C3AED)),
+        const SizedBox(height: 12),
+        _statListPanel('모의고사 구단별 응시 수', mockTeams, const Color(0xFF0F766E)),
+        const SizedBox(height: 12),
+        _statListPanel('모의고사 등급 분포 (1~5등급)', mockGrades, const Color(0xFFD97706)),
+        const SizedBox(height: 12),
+        _statListPanel('모의고사 성적표 공유 경로', mockShares, const Color(0xFFE11D48)),
         const SizedBox(height: 12),
         _statListPanel('종류(카테고리)별 플레이 수', cats, const Color(0xFF2563EB)),
         const SizedBox(height: 12),
@@ -1148,11 +1160,14 @@ class _DevInsightsPageState extends State<DevInsightsPage> {
 
   Widget _buildIntuitionTab() {
     final sources = _byCategory('intuition_source');
+    final scanEntries = _byCategory('ticket_scan_entry');
     final stadiums = _byCategory('intuition_stadium');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _statListPanel('기록 등록 방식 (스캔 · 직접입력 · 기존)', sources, const Color(0xFF2563EB)),
+        const SizedBox(height: 12),
+        _statListPanel('홈 티켓 스캔 진입 경로', scanEntries, const Color(0xFFE11D48)),
         const SizedBox(height: 12),
         _statListPanel('구장별 직관 기록 순위', stadiums, const Color(0xFF0F172A)),
       ],

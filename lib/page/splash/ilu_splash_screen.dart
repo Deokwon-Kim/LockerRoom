@@ -255,7 +255,7 @@ class _IluSplashViewState extends State<IluSplashView>
                       child: SlideTransition(
                         position: tagSlide,
                         child: const Text(
-                          '1루부터 시작하는 야구 일상',
+                          '야구팬들의 놀이터',
                           style: TextStyle(
                             color: _IluSplashColors.sub,
                             fontSize: 13.5,
@@ -304,7 +304,7 @@ class _IluSplashViewState extends State<IluSplashView>
                   FadeTransition(
                     opacity: metaOpacity,
                     child: Text(
-                      'BASEBALL ARCHIVE',
+                      'BASEBALL PLAYGROUND',
                       style: TextStyle(
                         color: _IluSplashColors.ink.withValues(alpha: 0.42),
                         fontSize: 10,
