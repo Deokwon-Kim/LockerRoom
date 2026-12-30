@@ -546,7 +546,7 @@ class UploadProvider extends ChangeNotifier {
           videoUrl = await payload.videoPreprocessFuture;
         }
         if (videoUrl == null) {
-          _uploadStatusText = '동영상 화질 최적화 중...';
+          _uploadStatusText = '동영상 업로드 중...';
           notifyListeners();
           final compressedVideo = await _compressBeforeUpload(payload.video!);
           _uploadStatusText = '동영상 업로드 중...';
