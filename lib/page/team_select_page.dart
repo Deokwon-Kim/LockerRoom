@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lockerroom/bottom_tab_bar/bottom_tab_bar.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/model/team_model.dart';
+import 'package:lockerroom/page/onboarding/onboarding_page.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:lockerroom/widgets/liquid_glass_ui.dart';
@@ -43,10 +44,35 @@ class _TeamSelectPageState extends State<TeamSelectPage> {
       if (widget.isChanging) {
         Navigator.pop(context, teamName);
       } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(settings: const RouteSettings(name: '홈_메인'), builder: (context) => const BottomTabBar()),
-        );
+        final seenOnboarding = await OnboardingPage.hasSeen();
+        if (!mounted) return;
+        final navigator = Navigator.of(context);
+        if (!seenOnboarding) {
+          navigator.pushAndRemoveUntil(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: '온보딩'),
+              builder: (_) => OnboardingPage(
+                onComplete: () {
+                  navigator.pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      settings: const RouteSettings(name: '홈_메인'),
+                      builder: (_) => const BottomTabBar(),
+                    ),
+                    (route) => false,
+                  );
+                },
+              ),
+            ),
+            (route) => false,
+          );
+        } else {
+          navigator.pushReplacement(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: '홈_메인'),
+              builder: (context) => const BottomTabBar(),
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {

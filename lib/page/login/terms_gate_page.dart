@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
 import 'package:lockerroom/bottom_tab_bar/bottom_tab_bar.dart';
+import 'package:lockerroom/page/onboarding/onboarding_page.dart';
 import 'package:lockerroom/page/team_select_page.dart';
 import 'package:lockerroom/services/analytics_screen_service.dart';
 
@@ -50,16 +51,45 @@ class _TermsGatePageState extends State<TermsGatePage> {
           .doc(uid)
           .get();
       final team = doc.data()?['team'] as String?;
+      final hasTeam = team != null && team.isNotEmpty;
+      final seenOnboarding = await OnboardingPage.hasSeen();
       if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          settings: const RouteSettings(name: '홈_메인'),
-          builder: (_) => (team != null && team.isNotEmpty)
-              ? const BottomTabBar()
-              : const TeamSelectPage(),
-        ),
-        (route) => false,
-      );
+      final navigator = Navigator.of(context);
+      if (!hasTeam) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '팀선택'),
+            builder: (_) => const TeamSelectPage(),
+          ),
+          (route) => false,
+        );
+      } else if (!seenOnboarding) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '온보딩'),
+            builder: (_) => OnboardingPage(
+              onComplete: () {
+                navigator.pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: '홈_메인'),
+                    builder: (_) => const BottomTabBar(),
+                  ),
+                  (route) => false,
+                );
+              },
+            ),
+          ),
+          (route) => false,
+        );
+      } else {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '홈_메인'),
+            builder: (_) => const BottomTabBar(),
+          ),
+          (route) => false,
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
