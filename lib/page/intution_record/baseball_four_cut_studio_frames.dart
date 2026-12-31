@@ -35,6 +35,13 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     final isStadiumDesign = design.isStadium;
     final isSpecialDesign = design.isSpecialTheme;
     final specialSpec = design.specialSpec;
+    final isRecentMemeDesign =
+        design == FourCutFrameDesign.chatMeme ||
+        design == FourCutFrameDesign.againStadium ||
+        design == FourCutFrameDesign.openingMeme ||
+        design == FourCutFrameDesign.noWalkMeme ||
+        design == FourCutFrameDesign.viewerHardMeme ||
+        design == FourCutFrameDesign.unfairBaseball;
     final isLightFrame = specialSpec != null
         ? !specialSpec.isDark
         : design == FourCutFrameDesign.customPhoto
@@ -42,9 +49,12 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
               customBgTint == CustomPhotoTint.cream)
         : !design.supportsBaseTone
         ? true
+        : isRecentMemeDesign
+        ? (_theme == FourCutTheme.team
+              ? teamColor.computeLuminance() > 0.55
+              : _theme != FourCutTheme.dark)
         : isMemeDesign
-        ? ((design == FourCutFrameDesign.diehard ||
-                  design == FourCutFrameDesign.unfairBaseball)
+        ? (design == FourCutFrameDesign.diehard
               ? false
               : _theme != FourCutTheme.dark)
         : isStadiumDesign
@@ -103,6 +113,46 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       );
     } else if (isMemeDesign) {
       final isDarkMode = _theme == FourCutTheme.dark;
+      Color resolveMemeBg(Color defaultLight, Color defaultDark) {
+        switch (_theme) {
+          case FourCutTheme.white:
+            return defaultLight;
+          case FourCutTheme.dark:
+            return defaultDark;
+          case FourCutTheme.team:
+            return teamColor;
+          case FourCutTheme.pastel:
+            return profile.softTint;
+          case FourCutTheme.cream:
+          case FourCutTheme.babyPink:
+          case FourCutTheme.softSky:
+          case FourCutTheme.butterYellow:
+          case FourCutTheme.sageMint:
+          case FourCutTheme.softLavender:
+            return _theme.fixedColor ?? defaultLight;
+        }
+      }
+
+      Color resolveMemeBorder(Color defaultLight, Color defaultDark) {
+        switch (_theme) {
+          case FourCutTheme.team:
+            return isLightFrame
+                ? Colors.black.withValues(alpha: 0.14)
+                : Colors.white.withValues(alpha: 0.24);
+          case FourCutTheme.pastel:
+            return teamColor.withValues(alpha: 0.28);
+          case FourCutTheme.dark:
+            return defaultDark;
+          case FourCutTheme.white:
+          case FourCutTheme.cream:
+          case FourCutTheme.babyPink:
+          case FourCutTheme.softSky:
+          case FourCutTheme.butterYellow:
+          case FourCutTheme.sageMint:
+          case FourCutTheme.softLavender:
+            return defaultLight;
+        }
+      }
       switch (design) {
         case FourCutFrameDesign.yaalmot:
           frameDecoration = BoxDecoration(
@@ -194,12 +244,13 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           break;
         case FourCutFrameDesign.chatMeme:
           frameDecoration = BoxDecoration(
-            color: isDarkMode ? const Color(0xFF111827) : Colors.white,
+            color: resolveMemeBg(Colors.white, const Color(0xFF111827)),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isDarkMode
-                  ? const Color(0xFF334155)
-                  : const Color(0xFFDCE2EC),
+              color: resolveMemeBorder(
+                const Color(0xFFDCE2EC),
+                const Color(0xFF334155),
+              ),
               width: 1.5,
             ),
             boxShadow: isThumbnail
@@ -215,12 +266,16 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           break;
         case FourCutFrameDesign.againStadium:
           frameDecoration = BoxDecoration(
-            color: isDarkMode ? const Color(0xFF1A1E26) : const Color(0xFFFCFCFA),
+            color: resolveMemeBg(
+              const Color(0xFFFCFCFA),
+              const Color(0xFF1A1E26),
+            ),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: isDarkMode
-                  ? const Color(0xFF334155)
-                  : const Color(0xFFE2E6EE),
+              color: resolveMemeBorder(
+                const Color(0xFFE2E6EE),
+                const Color(0xFF334155),
+              ),
               width: 1.5,
             ),
             boxShadow: isThumbnail
@@ -236,10 +291,16 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           break;
         case FourCutFrameDesign.openingMeme:
           frameDecoration = BoxDecoration(
-            color: isDarkMode ? const Color(0xFF1C1917) : const Color(0xFFFDFBF7),
+            color: resolveMemeBg(
+              const Color(0xFFFDFBF7),
+              const Color(0xFF1C1917),
+            ),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isDarkMode ? Colors.white70 : const Color(0xFF27272A),
+              color: resolveMemeBorder(
+                const Color(0xFF27272A),
+                Colors.white70,
+              ),
               width: 1.8,
             ),
             boxShadow: isThumbnail
@@ -255,12 +316,13 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           break;
         case FourCutFrameDesign.noWalkMeme:
           frameDecoration = BoxDecoration(
-            color: isDarkMode ? const Color(0xFF111827) : Colors.white,
+            color: resolveMemeBg(Colors.white, const Color(0xFF111827)),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isDarkMode
-                  ? const Color(0xFF475569)
-                  : const Color(0xFF94A3B8),
+              color: resolveMemeBorder(
+                const Color(0xFF94A3B8),
+                const Color(0xFF475569),
+              ),
               width: 1.8,
             ),
             boxShadow: isThumbnail
@@ -276,12 +338,16 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           break;
         case FourCutFrameDesign.viewerHardMeme:
           frameDecoration = BoxDecoration(
-            color: isDarkMode ? const Color(0xFF141C29) : const Color(0xFFF3F6FA),
+            color: resolveMemeBg(
+              const Color(0xFFF3F6FA),
+              const Color(0xFF141C29),
+            ),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isDarkMode
-                  ? const Color(0xFF334155)
-                  : const Color(0xFFCBD5E1),
+              color: resolveMemeBorder(
+                const Color(0xFFCBD5E1),
+                const Color(0xFF334155),
+              ),
               width: 1.8,
             ),
             boxShadow: isThumbnail
@@ -297,14 +363,22 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           break;
         case FourCutFrameDesign.unfairBaseball:
           frameDecoration = BoxDecoration(
-            color: const Color(0xFF0E0E10),
+            color: resolveMemeBg(Colors.white, const Color(0xFF0E0E10)),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFF27272A), width: 1.8),
+            border: Border.all(
+              color: resolveMemeBorder(
+                const Color(0xFFD4D4D8),
+                const Color(0xFF27272A),
+              ),
+              width: 1.8,
+            ),
             boxShadow: isThumbnail
                 ? null
                 : [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.3),
+                      color: Colors.black.withValues(
+                        alpha: isLightFrame ? 0.12 : 0.3,
+                      ),
                       blurRadius: 24,
                       offset: const Offset(0, 12),
                     ),
@@ -516,8 +590,16 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           break;
         case FourCutFrameDesign.customPhoto:
           frameDecoration = BoxDecoration(
-            color: const Color(0xFF111827),
+            color: _diyUseCustomBgColor ? _diyBgColor : const Color(0xFF111827),
             borderRadius: BorderRadius.circular(10),
+            border: _diyUseCustomBgColor
+                ? Border.all(
+                    color: _diyBgColor.computeLuminance() < 0.45
+                        ? const Color(0xFFF4F4F2)
+                        : const Color(0xFF141414),
+                    width: 1.5,
+                  )
+                : null,
             boxShadow: shadowList,
           );
           break;
@@ -531,15 +613,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       switch (_theme) {
         case FourCutTheme.team:
           frameDecoration = BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(teamColor, Colors.white, 0.14) ?? teamColor,
-                teamColor,
-                Color.lerp(teamColor, Colors.black, 0.35) ?? teamColor,
-              ],
-            ),
+            color: teamColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: isThumbnail
                 ? null
@@ -554,11 +628,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           break;
         case FourCutTheme.dark:
           frameDecoration = BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF171F30), Color(0xFF090D16)],
-            ),
+            color: const Color(0xFF0E0E10),
             borderRadius: BorderRadius.circular(16),
             boxShadow: isThumbnail
                 ? null
@@ -633,7 +703,13 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       );
     }
 
-    final frameWidth = isStrip ? 196.0 : (layout.isLandscape ? 356.0 : 292.0);
+    final frameWidth = isStrip
+        ? 166.0
+        : (layout.isLandscape
+              ? 356.0
+              : (design == FourCutFrameDesign.customPhoto || design.isMeme
+                    ? 268.0
+                    : 292.0));
     if (design.isSimpleInningFilm) {
       return _buildSimpleInningFilmFrame(
         design: design,
@@ -681,6 +757,46 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         customLockerName: isThumbnail ? null : _lockerNameCtrl.text,
         customLockerNumber: isThumbnail ? null : _lockerNumCtrl.text,
         customLockerPlateColor: isThumbnail ? null : _lockerPlateColor,
+      );
+    }
+
+    if (InningFilmDoodleMemeFrame.supportedDesigns.contains(design)) {
+      final sig = InningFilmDoodleMemeFrame.signaturePalette(design);
+      final bool useCustom = !isThumbnail && _hasCustomMemeTheme;
+      final Color dBg;
+      final Color dInk;
+      if (!useCustom) {
+        dBg = sig.bg;
+        dInk = sig.ink;
+      } else {
+        dBg = switch (_theme) {
+          FourCutTheme.white => Colors.white,
+          FourCutTheme.dark => const Color(0xFF141416),
+          FourCutTheme.team => teamColor,
+          FourCutTheme.pastel => profile.softTint,
+          _ => _theme.fixedColor ?? Colors.white,
+        };
+        dInk = dBg.computeLuminance() < 0.45
+            ? const Color(0xFFF4F4F2)
+            : const Color(0xFF141414);
+      }
+      final frameIsLight = dBg.computeLuminance() >= 0.45;
+      final cuts = _buildCutsStage(
+        frameIsLight,
+        dInk,
+        overrideLayout: layout,
+        overrideDesign: design,
+        isThumbnail: isThumbnail,
+      );
+      return InningFilmDoodleMemeFrame(
+        design: design,
+        layout: layout,
+        frameWidth: frameWidth,
+        cuts: cuts,
+        bgColor: dBg,
+        inkColor: dInk,
+        isStrip: isStrip,
+        isThumbnail: isThumbnail,
       );
     }
 
@@ -786,18 +902,10 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                   ),
                   child: (customBgFile != null && customBgFile.existsSync())
                       ? Image.file(customBgFile, fit: BoxFit.cover)
-                      : const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color(0xFFFDE68A),
-                                Color(0xFFFCA5A5),
-                                Color(0xFF93C5FD),
-                              ],
-                            ),
-                          ),
+                      : ColoredBox(
+                          color: _diyUseCustomBgColor
+                              ? _diyBgColor
+                              : const Color(0xFFF3F4F6),
                         ),
                 ),
               ),
@@ -904,16 +1012,32 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
             ),
           Padding(
             padding: EdgeInsets.fromLTRB(
-              specialSpec?.pattern == SpecialFramePattern.film ? 19 : 13,
-              (design == FourCutFrameDesign.christmas ||
-                      design == FourCutFrameDesign.christmasSanta ||
-                      design == FourCutFrameDesign.christmasSantaRed ||
-                      design == FourCutFrameDesign.christmasSleigh ||
-                      specialSpec != null)
+              specialSpec?.pattern == SpecialFramePattern.film
+                  ? 19
+                  : (design == FourCutFrameDesign.customPhoto || design.isMeme
+                        ? 7
+                        : 13),
+              design == FourCutFrameDesign.customPhoto
+                  ? ((_diyLogoPosition == DiyLogoPosition.topLeft ||
+                            _diyLogoPosition == DiyLogoPosition.topCenter ||
+                            _diyLogoPosition == DiyLogoPosition.topRight)
+                        ? 34
+                        : 14)
+                  : (design == FourCutFrameDesign.christmas ||
+                        design == FourCutFrameDesign.christmasSanta ||
+                        design == FourCutFrameDesign.christmasSantaRed ||
+                        design == FourCutFrameDesign.christmasSleigh ||
+                        specialSpec != null)
                   ? 16
                   : 13,
-              specialSpec?.pattern == SpecialFramePattern.film ? 19 : 13,
-              12,
+              specialSpec?.pattern == SpecialFramePattern.film
+                  ? 19
+                  : (design == FourCutFrameDesign.customPhoto || design.isMeme
+                        ? 7
+                        : 13),
+              design == FourCutFrameDesign.customPhoto
+                  ? (_diyShowWatermark ? 28 : 14)
+                  : 12,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1409,6 +1533,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                                   );
                                 },
                               ),
+                            if (design != FourCutFrameDesign.customPhoto)
                             Container(
                               padding: const EdgeInsets.only(top: 6),
                               decoration: BoxDecoration(
@@ -1478,6 +1603,14 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         ],
       ),
     );
+    if (design == FourCutFrameDesign.customPhoto && !isThumbnail) {
+      return _buildDiyCustomFrameWrapper(
+        frameBody: frameBody,
+        frameWidth: frameWidth,
+        isStrip: isStrip,
+        isLightFrame: isLightFrame,
+      );
+    }
     if (design != FourCutFrameDesign.customJersey) {
       return frameBody;
     }
@@ -3089,7 +3222,10 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     final design = overrideDesign ?? _design;
     final spec = design.specialSpec;
     final bool isSimple =
-        design.isSimpleInningFilm || design.isBaseballObjectSeries;
+        design.isSimpleInningFilm ||
+        design.isBaseballObjectSeries ||
+        design.isMeme ||
+        design == FourCutFrameDesign.customPhoto;
     final bool sharpCorner =
         design.isMeme ||
         spec?.pattern == SpecialFramePattern.film ||
@@ -3115,6 +3251,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       FourCutFrameDesign.customJersey,
       FourCutFrameDesign.loserCare,
       FourCutFrameDesign.splitRival,
+      FourCutFrameDesign.customPhoto,
     };
     final hideStageWatermark =
         isThumbnail || design.isMeme || skipStageWatermark.contains(design);
@@ -3127,7 +3264,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
             for (int i = 0; i < 3; i++) ...[
               _buildCutSlot(
                 i,
-                height: 112,
+                height: 124,
                 radius: isSimple
                     ? 0.0
                     : (sharpCorner ? 2.0 : (spec != null ? 5.0 : 6.0)),
@@ -3144,7 +3281,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
             for (int i = 0; i < 4; i++) ...[
               _buildCutSlot(
                 i,
-                height: 92,
+                height: 124,
                 radius: isSimple
                     ? 0.0
                     : (sharpCorner ? 2.0 : (spec != null ? 5.0 : 8.0)),
@@ -3505,7 +3642,6 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
       '직관 베스트',
     ];
     final bool useCustomBorder = activeDesign == FourCutFrameDesign.customPhoto;
-    final Color customTeamCol = _selectedTeam?.color ?? const Color(0xFF131D36);
     final BoxBorder? slotBorder = specialSpec != null
         ? Border.all(
             color: specialSpec.slotBorderColor,
@@ -3519,29 +3655,14 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
         : isChristmasSanta
         ? Border.all(color: const Color(0xFFFDE68A), width: 1.5)
         : useCustomBorder
-        ? switch (_customCutBorder) {
-            CustomCutBorder.white => Border.all(
-              color: Colors.white,
-              width: 2.5,
-            ),
-            CustomCutBorder.shadow => Border.all(
-              color: Colors.white.withValues(alpha: 0.9),
-              width: 1.4,
-            ),
-            CustomCutBorder.team => Border.all(
-              color: customTeamCol,
-              width: 2.5,
-            ),
-            CustomCutBorder.none => null,
-          }
+        ? null
         : (file == null
               ? Border.all(
                   color: Colors.white.withValues(alpha: 0.16),
                   width: 1,
                 )
               : null);
-    final bool hasCustomShadow =
-        useCustomBorder && _customCutBorder == CustomCutBorder.shadow;
+    final bool hasCustomShadow = false;
     return GestureDetector(
       onTap: () {
         if (_swapMode) {
@@ -4277,7 +4398,6 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
     required bool isStrip,
     required FourCutFrameDesign design,
   }) {
-    final primaryNick = profile.nick.split(' · ').first;
     final String leftLabel;
     switch (design) {
       case FourCutFrameDesign.receipt:
@@ -4326,7 +4446,7 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
             ? '📍 ${profile.stadiumName}'
             : design.isMeme
             ? 'inning film'
-            : 'ilu × $primaryNick';
+            : '';
     }
     if (leftLabel.isEmpty) {
       return const SizedBox.shrink();
@@ -4581,6 +4701,318 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
           color: textColor,
           height: 1.15,
         ),
+      ),
+    );
+  }
+
+  /// DIY 프레임 위에 로고 위치 교체 + 공식 워터마크 + 드래그 가능한 스티커/말풍선 레이어 렌더링
+  Widget _buildDiyCustomFrameWrapper({
+    required Widget frameBody,
+    required double frameWidth,
+    required bool isStrip,
+    required bool isLightFrame,
+  }) {
+    final bg = _diyUseCustomBgColor
+        ? _diyBgColor
+        : (isLightFrame ? Colors.white : const Color(0xFF111827));
+    final isDark = _diyUseCustomBgColor
+        ? _diyBgColor.computeLuminance() < 0.45
+        : !isLightFrame;
+    final ink = isDark ? const Color(0xFFF4F4F2) : const Color(0xFF141414);
+
+    Widget logoPill() => Text(
+      'inning film',
+      style: TextStyle(
+        fontSize: isStrip ? 10.0 : 11.5,
+        fontWeight: FontWeight.w900,
+        fontStyle: FontStyle.italic,
+        letterSpacing: -0.3,
+        color: ink,
+        height: 1.0,
+      ),
+    );
+
+    Widget stickerContent(DiyStickerItem s) {
+      if (s.assetPath != null) {
+        final img = Image.asset(
+          s.assetPath!,
+          width: 48,
+          height: 48,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+        );
+        if (!isDark) return img;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.translate(
+              offset: const Offset(0.9, 0),
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
+                child: img,
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(-0.9, 0),
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
+                child: img,
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(0, 0.9),
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
+                child: img,
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -0.9),
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
+                child: img,
+              ),
+            ),
+            img,
+          ],
+        );
+      }
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: ink, width: 1.4),
+        ),
+        child: Text(
+          s.badgeText ?? '',
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w900,
+            color: ink,
+          ),
+        ),
+      );
+    }
+
+    Widget bubbleContent(DiyBubbleItem b) {
+      final radius = switch (b.style) {
+        DiyBubbleStyle.oval => 999.0,
+        DiyBubbleStyle.pill => 9.0,
+        DiyBubbleStyle.tag => 2.5,
+      };
+      return Transform.scale(
+        scale: b.scale.clamp(0.6, 1.8),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 148),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: const Color(0xFF141414), width: 1.3),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.14),
+                blurRadius: 4,
+                offset: const Offset(0, 1.5),
+              ),
+            ],
+          ),
+          child: Text(
+            b.text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF141414),
+              height: 1.24,
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget wrapDraggable({
+      required String id,
+      required Offset offset,
+      required Widget child,
+      required ValueChanged<Offset> onMove,
+      required VoidCallback onDelete,
+    }) {
+      final selected = _selectedDiyItemId == id && !_isExporting;
+      return Positioned(
+        left: offset.dx,
+        top: offset.dy,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _selectedDiyItemId = id),
+          onPanUpdate: (d) => setState(() {
+            _selectedDiyItemId = id;
+            onMove(offset + d.delta);
+          }),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                decoration: selected
+                    ? BoxDecoration(
+                        border: Border.all(
+                          color: const Color(0xFF0284C7),
+                          width: 1.4,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      )
+                    : null,
+                child: child,
+              ),
+              if (selected)
+                Positioned(
+                  top: -9,
+                  right: -9,
+                  child: GestureDetector(
+                    onTap: () => setState(() {
+                      onDelete();
+                      if (_selectedDiyItemId == id) _selectedDiyItemId = null;
+                    }),
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF0F172A),
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 11,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: _selectedDiyItemId != null
+          ? () => setState(() => _selectedDiyItemId = null)
+          : null,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          frameBody,
+
+          // 상단/하단 중앙 로고 위치 오버레이
+          if (_diyLogoPosition != DiyLogoPosition.hidden)
+            Positioned(
+              top: _diyLogoPosition == DiyLogoPosition.bottomCenter ? null : 8,
+              bottom: _diyLogoPosition == DiyLogoPosition.bottomCenter
+                  ? (_diyShowWatermark ? 26 : 10)
+                  : null,
+              left: 10,
+              right: 10,
+              child: IgnorePointer(
+                child: Align(
+                  alignment: switch (_diyLogoPosition) {
+                    DiyLogoPosition.topLeft => Alignment.centerLeft,
+                    DiyLogoPosition.topCenter => Alignment.center,
+                    DiyLogoPosition.topRight => Alignment.centerRight,
+                    DiyLogoPosition.bottomCenter => Alignment.center,
+                    DiyLogoPosition.hidden => Alignment.centerLeft,
+                  },
+                  child: logoPill(),
+                ),
+              ),
+            ),
+
+          // 공식 하단 워터마크 (`TAKE A inningfilm` / `ilu`)
+          if (_diyShowWatermark)
+            Positioned(
+              bottom: 6,
+              left: 12,
+              right: 12,
+              child: IgnorePointer(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          'TAKE A ',
+                          style: TextStyle(
+                            fontSize: isStrip ? 6.0 : 6.8,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
+                            color: ink.withValues(alpha: 0.88),
+                          ),
+                        ),
+                        Text(
+                          'inningfilm',
+                          style: TextStyle(
+                            fontSize: isStrip ? 7.8 : 9.0,
+                            fontWeight: FontWeight.w900,
+                            fontStyle: FontStyle.italic,
+                            letterSpacing: -0.2,
+                            color: ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      'ilu',
+                      style: TextStyle(
+                        fontSize: isStrip ? 8.4 : 9.6,
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                        color: ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+          // 드래그 가능한 스티커 레이어
+          for (int i = 0; i < _diyStickers.length; i++)
+            wrapDraggable(
+              id: _diyStickers[i].id,
+              offset: _diyStickers[i].offset,
+              child: stickerContent(_diyStickers[i]),
+              onMove: (next) =>
+                  _diyStickers[i] = _diyStickers[i].copyWith(offset: next),
+              onDelete: () => _diyStickers.removeAt(i),
+            ),
+
+          // 드래그 가능한 화이트 고정 말풍선 레이어
+          for (int i = 0; i < _diyBubbles.length; i++)
+            wrapDraggable(
+              id: _diyBubbles[i].id,
+              offset: _diyBubbles[i].offset,
+              child: bubbleContent(_diyBubbles[i]),
+              onMove: (next) =>
+                  _diyBubbles[i] = _diyBubbles[i].copyWith(offset: next),
+              onDelete: () => _diyBubbles.removeAt(i),
+            ),
+        ],
       ),
     );
   }

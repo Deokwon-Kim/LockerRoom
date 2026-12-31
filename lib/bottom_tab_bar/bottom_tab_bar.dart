@@ -1,5 +1,6 @@
-import 'dart:ui';
+import 'dart:ui' as ui;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -15,8 +16,11 @@ import 'package:lockerroom/provider/tab_provider.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/provider/user_provider.dart';
 import 'package:lockerroom/model/team_model.dart';
+import 'package:lockerroom/services/account_switch_service.dart';
 import 'package:lockerroom/utils/version_check.dart';
+import 'package:lockerroom/widgets/account_switch_sheet.dart';
 import 'package:lockerroom/widgets/ilu_user_avatar.dart';
+import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:lockerroom/widgets/svg_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -33,9 +37,27 @@ class BottomTabBar extends StatefulWidget {
   State<BottomTabBar> createState() => _BottomTabBarState();
 }
 
-class _BottomTabBarState extends State<BottomTabBar> {
+class _BottomTabBarState extends State<BottomTabBar>
+    with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
   bool _isBarVisible = true;
+  int _accountSwitchSeq = 0;
+  final GlobalKey _screenCaptureKey = GlobalKey();
+  late final AnimationController _switchSlideCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+    value: 1.0,
+  );
+  late final Animation<Offset> _switchSlideAnim = Tween<Offset>(
+    begin: const Offset(0.22, 0.0),
+    end: Offset.zero,
+  ).animate(
+    CurvedAnimation(parent: _switchSlideCtrl, curve: Curves.easeOutCubic),
+  );
+  late final Animation<double> _switchFadeAnim = Tween<double>(
+    begin: 0.25,
+    end: 1.0,
+  ).animate(CurvedAnimation(parent: _switchSlideCtrl, curve: Curves.easeOut));
   late TeamProvider _teamProvider;
   late TabProvider _tabProvider;
   TeamModel? _previousSelectedTeam;
@@ -72,9 +94,169 @@ class _BottomTabBarState extends State<BottomTabBar> {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid != null && uid.isNotEmpty) {
         context.read<ProfileProvider>().subscribeMyProfileImage(uid);
+        AccountSwitchService.instance.syncCurrentAccount().then((_) {
+          AccountSwitchService.instance.prefetchOtherAccountTokens();
+        });
+      }
+      final pendingAccount = AccountSwitchService.instance
+          .consumePendingSwitchAccount();
+      if (pendingAccount != null) {
+        _releaseCurtainAndSlide(pendingAccount);
+      } else {
+        AccountSwitchService.instance.clearCurtain();
+        final pendingSwitchedName = AccountSwitchService.instance
+            .consumePendingSwitchNickname();
+        if (pendingSwitchedName != null) {
+          _playSwitchToastOnly(pendingSwitchedName, null);
+        }
       }
       VersionCheck.checkVersion(context);
     });
+  }
+
+  bool _isSwitchingAccount = false;
+
+  Future<ui.Image?> _captureCurrentScreenImage() async {
+    try {
+      final ro = _screenCaptureKey.currentContext?.findRenderObject();
+      if (ro is! RenderRepaintBoundary) return null;
+      // PNG 인코딩 없이 GPU ui.Image 그대로 캡처 (수 ms 이내, 120Hz 슬라이드)
+      return await ro.toImage(pixelRatio: 1.0);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _showInstantDualSlide(ui.Image oldImage, SavedSwitchAccount nextAccount) {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+    final isDark = context.isDarkMode;
+    final entry = OverlayEntry(
+      builder: (_) => _InstantDualSlideCurtain(
+        oldImage: oldImage,
+        nextAccount: nextAccount,
+        isDark: isDark,
+      ),
+    );
+    AccountSwitchService.instance.setPendingOldScreenImage(oldImage);
+    AccountSwitchService.instance.setCurtainEntry(entry);
+    overlay.insert(entry);
+  }
+
+  void _releaseCurtainAndSlide(SavedSwitchAccount account) {
+    if (!mounted) return;
+    // 즉시 슬라이드 커튼을 사용 중이면 짧은 페이드 후 제거
+    AccountSwitchService.instance.clearCurtain();
+    _switchSlideCtrl.value = 1.0;
+    HapticFeedback.mediumImpact();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _playSwitchToastOnly(account.nickname, account);
+    });
+  }
+
+  void _playSwitchToastOnly(String nickname, SavedSwitchAccount? account) {
+    if (!mounted) return;
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) {
+      LiquidGlassToast.show(
+        context,
+        '$nickname님으로 전환됨',
+        type: LiquidGlassToastType.success,
+        duration: const Duration(seconds: 2),
+      );
+      return;
+    }
+    late OverlayEntry toastEntry;
+    toastEntry = OverlayEntry(
+      builder: (_) => _AccountSwitchPillToast(
+        nickname: nickname,
+        account: account,
+        onDismiss: () {
+          if (toastEntry.mounted) toastEntry.remove();
+        },
+      ),
+    );
+    overlay.insert(toastEntry);
+  }
+
+  void _triggerAccountSwitchEffect(SavedSwitchAccount switched) {
+    if (!mounted) return;
+    final pendingAccount = AccountSwitchService.instance
+        .consumePendingSwitchAccount();
+    if (pendingAccount == null) return;
+    setState(() => _accountSwitchSeq++);
+    _releaseCurtainAndSlide(pendingAccount);
+  }
+
+  Future<void> _performInstantSwitchTo(SavedSwitchAccount target) async {
+    if (_isSwitchingAccount) return;
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUid == target.uid) return;
+    _isSwitchingAccount = true;
+    try {
+      final oldImage = await _captureCurrentScreenImage();
+      if (!mounted) {
+        oldImage?.dispose();
+        return;
+      }
+      // 네트워크 대기 전에 슬라이드를 즉시 출발시켜 체감 멈춤 0ms!
+      if (oldImage != null) {
+        _showInstantDualSlide(oldImage, target);
+      }
+      HapticFeedback.lightImpact();
+      final switched = await AccountSwitchService.instance.switchToAccount(
+        context,
+        target,
+      );
+      if (switched == null || !mounted) {
+        AccountSwitchService.instance.clearCurtain();
+        return;
+      }
+      _triggerAccountSwitchEffect(switched);
+    } catch (e) {
+      AccountSwitchService.instance.clearCurtain();
+      if (!mounted) return;
+      LiquidGlassToast.show(
+        context,
+        e.toString().replaceAll('Exception:', '').trim(),
+        type: LiquidGlassToastType.error,
+        duration: const Duration(seconds: 3),
+      );
+    } finally {
+      _isSwitchingAccount = false;
+    }
+  }
+
+  Future<void> _handleProfileDoubleTap() async {
+    if (_isSwitchingAccount) return;
+    // 0ms 즉시 메모리에서 다음 계정 확인
+    final nextAccount = AccountSwitchService.instance.peekNextAccount();
+    if (nextAccount != null) {
+      await _performInstantSwitchTo(nextAccount);
+      return;
+    }
+
+    _isSwitchingAccount = true;
+    try {
+      final switched = await AccountSwitchService.instance.switchToNextAccount(
+        context,
+      );
+      if (switched == null || !mounted) return;
+      _triggerAccountSwitchEffect(switched);
+    } catch (e) {
+      AccountSwitchService.instance.clearCurtain();
+      if (!mounted) return;
+      LiquidGlassToast.show(
+        context,
+        e.toString().replaceAll('Exception:', '').trim(),
+        type: LiquidGlassToastType.error,
+        duration: const Duration(seconds: 3),
+      );
+    } finally {
+      _isSwitchingAccount = false;
+    }
   }
 
   void _handleTabProviderChange() {
@@ -108,6 +290,7 @@ class _BottomTabBarState extends State<BottomTabBar> {
 
   @override
   void dispose() {
+    _switchSlideCtrl.dispose();
     try {
       _teamProvider.removeListener(_handleTeamProviderChange);
     } catch (_) {}
@@ -201,7 +384,9 @@ class _BottomTabBarState extends State<BottomTabBar> {
         ? WHITE.withValues(alpha: 0.68)
         : const Color(0xFF64748B);
 
-    return Scaffold(
+    return RepaintBoundary(
+      key: _screenCaptureKey,
+      child: Scaffold(
       extendBody: true,
       body: NotificationListener<UserScrollNotification>(
         onNotification: (notification) {
@@ -215,7 +400,16 @@ class _BottomTabBarState extends State<BottomTabBar> {
           }
           return false;
         },
-        child: pages[_selectedIndex],
+        child: SlideTransition(
+          position: _switchSlideAnim,
+          child: FadeTransition(
+            opacity: _switchFadeAnim,
+            child: KeyedSubtree(
+              key: ValueKey('tab_${_selectedIndex}_acc_$_accountSwitchSeq'),
+              child: pages[_selectedIndex],
+            ),
+          ),
+        ),
       ),
       bottomNavigationBar: IgnorePointer(
         ignoring: !_isBarVisible,
@@ -242,7 +436,7 @@ class _BottomTabBarState extends State<BottomTabBar> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(999),
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                      filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                       child: Container(
                         height: 58,
                         padding: const EdgeInsets.symmetric(
@@ -289,7 +483,7 @@ class _BottomTabBarState extends State<BottomTabBar> {
                                           999,
                                         ),
                                         child: BackdropFilter(
-                                          filter: ImageFilter.blur(
+                                          filter: ui.ImageFilter.blur(
                                             sigmaX: 8,
                                             sigmaY: 8,
                                           ),
@@ -383,6 +577,7 @@ class _BottomTabBarState extends State<BottomTabBar> {
             ),
           ),
         ),
+      ),
     );
   }
 
@@ -411,31 +606,43 @@ class _BottomTabBarState extends State<BottomTabBar> {
         : (isDark ? WHITE.withValues(alpha: 0.45) : const Color(0xFFCBD5E1));
 
     return Expanded(
-      child: _PressScale(
-        pressedScale: 0.86,
-        onTap: () => _onItemTapped(index),
-        child: Center(
-          child: _TabPopBounce(
-            active: isSelected,
-            child: Container(
-              width: 27,
-              height: 27,
-              padding: EdgeInsets.all(isSelected ? 1.8 : 0.8),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: ringColor,
-                  width: isSelected ? 2.0 : 1.4,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onDoubleTap: _handleProfileDoubleTap,
+        onLongPress: () {
+          HapticFeedback.selectionClick();
+          showAccountSwitchSheet(
+            context,
+            onSelectAccount: _performInstantSwitchTo,
+            onSwitched: _triggerAccountSwitchEffect,
+          );
+        },
+        child: _PressScale(
+          pressedScale: 0.86,
+          onTap: () => _onItemTapped(index),
+          child: Center(
+            child: _TabPopBounce(
+              active: isSelected,
+              child: Container(
+                width: 27,
+                height: 27,
+                padding: EdgeInsets.all(isSelected ? 1.8 : 0.8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: ringColor,
+                    width: isSelected ? 2.0 : 1.4,
+                  ),
                 ),
-              ),
-              child: ClipOval(
-                child: hasPhoto
-                    ? Image.network(
-                        profileUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => fallbackAvatar,
-                      )
-                    : fallbackAvatar,
+                child: ClipOval(
+                  child: hasPhoto
+                      ? Image.network(
+                          profileUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => fallbackAvatar,
+                        )
+                      : fallbackAvatar,
+                ),
               ),
             ),
           ),
@@ -646,6 +853,286 @@ class ConvexTabBarPainter extends CustomPainter {
   bool shouldRepaint(covariant ConvexTabBarPainter oldDelegate) =>
       oldDelegate.backgroundColor != backgroundColor ||
       oldDelegate.shadowColor != shadowColor;
+}
+
+class _InstantDualSlideCurtain extends StatefulWidget {
+  final ui.Image oldImage;
+  final SavedSwitchAccount nextAccount;
+  final bool isDark;
+
+  const _InstantDualSlideCurtain({
+    required this.oldImage,
+    required this.nextAccount,
+    required this.isDark,
+  });
+
+  @override
+  State<_InstantDualSlideCurtain> createState() =>
+      _InstantDualSlideCurtainState();
+}
+
+class _InstantDualSlideCurtainState extends State<_InstantDualSlideCurtain>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 280),
+  );
+  late final Animation<Offset> _oldSlide = Tween<Offset>(
+    begin: Offset.zero,
+    end: const Offset(-1.0, 0.0),
+  ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+  late final Animation<Offset> _newSlide = Tween<Offset>(
+    begin: const Offset(1.0, 0.0),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = widget.isDark
+        ? const Color(0xFF0B1120)
+        : const Color(0xFFF9FAFC);
+    final ink = widget.isDark ? Colors.white : const Color(0xFF0D1526);
+    final muted = widget.isDark
+        ? const Color(0xFF94A3B8)
+        : const Color(0xFF64748B);
+    final imgUrl = widget.nextAccount.profileImage?.trim() ?? '';
+    final hasPhoto = imgUrl.isNotEmpty;
+
+    return IgnorePointer(
+      child: Material(
+        color: bg,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // 들어오는 새 계정 프리뷰 카드 (0ms에 바로 슬라이드 인)
+            SlideTransition(
+              position: _newSlide,
+              child: ColoredBox(
+                color: bg,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipOval(
+                        child: hasPhoto
+                            ? CachedNetworkImage(
+                                imageUrl: imgUrl,
+                                width: 64,
+                                height: 64,
+                                fit: BoxFit.cover,
+                                memCacheWidth: 160,
+                                fadeInDuration: Duration.zero,
+                                errorWidget: (_, _, _) => IluInitialAvatar(
+                                  name: widget.nextAccount.nickname,
+                                  size: 64,
+                                  userId: widget.nextAccount.uid,
+                                ),
+                              )
+                            : IluInitialAvatar(
+                                name: widget.nextAccount.nickname,
+                                size: 64,
+                                userId: widget.nextAccount.uid,
+                              ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        widget.nextAccount.nickname,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: ink,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '계정 전환 중',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // 나가는 이전 화면 스냅샷 (동시에 왼쪽으로 슬라이드 아웃)
+            SlideTransition(
+              position: _oldSlide,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 18,
+                      offset: const Offset(6, 0),
+                    ),
+                  ],
+                ),
+                child: RawImage(
+                  image: widget.oldImage,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountSwitchPillToast extends StatefulWidget {
+  final String nickname;
+  final SavedSwitchAccount? account;
+  final VoidCallback onDismiss;
+
+  const _AccountSwitchPillToast({
+    required this.nickname,
+    required this.account,
+    required this.onDismiss,
+  });
+
+  @override
+  State<_AccountSwitchPillToast> createState() =>
+      _AccountSwitchPillToastState();
+}
+
+class _AccountSwitchPillToastState extends State<_AccountSwitchPillToast>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  );
+  late final Animation<double> _opacity = CurvedAnimation(
+    parent: _ctrl,
+    curve: Curves.easeOut,
+  );
+  late final Animation<Offset> _slide = Tween<Offset>(
+    begin: const Offset(0, 0.35),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl.forward();
+    Future.delayed(const Duration(milliseconds: 2000), () {
+      if (!mounted) return;
+      _ctrl.reverse().whenComplete(() {
+        if (mounted) widget.onDismiss();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final imgUrl = widget.account?.profileImage?.trim() ?? '';
+    final hasPhoto = imgUrl.isNotEmpty;
+
+    return Positioned(
+      left: 20,
+      right: 20,
+      bottom: bottomInset + 84,
+      child: IgnorePointer(
+        child: Material(
+          color: Colors.transparent,
+          child: FadeTransition(
+            opacity: _opacity,
+            child: SlideTransition(
+              position: _slide,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D1526),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.14),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.25),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipOval(
+                        child: hasPhoto
+                            ? CachedNetworkImage(
+                                imageUrl: imgUrl,
+                                width: 24,
+                                height: 24,
+                                fit: BoxFit.cover,
+                                memCacheWidth: 80,
+                                fadeInDuration: Duration.zero,
+                                errorWidget: (_, _, _) => IluInitialAvatar(
+                                  name: widget.nickname,
+                                  size: 24,
+                                  userId: widget.account?.uid,
+                                ),
+                              )
+                            : IluInitialAvatar(
+                                name: widget.nickname,
+                                size: 24,
+                                userId: widget.account?.uid,
+                              ),
+                      ),
+                      const SizedBox(width: 9),
+                      Flexible(
+                        child: Text(
+                          '${widget.nickname}님으로 전환됨',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _PressScale extends StatefulWidget {

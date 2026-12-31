@@ -38,6 +38,10 @@ import 'package:lockerroom/widgets/liquid_glass_ui.dart';
 import 'package:lockerroom/model/four_cut_studio_models.dart';
 import 'package:lockerroom/provider/four_cut_studio_provider.dart';
 
+import 'package:lockerroom/model/diy_studio_models.dart';
+import 'package:lockerroom/page/intution_record/widgets/diy_studio_controls.dart';
+import 'package:lockerroom/page/intution_record/widgets/four_cut_qr_share_sheet.dart';
+import 'package:lockerroom/page/intution_record/widgets/inning_film_doodle_meme_frame.dart';
 import 'package:lockerroom/page/intution_record/widgets/inning_film_studio_painters.dart';
 
 export 'package:lockerroom/model/four_cut_studio_models.dart';
@@ -144,6 +148,17 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
   set _design(FourCutFrameDesign v) => _vm.design = v;
   FourCutTheme get _theme => _vm.theme;
   set _theme(FourCutTheme v) => _vm.theme = v;
+  bool _hasCustomMemeTheme = false;
+  Color _diyBgColor = const Color(0xFF141E30);
+  bool _diyUseCustomBgColor = false;
+  DiyLogoPosition _diyLogoPosition = DiyLogoPosition.topLeft;
+  bool _diyShowWatermark = true;
+  DiyBubbleStyle _diyBubbleStyle = DiyBubbleStyle.oval;
+  double _diyBubbleScale = 1.0;
+  String? _selectedDiyItemId;
+  double _diyDockHeight = 290.0;
+  final List<DiyStickerItem> _diyStickers = [];
+  final List<DiyBubbleItem> _diyBubbles = [];
   String get _awayOriginCode => _vm.awayOriginCode;
   set _awayOriginCode(String v) => _vm.awayOriginCode = v;
   String get _awayDestCode => _vm.awayDestCode;
@@ -1183,6 +1198,32 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     );
   }
 
+  Future<void> _handleQrShare() async {
+    if (_isExporting) return;
+    if (!_ensureAllCutsFilled()) return;
+    setState(() => _isExporting = true);
+    File? file;
+    try {
+      file = await _renderFourCutToFile();
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+    if (file == null || !mounted) return;
+    FirebaseAnalytics.instance.logEvent(
+      name: 'intuition_four_cut_qr_share',
+      parameters: {
+        'layout': _layout.name,
+        'theme': _theme.name,
+        'design': _design.name,
+      },
+    );
+    await FourCutQrShareSheet.showFromFile(
+      context,
+      file: file,
+      teamName: _selectedTeam?.name,
+    );
+  }
+
   Future<void> _handleExternalShare() async {
     if (_isExporting) return;
     if (!_ensureAllCutsFilled()) return;
@@ -1656,6 +1697,18 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
             ],
           ),
           actions: [
+            IconButton(
+              tooltip: 'QR 공유',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+              onPressed: _isExporting ? null : _handleQrShare,
+              icon: Icon(
+                Icons.qr_code_2_rounded,
+                color: studioFg,
+                size: 21,
+              ),
+            ),
             if (_design.supportsScheduleSync)
               IconButton(
                 tooltip: '경기 일정 불러오기',
@@ -1867,6 +1920,13 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                               ),
                               const SizedBox(width: 8),
                               _buildStageActionPill(
+                                icon: Icons.qr_code_2_rounded,
+                                label: 'QR 공유',
+                                onTap: _handleQrShare,
+                                accentColor: accentColor,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildStageActionPill(
                                 icon: Icons.refresh_rounded,
                                 label: '비우기',
                                 onTap: _clearAllPhotos,
@@ -2022,19 +2082,42 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           ),
         ],
       ),
-      padding: EdgeInsets.only(bottom: math.max(bottomInset, 10)),
+      padding: EdgeInsets.only(
+        bottom: bottomInset > 0 ? math.max(bottomInset - 14, 0) : 0,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 핸들 (탭 또는 위/아래 드래그로 도크 접기·펼치기)
+          // 핸들 (탭 또는 위/아래 드래그로 도크 높이 조절 / 접기·펼치기)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
               HapticFeedback.selectionClick();
-              setState(() => _vm.toggleDockCollapsed());
+              setState(() {
+                if (_activeTab == 3 && !_vm.isDockCollapsed) {
+                  final maxH = MediaQuery.sizeOf(context).height * 0.55;
+                  _diyDockHeight = _diyDockHeight > 360 ? 250.0 : maxH;
+                } else {
+                  _vm.toggleDockCollapsed();
+                }
+              });
             },
             onVerticalDragEnd: (details) {
               final vy = details.primaryVelocity ?? 0;
+              if (_activeTab == 3) {
+                final maxH = MediaQuery.sizeOf(context).height * 0.58;
+                if (vy < -280) {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _vm.setDockCollapsed(false);
+                    _diyDockHeight = maxH;
+                  });
+                } else if (vy > 320 && _diyDockHeight < 210) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _vm.setDockCollapsed(true));
+                }
+                return;
+              }
               if (vy > 120 && !_vm.isDockCollapsed) {
                 HapticFeedback.selectionClick();
                 setState(() => _vm.setDockCollapsed(true));
@@ -2045,6 +2128,18 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
             },
             onVerticalDragUpdate: (details) {
               final dy = details.delta.dy;
+              if (_activeTab == 3) {
+                final maxH = MediaQuery.sizeOf(context).height * 0.58;
+                setState(() {
+                  if (_vm.isDockCollapsed && dy < -2) {
+                    _vm.setDockCollapsed(false);
+                    _diyDockHeight = 220.0;
+                  } else if (!_vm.isDockCollapsed) {
+                    _diyDockHeight = (_diyDockHeight - dy).clamp(150.0, maxH);
+                  }
+                });
+                return;
+              }
               if (dy > 6 && !_vm.isDockCollapsed) {
                 HapticFeedback.selectionClick();
                 setState(() => _vm.setDockCollapsed(true));
@@ -2119,7 +2214,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                 : Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: SizedBox(
-                      height: 186,
+                      height: _activeTab == 3 ? _diyDockHeight : 186,
                       child: IndexedStack(
                         index: _activeTab.clamp(0, 3),
                         children: [
@@ -3122,7 +3217,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
 
   Widget _buildDiyTab(Color accentColor) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -3381,7 +3476,8 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
           ),
           const SizedBox(height: 8),
 
-          // 2. 블러 & 확대 슬라이더
+          // 2. 블러 & 확대 슬라이더 (배경 사진이 선택된 경우에만 노출)
+          if (_customBgFile != null && _customBgFile!.existsSync()) ...[
           Row(
             children: [
               Expanded(
@@ -3477,118 +3573,84 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-
-          // 3. 5종 틴트 + 농도 슬라이더
-          Row(
-            children: CustomPhotoTint.values.map((t) {
-              final sel = _customBgTint == t;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: t != CustomPhotoTint.none ? 4 : 0,
-                  ),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _customBgTint = t),
-                    child: Container(
-                      height: 27,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: sel ? accentColor : context.cardColor,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: sel ? accentColor : context.borderColor,
-                        ),
-                      ),
-                      child: Text(
-                        t.label,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: sel ? Colors.white : context.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          if (_customBgTint != CustomPhotoTint.none) ...[
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Text(
-                  '틴트 농도 ${(_customBgTintOpacity * 100).round()}%',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: context.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 2.5,
-                      thumbShape: const RoundSliderThumbShape(
-                        enabledThumbRadius: 6,
-                      ),
-                      overlayShape: SliderComponentShape.noOverlay,
-                    ),
-                    child: Slider(
-                      value: _customBgTintOpacity,
-                      min: 0.15,
-                      max: 0.85,
-                      divisions: 14,
-                      activeColor: accentColor,
-                      onChanged: (v) =>
-                          setState(() => _customBgTintOpacity = v),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: 8),
           ],
-          const SizedBox(height: 6),
 
-          // 4. 컷 테두리 4종
-          Row(
-            children: CustomCutBorder.values.map((b) {
-              final sel = _customCutBorder == b;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: b != CustomCutBorder.none ? 4 : 0,
-                  ),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _customCutBorder = b),
-                    child: Container(
-                      height: 26,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: sel
-                            ? accentColor.withValues(alpha: 0.14)
-                            : context.cardColor,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: sel ? accentColor : context.borderColor,
-                        ),
-                      ),
-                      child: Text(
-                        b.label,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: sel ? accentColor : context.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
+          // 고도화 DIY 4탭 컨트롤 (배경 컬러 16종+HEX / 스티커 / 로고 위치 / 말풍선)
+          DiyStudioControlsPanel(
+            bgColor: _diyBgColor,
+            logoPosition: _diyLogoPosition,
+            showWatermark: _diyShowWatermark,
+            bubbleScale: _diyBubbleScale,
+            bubbleStyle: _diyBubbleStyle,
+            selectedBubbleId:
+                _diyBubbles.any((b) => b.id == _selectedDiyItemId)
+                ? _selectedDiyItemId
+                : null,
+            onBgColorChanged: (c) => setState(() {
+              _diyBgColor = c;
+              _diyUseCustomBgColor = true;
+            }),
+            onLogoPositionChanged: (p) => setState(() => _diyLogoPosition = p),
+            onShowWatermarkChanged: (v) => setState(() => _diyShowWatermark = v),
+            onAddChibiSticker: (asset) => setState(() {
+              if (_diyStickers.length + _diyBubbles.length >= 12) return;
+              final id = 'stk_${DateTime.now().microsecondsSinceEpoch}';
+              _diyStickers.add(
+                DiyStickerItem(
+                  id: id,
+                  assetPath: asset,
+                  offset: const Offset(190, 146),
                 ),
               );
-            }).toList(),
+              _selectedDiyItemId = id;
+            }),
+            onAddBadgeSticker: (text) => setState(() {
+              if (_diyStickers.length + _diyBubbles.length >= 12) return;
+              final id = 'bdg_${DateTime.now().microsecondsSinceEpoch}';
+              _diyStickers.add(
+                DiyStickerItem(
+                  id: id,
+                  badgeText: text,
+                  offset: const Offset(18, 22),
+                ),
+              );
+              _selectedDiyItemId = id;
+            }),
+            onBubbleStyleChanged: (st) => setState(() {
+              _diyBubbleStyle = st;
+              final idx = _diyBubbles.indexWhere(
+                (b) => b.id == _selectedDiyItemId,
+              );
+              if (idx >= 0) {
+                _diyBubbles[idx] = _diyBubbles[idx].copyWith(style: st);
+              }
+            }),
+            onBubbleScaleChanged: (sc) => setState(() {
+              _diyBubbleScale = sc;
+              final idx = _diyBubbles.indexWhere(
+                (b) => b.id == _selectedDiyItemId,
+              );
+              if (idx >= 0) {
+                _diyBubbles[idx] = _diyBubbles[idx].copyWith(scale: sc);
+              }
+            }),
+            onAddBubble: (txt, st, sc) => setState(() {
+              if (_diyStickers.length + _diyBubbles.length >= 12) return;
+              final id = 'bbl_${DateTime.now().microsecondsSinceEpoch}';
+              _diyBubbles.add(
+                DiyBubbleItem(
+                  id: id,
+                  text: txt,
+                  style: st,
+                  scale: sc,
+                  offset: const Offset(48, 152),
+                ),
+              );
+              _selectedDiyItemId = id;
+            }),
           ),
+          const SizedBox(height: 10),
 
           // 5. 내 프레임 보관함 (저장된 프리셋이 있을 때)
           if (_savedCustomPresets.isNotEmpty) ...[
@@ -4892,6 +4954,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
       setState(() {
         _layout = result.layout;
         _design = result.design;
+        _hasCustomMemeTheme = false;
         _opponentTeam = result.oppTeam;
         final sc = result.design.seasonalDefaultCaption;
         final currentComment = _commentController.text.trim();
@@ -5081,7 +5144,7 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
     };
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -5097,7 +5160,10 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 12),
                     child: GestureDetector(
-                      onTap: () => setState(() => _theme = t),
+                      onTap: () => setState(() {
+                        _theme = t;
+                        _hasCustomMemeTheme = true;
+                      }),
                       child: Column(
                         children: [
                           Container(

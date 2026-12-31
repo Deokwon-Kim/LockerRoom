@@ -96,6 +96,8 @@ dependencies:
   google_mobile_ads: ^9.3.0
   app_badge_plus: ^1.4.0
   app_tracking_transparency: ^2.0.7
+  flutter_secure_storage: ^9.2.4
+  qr: ^3.0.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -134,6 +136,7 @@ flutter:
     - assets/images/stadium2/
     - assets/images/kbo_header/
     - assets/images/characters/
+    - assets/images/four_cut_doodles/
     - assets/3d/
     - assets/schedules/
     - assets/onboarding/

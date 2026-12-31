@@ -4,6 +4,8 @@ PODS:
   - Flutter (1.0.0)
   - flutter_foreground_task (0.0.1):
     - Flutter
+  - flutter_secure_storage (6.0.0):
+    - Flutter
   - geofencing_api (0.0.1):
     - Flutter
   - libwebp (1.6.0):
@@ -28,6 +30,7 @@ DEPENDENCIES:
   - fl_location (from `.symlinks/plugins/fl_location/ios`)
   - Flutter (from `Flutter`)
   - flutter_foreground_task (from `.symlinks/plugins/flutter_foreground_task/ios`)
+  - flutter_secure_storage (from `.symlinks/plugins/flutter_secure_storage/ios`)
   - geofencing_api (from `.symlinks/plugins/geofencing_api/ios`)
   - video_compress (from `.symlinks/plugins/video_compress/ios`)
   - video_thumbnail (from `.symlinks/plugins/video_thumbnail/ios`)
@@ -43,6 +46,8 @@ EXTERNAL SOURCES:
     :path: Flutter
   flutter_foreground_task:
     :path: ".symlinks/plugins/flutter_foreground_task/ios"
+  flutter_secure_storage:
+    :path: ".symlinks/plugins/flutter_secure_storage/ios"
   geofencing_api:
     :path: ".symlinks/plugins/geofencing_api/ios"
   video_compress:
@@ -54,6 +59,7 @@ SPEC CHECKSUMS:
   fl_location: df295f3fd4f3c2357d7d8f23b01b0c23f4c84e4e
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   flutter_foreground_task: a159d2c2173b33699ddb3e6c2a067045d7cebb89
+  flutter_secure_storage: 1ed9476fba7e7a782b22888f956cce43e2c62f13
   geofencing_api: 8b2cd1d9b33ae3fd3e3f50d07b7e41e1ed2118e4
   libwebp: af5937a13536ef73f3784d69cc342b98961acf33
   video_compress: f2133a07762889d67f0711ac831faa26f956980e
