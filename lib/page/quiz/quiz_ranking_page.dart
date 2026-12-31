@@ -498,7 +498,14 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
           child: Container(
             height: 500,
             alignment: Alignment.center,
-            child: const Text('아직 퀴즈 기록이 없습니다.'),
+            child: Text(
+              '아직 퀴즈 기록이 없습니다.',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: context.textSecondary,
+              ),
+            ),
           ),
         ),
       );
@@ -519,7 +526,14 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
               Container(
                 height: 360,
                 alignment: Alignment.center,
-                child: const Text('아직 타격 기록이 없습니다.'),
+                child: Text(
+                  '아직 타격 기록이 없습니다.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: context.textSecondary,
+                  ),
+                ),
               )
             else ...[
               if (battingTopThree.length >= 3)
@@ -784,7 +798,14 @@ class _QuizRankingPageState extends State<QuizRankingPage> {
           child: Container(
             height: 500,
             alignment: Alignment.center,
-            child: const Text('아직 팀 랭킹 기록이 없습니다.'),
+            child: Text(
+              '아직 팀 랭킹 기록이 없습니다.',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: context.textSecondary,
+              ),
+            ),
           ),
         ),
       );

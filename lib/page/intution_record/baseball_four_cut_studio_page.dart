@@ -1725,35 +1725,32 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.only(right: 12, left: 4),
+              padding: const EdgeInsets.only(right: 12, left: 2),
               child: TextButton(
                 onPressed: _isExporting ? null : _handleConfirm,
                 style: TextButton.styleFrom(
-                  backgroundColor: accentColor,
-                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: isDark ? Colors.white : accentColor,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 7,
+                    horizontal: 8,
+                    vertical: 6,
                   ),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
                 ),
                 child: _isExporting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: isDark ? Colors.white : accentColor,
                         ),
                       )
                     : Text(
                         widget.returnFileOnConfirm ? '적용' : '저장',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -2214,7 +2211,15 @@ class _BaseballFourCutStudioPageState extends State<BaseballFourCutStudioPage> {
                 : Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: SizedBox(
-                      height: _activeTab == 3 ? _diyDockHeight : 186,
+                      height: () {
+                        final screenH = MediaQuery.sizeOf(context).height;
+                        final kbInset = MediaQuery.of(context).viewInsets.bottom;
+                        final maxAllowed = keyboardOpen
+                            ? math.max(120.0, screenH - kbInset - 210.0)
+                            : screenH * 0.58;
+                        final desired = _activeTab == 3 ? _diyDockHeight : 186.0;
+                        return desired.clamp(120.0, maxAllowed);
+                      }(),
                       child: IndexedStack(
                         index: _activeTab.clamp(0, 3),
                         children: [

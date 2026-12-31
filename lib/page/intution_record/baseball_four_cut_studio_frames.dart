@@ -3816,29 +3816,6 @@ extension _BaseballFourCutStudioFrames on _BaseballFourCutStudioPageState {
                     ),
                   ),
                 ),
-              if (!hideGuides && file != null && slotEdit.hasCrop)
-                Positioned(
-                  bottom: 5,
-                  right: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.90),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '${slotEdit.scale.toStringAsFixed(1)}×',
-                      style: const TextStyle(
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),

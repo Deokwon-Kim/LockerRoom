@@ -1932,7 +1932,9 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
                                               Expanded(
                                                 child: Center(
                                                   child: Text(
-                                                    '랭킹 불러오는 중...',
+                                                    rankingProvider.isLoading
+                                                        ? '랭킹 불러오는 중...'
+                                                        : '아직 랭킹이 없어요',
                                                     style: TextStyle(
                                                       fontSize: 9.5,
                                                       fontWeight:

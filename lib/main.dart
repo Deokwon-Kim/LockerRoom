@@ -285,6 +285,11 @@ class _MyAppState extends State<MyApp> {
           ),
         ],
         supportedLocales: const [Locale('ko', 'KR'), Locale('en', 'US')],
+        builder: (context, child) => GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: const IluSplashGate(child: AuthWrapper()),
         routes: {
           // 한국어 라우트 (기존 코드 호환성 및 한글 호출용)

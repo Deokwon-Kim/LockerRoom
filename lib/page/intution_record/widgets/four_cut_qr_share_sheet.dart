@@ -245,11 +245,12 @@ class _FourCutQrShareSheetState extends State<FourCutQrShareSheet> {
                 ),
               ),
               Text(
-                '  INNING FILM',
+                '  inning film',
                 style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  fontStyle: FontStyle.italic,
+                  letterSpacing: -0.1,
                   color: _muted,
                 ),
               ),

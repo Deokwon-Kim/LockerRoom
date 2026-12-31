@@ -134,39 +134,141 @@ class FourCutSlotEdit {
   }
 }
 
-/// 컷 이미지 렌더링 헬퍼 (구도 오프셋 + 줌 + 색감 필터 통합)
+/// 이미지 파일 경로별 원본 가로/세로 비율 공용 캐시 (구도 맞추기 ↔ 프레임 결과 100% 일치 보장)
+final Map<String, double> _sharedNaturalRatioCache = {};
+
+/// 컷 이미지 렌더링 헬퍼 (원본 비율 유지 + 구도 오프셋 + 줌 + 색감 필터 통합)
 Widget buildTransformedCutImage({
   required File file,
   required FourCutSlotEdit edit,
   required FourCutColorFilter globalFilter,
   required double globalIntensity,
 }) {
-  final activeFilter = edit.customFilter ?? globalFilter;
-  final activeIntensity = edit.customFilter != null
-      ? (edit.customIntensity ?? 1.0)
-      : globalIntensity;
-  final colorFilter = activeFilter.buildColorFilter(activeIntensity);
-
-  return LayoutBuilder(
-    builder: (context, constraints) {
-      final w = constraints.maxWidth;
-      final h = constraints.maxHeight;
-      Widget img = Image.file(
-        file,
-        fit: BoxFit.cover,
-        width: w,
-        height: h,
-      );
-      if (colorFilter != null) {
-        img = ColorFiltered(colorFilter: colorFilter, child: img);
-      }
-      if (!edit.hasCrop) return img;
-      return Transform.translate(
-        offset: Offset(edit.nx * w * 0.5, edit.ny * h * 0.5),
-        child: Transform.scale(scale: edit.scale, child: img),
-      );
-    },
+  return _TransformedCutImage(
+    file: file,
+    edit: edit,
+    globalFilter: globalFilter,
+    globalIntensity: globalIntensity,
   );
+}
+
+class _TransformedCutImage extends StatefulWidget {
+  final File file;
+  final FourCutSlotEdit edit;
+  final FourCutColorFilter globalFilter;
+  final double globalIntensity;
+
+  const _TransformedCutImage({
+    required this.file,
+    required this.edit,
+    required this.globalFilter,
+    required this.globalIntensity,
+  });
+
+  @override
+  State<_TransformedCutImage> createState() => _TransformedCutImageState();
+}
+
+class _TransformedCutImageState extends State<_TransformedCutImage> {
+  double? _natRatio;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveRatio();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TransformedCutImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.file.path != widget.file.path) {
+      _resolveRatio();
+    }
+  }
+
+  void _resolveRatio() {
+    final key = widget.file.path;
+    final cached = _sharedNaturalRatioCache[key];
+    if (cached != null) {
+      _natRatio = cached;
+      return;
+    }
+    _natRatio = null;
+    final stream = FileImage(widget.file).resolve(const ImageConfiguration());
+    late ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (ImageInfo info, bool _) {
+        final w = info.image.width.toDouble();
+        final h = info.image.height.toDouble();
+        stream.removeListener(listener);
+        if (h > 0) {
+          final r = w / h;
+          _sharedNaturalRatioCache[key] = r;
+          if (mounted) setState(() => _natRatio = r);
+        }
+      },
+      onError: (_, _) => stream.removeListener(listener),
+    );
+    stream.addListener(listener);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final edit = widget.edit;
+    final activeFilter = edit.customFilter ?? widget.globalFilter;
+    final activeIntensity = edit.customFilter != null
+        ? (edit.customIntensity ?? 1.0)
+        : widget.globalIntensity;
+    final colorFilter = activeFilter.buildColorFilter(activeIntensity);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final h = constraints.maxHeight;
+        final slotRatio = h > 0 ? w / h : 1.0;
+        final natRatio = _natRatio ?? _sharedNaturalRatioCache[widget.file.path] ?? slotRatio;
+
+        double drawW = w;
+        double drawH = h;
+        if (natRatio > slotRatio) {
+          drawH = h;
+          drawW = h * natRatio;
+        } else if (natRatio < slotRatio) {
+          drawW = w;
+          drawH = w / natRatio;
+        }
+
+        final maxTx = math.max(0.0, (drawW * edit.scale - w) * 0.5);
+        final maxTy = math.max(0.0, (drawH * edit.scale - h) * 0.5);
+        final tx = (edit.nx * w * 0.5).clamp(-maxTx, maxTx);
+        final ty = (edit.ny * h * 0.5).clamp(-maxTy, maxTy);
+
+        Widget img = Image.file(
+          widget.file,
+          fit: BoxFit.fill,
+          width: drawW,
+          height: drawH,
+        );
+        if (colorFilter != null) {
+          img = ColorFiltered(colorFilter: colorFilter, child: img);
+        }
+
+        return ClipRect(
+          child: OverflowBox(
+            maxWidth: double.infinity,
+            maxHeight: double.infinity,
+            child: Transform.translate(
+              offset: Offset(tx, ty),
+              child: Transform.scale(
+                scale: edit.scale,
+                child: img,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// 전용 풀스크린 컷 구도 맞추기(크롭/줌/드래그) 화면
@@ -199,6 +301,7 @@ class FourCutCropPage extends StatefulWidget {
 class _FourCutCropPageState extends State<FourCutCropPage> {
   late int _currentIdx;
   late List<FourCutSlotEdit> _drafts;
+  final Map<String, double> _naturalRatios = {};
 
   double _startScale = 1.0;
   double _startNx = 0.0;
@@ -212,6 +315,32 @@ class _FourCutCropPageState extends State<FourCutCropPage> {
     super.initState();
     _currentIdx = widget.initialIndex.clamp(0, widget.cutCount - 1);
     _drafts = List<FourCutSlotEdit>.from(widget.initialEdits);
+    _loadNaturalRatio(widget.photos[_currentIdx]);
+  }
+
+  void _loadNaturalRatio(File? file) {
+    if (file == null) return;
+    final key = file.path;
+    if (_naturalRatios.containsKey(key)) return;
+    final provider = FileImage(file);
+    final stream = provider.resolve(const ImageConfiguration());
+    late ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (ImageInfo info, bool _) {
+        final w = info.image.width.toDouble();
+        final h = info.image.height.toDouble();
+        stream.removeListener(listener);
+        if (h > 0 && mounted) {
+          setState(() {
+            _naturalRatios[key] = w / h;
+          });
+        }
+      },
+      onError: (_, _) {
+        stream.removeListener(listener);
+      },
+    );
+    stream.addListener(listener);
   }
 
   FourCutSlotEdit get _curEdit => _drafts[_currentIdx];
@@ -234,6 +363,7 @@ class _FourCutCropPageState extends State<FourCutCropPage> {
       }
     }
     setState(() => _currentIdx = next);
+    _loadNaturalRatio(widget.photos[next]);
   }
 
   void _resetCurrent() {
@@ -333,11 +463,31 @@ class _FourCutCropPageState extends State<FourCutCropPage> {
                         1.0,
                         3.0,
                       );
+                      final natRatio = file != null
+                          ? (_naturalRatios[file.path] ?? ratio)
+                          : ratio;
+                      double drawW = _viewportW;
+                      double drawH = _viewportH;
+                      if (natRatio > ratio) {
+                        drawH = _viewportH;
+                        drawW = _viewportH * natRatio;
+                      } else if (natRatio < ratio) {
+                        drawW = _viewportW;
+                        drawH = _viewportW / natRatio;
+                      }
+                      final maxNx = math.max(
+                        0.0,
+                        (drawW * nextScale - _viewportW) / _viewportW,
+                      );
+                      final maxNy = math.max(
+                        0.0,
+                        (drawH * nextScale - _viewportH) / _viewportH,
+                      );
                       final delta = details.focalPoint - _startFocal;
                       final nextNx = (_startNx + delta.dx / (_viewportW * 0.5))
-                          .clamp(-1.0, 1.0);
+                          .clamp(-maxNx, maxNx);
                       final nextNy = (_startNy + delta.dy / (_viewportH * 0.5))
-                          .clamp(-1.0, 1.0);
+                          .clamp(-maxNy, maxNy);
                       _updateCurrent(
                         _curEdit.copyWith(
                           scale: nextScale,
@@ -357,8 +507,8 @@ class _FourCutCropPageState extends State<FourCutCropPage> {
                               width: _viewportW,
                               height: _viewportH,
                               child: OverflowBox(
-                                maxWidth: _viewportW * 1.4,
-                                maxHeight: _viewportH * 1.4,
+                                maxWidth: double.infinity,
+                                maxHeight: double.infinity,
                                 child: Transform.translate(
                                   offset: Offset(
                                     _curEdit.nx * _viewportW * 0.5,
@@ -368,11 +518,24 @@ class _FourCutCropPageState extends State<FourCutCropPage> {
                                     scale: _curEdit.scale,
                                     child: Builder(
                                       builder: (_) {
+                                        final natRatio =
+                                            _naturalRatios[file.path] ?? ratio;
+                                        double drawW = _viewportW;
+                                        double drawH = _viewportH;
+                                        if (natRatio > ratio) {
+                                          // 가로가 더 긴 원본 사진 → 높이를 컷에 맞추고 좌우 원본 영역 노출
+                                          drawH = _viewportH;
+                                          drawW = _viewportH * natRatio;
+                                        } else if (natRatio < ratio) {
+                                          // 세로가 더 긴 원본 사진 → 가로를 컷에 맞추고 상하 원본 영역 노출
+                                          drawW = _viewportW;
+                                          drawH = _viewportW / natRatio;
+                                        }
                                         Widget img = Image.file(
                                           file,
-                                          fit: BoxFit.cover,
-                                          width: _viewportW,
-                                          height: _viewportH,
+                                          fit: BoxFit.fill,
+                                          width: drawW,
+                                          height: drawH,
                                         );
                                         if (colorFilter != null) {
                                           img = ColorFiltered(
