@@ -45,7 +45,10 @@ class _DailyVoteTalkPageState extends State<DailyVoteTalkPage> {
   bool _submittingVote = false;
   bool _submittingComment = false;
 
-  String get _prefKey => 'ilu_daily_poll_vote_${widget.pollId}';
+  String get _prefKey {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    return 'ilu_daily_poll_vote_${uid}_${widget.pollId}';
+  }
 
   DocumentReference<Map<String, dynamic>> get _pollDoc => FirebaseFirestore
       .instance

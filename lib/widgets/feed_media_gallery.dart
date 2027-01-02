@@ -143,7 +143,8 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
     }
 
     final rawRatio = _ratioCache[url] ?? (4 / 3);
-    final clampedRatio = rawRatio.clamp(0.55, 2.0);
+    final isTallStrip = rawRatio < 0.55;
+    final clampedRatio = rawRatio.clamp(0.24, 2.0);
     double targetWidth = availableWidth;
     double targetHeight = targetWidth / clampedRatio;
 
@@ -153,7 +154,7 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
     }
 
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: isTallStrip ? Alignment.center : Alignment.centerLeft,
       child: GestureDetector(
         onTap: () => _openImageViewer(context, 0),
         child: ClipRRect(
@@ -162,7 +163,7 @@ class _FeedMediaGalleryState extends State<FeedMediaGallery> {
             imageUrl: url,
             width: targetWidth,
             height: targetHeight,
-            fit: BoxFit.cover,
+            fit: isTallStrip ? BoxFit.contain : BoxFit.cover,
             fadeInDuration: Duration.zero,
             fadeOutDuration: Duration.zero,
             useOldImageOnUrlChange: true,

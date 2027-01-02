@@ -163,7 +163,10 @@ class _HomeAtAGlancePageState extends State<HomeAtAGlancePage>
   bool _pollSubmitting = false;
   static bool _hasCheckedFeatureDialog = false;
 
-  String get _pollPrefKey => 'ilu_daily_poll_vote_${_pollTopic.pollId}';
+  String get _pollPrefKey {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    return 'ilu_daily_poll_vote_${uid}_${_pollTopic.pollId}';
+  }
 
   DocumentReference<Map<String, dynamic>> get _pollDoc => FirebaseFirestore
       .instance

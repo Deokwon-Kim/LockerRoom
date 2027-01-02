@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lockerroom/const/color.dart';
+import 'package:lockerroom/page/home/daily_vote_talk_page.dart';
 import 'package:lockerroom/provider/team_provider.dart';
 import 'package:lockerroom/services/daily_routine_service.dart';
 import 'package:provider/provider.dart';
@@ -126,8 +130,13 @@ class _DailyPollCardWidgetState extends State<DailyPollCardWidget> {
   int _countB = 0;
   int? _votedIdx;
   bool _submitting = false;
+  StreamSubscription<User?>? _authSub;
+  String? _loadedUid;
 
-  String get _prefKey => 'ilu_daily_poll_vote_${_topic.pollId}';
+  String get _prefKey {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    return 'ilu_daily_poll_vote_${uid}_${_topic.pollId}';
+  }
 
   DocumentReference<Map<String, dynamic>> get _pollDoc =>
       FirebaseFirestore.instance.collection('daily_polls').doc(_topic.pollId);
@@ -139,7 +148,20 @@ class _DailyPollCardWidgetState extends State<DailyPollCardWidget> {
     _question = _topic.question;
     _optA = _topic.optA;
     _optB = _topic.optB;
+    _loadedUid = FirebaseAuth.instance.currentUser?.uid;
     _loadPoll();
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user?.uid != _loadedUid) {
+        _loadedUid = user?.uid;
+        _loadPoll();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadPoll() async {
@@ -308,6 +330,63 @@ class _DailyPollCardWidgetState extends State<DailyPollCardWidget> {
             total,
             teamColor,
             readableTeam,
+          ),
+          const SizedBox(height: 10),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: context.borderColor.withValues(alpha: 0.7),
+          ),
+          const SizedBox(height: 8),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  settings: const RouteSettings(name: '오늘의투표_토크'),
+                  builder: (_) => DailyVoteTalkPage(
+                    pollId: _topic.pollId,
+                    question: _question,
+                    optA: _optA,
+                    optB: _optB,
+                    initialCountA: _countA,
+                    initialCountB: _countB,
+                    initialVotedIdx: _votedIdx,
+                  ),
+                ),
+              );
+              if (mounted) _loadPoll();
+            },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.forum_outlined,
+                      size: 14,
+                      color: readableTeam,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '대화 보기',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: readableTeam,
+                      ),
+                    ),
+                  ],
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 17,
+                  color: readableTeam,
+                ),
+              ],
+            ),
           ),
         ],
       ),

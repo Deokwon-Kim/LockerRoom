@@ -41,8 +41,8 @@ class _NicknameChangePageState extends State<NicknameChangePage> {
     if (mounted) {
       setState(() {
         _enteredNickname = value;
-        if (value.length < 2 || value.length > 8) {
-          validationLabelString = "닉네임은 2~8자여야 합니다.";
+        if (value.length < 2 || value.length > 16) {
+          validationLabelString = "닉네임은 2~16자여야 합니다.";
         } else {
           validationLabelString = '';
         }
@@ -230,7 +230,7 @@ class _NicknameChangePageState extends State<NicknameChangePage> {
                         ),
                         counterText: '',
                       ),
-                      maxLength: 8,
+                      maxLength: 16,
                       style: TextStyle(
                         fontSize: 14,
                         color: context.textPrimary,
@@ -253,7 +253,7 @@ class _NicknameChangePageState extends State<NicknameChangePage> {
                               if (_enteredNickname.isEmpty ||
                                   _nickNameController.text == initialNickname ||
                                   _enteredNickname.length < 2 ||
-                                  _enteredNickname.length > 8 ||
+                                  _enteredNickname.length > 16 ||
                                   userProvider.state !=
                                       UserNickNameCheckState.available) {
                                 ();
@@ -267,7 +267,7 @@ class _NicknameChangePageState extends State<NicknameChangePage> {
                                       _nickNameController.text ==
                                           initialNickname ||
                                       _enteredNickname.length < 2 ||
-                                      _enteredNickname.length > 8 ||
+                                      _enteredNickname.length > 16 ||
                                       userProvider.state !=
                                           UserNickNameCheckState.available)
                                   ? GRAYSCALE_LABEL_300

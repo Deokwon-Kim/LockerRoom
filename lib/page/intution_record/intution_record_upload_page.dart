@@ -1297,42 +1297,6 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                           color: WHITE,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
-                            side: const BorderSide(color: GRAYSCALE_LABEL_200),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
-                            ),
-                            child: SwitchListTile(
-                              contentPadding: EdgeInsets.zero,
-                              activeThumbColor: ACCENT_CORAL,
-                              title: const Text(
-                                '👀 좌석 시야 게시판에 공유하기',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: GRAYSCALE_LABEL_950,
-                                ),
-                              ),
-                              subtitle: const Text(
-                                '사진과 좌석 정보를 입력하면 다른 팬에게도 시야가 공유됩니다',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: GRAYSCALE_LABEL_500,
-                                ),
-                              ),
-                              value: intutionProvider.shareSeatView,
-                              onChanged: intutionProvider.setShareSeatView,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Material(
-                          color: WHITE,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
                             side: BorderSide(
                               color: intutionProvider.shareToFeed
                                   ? accentColor
@@ -1349,7 +1313,7 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                               contentPadding: EdgeInsets.zero,
                               activeThumbColor: accentColor,
                               title: const Text(
-                                '📢 피드에도 직관 인증 올리기',
+                                '라운지에 직관인증 올리기',
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
@@ -1357,7 +1321,7 @@ class _IntutionRecordUploadPageState extends State<IntutionRecordUploadPage>
                                 ),
                               ),
                               subtitle: const Text(
-                                '경기 스코어·구장 카드와 함께 피드에 공유되어 댓글 소통이 가능해요',
+                                '경기 스코어·구장 카드와 함께 라운지에 공유되어 댓글 소통이 가능해요',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: GRAYSCALE_LABEL_500,
